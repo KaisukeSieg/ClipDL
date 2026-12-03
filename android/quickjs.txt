@@ -1,0 +1,1 @@
+/tmp/qjs: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), static-pie linked, BuildID[sha1]=f327ce13aefa08dffac554c981b02b234b8bd6b9, with debug_info, not stripped
