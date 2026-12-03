@@ -42,8 +42,8 @@ import androidx.webkit.WebViewFeature
 /** Connexion a un site dans l'appli (Pixiv, Instagram, X) : les cookies servent ensuite aux telechargements. */
 class LoginActivity : ComponentActivity() {
     private var web: WebView? = null
-    private var progress by mutableStateOf(0)
-    private var error by mutableStateOf("")
+    private var loadPct by mutableStateOf(0)
+    private var loadErr by mutableStateOf("")
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -66,9 +66,9 @@ class LoginActivity : ComponentActivity() {
                         modifier = Modifier.weight(1f).padding(start = 8.dp))
                     TextButton(onClick = { done(name) }) { Text("Terminé", color = Color(0xFFF07A1E), fontWeight = FontWeight.SemiBold) }
                 }
-                if (progress in 1..99) LinearProgressIndicator(progress = { progress / 100f }, modifier = Modifier.fillMaxWidth().height(3.dp),
+                if (loadPct in 1..99) LinearProgressIndicator(progress = { loadPct / 100f }, modifier = Modifier.fillMaxWidth().height(3.dp),
                     color = Color(0xFFF07A1E), trackColor = Color(0x33FFFFFF))
-                if (error.isNotEmpty()) Text(error, color = Color(0xFFFCA5A5), fontSize = 12.5.sp,
+                if (loadErr.isNotEmpty()) Text(loadErr, color = Color(0xFFFCA5A5), fontSize = 12.5.sp,
                     modifier = Modifier.fillMaxWidth().background(Color(0xFF2A1215)).padding(10.dp))
                 Box(Modifier.fillMaxSize().background(Color.White)) {
                     AndroidView(modifier = Modifier.fillMaxSize(), factory = { ctx -> makeWebView(ctx, url) })
@@ -100,7 +100,7 @@ class LoginActivity : ComponentActivity() {
             WebSettingsCompat.setRequestedWithHeaderOriginAllowList(settings, emptySet())
         CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
         webChromeClient = object : WebChromeClient() {
-            override fun onProgressChanged(view: WebView?, newProgress: Int) { progress = newProgress }
+            override fun onProgressChanged(view: WebView?, newProgress: Int) { this@LoginActivity.loadPct = newProgress }
         }
         webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
@@ -108,9 +108,9 @@ class LoginActivity : ComponentActivity() {
                 // instagram://, twitter://, intent://… : ces sites veulent ouvrir leur propre appli -> on reste ici
                 return s != "http" && s != "https"
             }
-            override fun onPageStarted(view: WebView?, u: String?, favicon: Bitmap?) { error = "" }
+            override fun onPageStarted(view: WebView?, u: String?, favicon: Bitmap?) { this@LoginActivity.loadErr = "" }
             override fun onReceivedError(view: WebView?, request: WebResourceRequest?, err: WebResourceError?) {
-                if (request?.isForMainFrame == true) error = "Page indisponible : ${err?.description ?: "erreur réseau"} — Retour ou Terminé."
+                if (request?.isForMainFrame == true) this@LoginActivity.loadErr = "Page indisponible : ${err?.description ?: "erreur réseau"} — Retour ou Terminé."
             }
         }
         loadUrl(url)
