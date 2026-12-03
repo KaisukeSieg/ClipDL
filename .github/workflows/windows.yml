@@ -1,0 +1,38 @@
+name: ClipDL Windows
+
+on:
+  push:
+    branches: [main]
+    paths: ["windows/**", ".github/workflows/windows.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: windows/go.mod
+      - name: Compiler ClipDL.exe et l'installateur
+        working-directory: windows
+        run: |
+          export GOOS=windows GOARCH=amd64 CGO_ENABLED=0
+          go build -trimpath -ldflags "-H windowsgui -s -w" -o ClipDL.exe .
+          cp ClipDL.exe setup/payload/ClipDL.exe
+          go build -trimpath -ldflags "-H windowsgui -s -w" -o ClipDL-Setup.exe ./setup
+          VER=$(grep -oP 'appVersion = "\K[^"]+' main.go)
+          mkdir -p ../out
+          (cd ../out && cp ../windows/ClipDL-Setup.exe . && zip -q "ClipDL-Installateur-v$VER.zip" ClipDL-Setup.exe && rm ClipDL-Setup.exe)
+          echo "VER=$VER" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ClipDL-Windows-v${{ env.VER }}
+          path: out/*.zip
+      - name: Publier sur la branche builds
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: .github/scripts/publish-build.sh windows "$GITHUB_WORKSPACE/out"

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<style>
+  :root{--bg:#0e0c15;--panel:#17141f;--panel2:#201c2a;--line:#2b2637;--text:#ece9f4;--muted:#9890aa;--ok:#34d399;--err:#f87171;
+    --grad:linear-gradient(135deg,#7c3aed,#ec4899)}
+  *{box-sizing:border-box}
+  html,body{overflow-x:hidden} body{margin:0;width:340px;background:var(--bg);color:var(--text);font:13px/1.4 "Segoe UI",system-ui,sans-serif}
+  header{display:flex;align-items:center;gap:9px;padding:12px 14px 8px}
+  .logo{width:26px;height:26px;border-radius:8px;background:var(--grad);display:grid;place-items:center}
+  h1{font-size:15px;margin:0;font-weight:650}
+  .st{margin-left:auto;font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:6px}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--muted)}
+  .dot.ok{background:var(--ok)} .dot.bad{background:var(--err)}
+  .page{margin:0 14px;padding:8px 10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;font-size:12px;color:var(--muted);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 14px 0}
+  button{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:8px 0;cursor:pointer;font-weight:600}
+  button:hover{background:#2a2536}
+  .big{grid-column:1/-1;background:var(--grad);border:0;padding:11px 0;font-size:14px}
+  .big:hover{filter:brightness(1.1);background:var(--grad)}
+  .msg{margin:8px 14px 0;font-size:12px;min-height:16px;color:#d8ccff}
+  .sec{margin:10px 14px 0;padding-top:10px;border-top:1px solid var(--line)}
+  .row{display:flex;align-items:center;gap:8px;font-size:12.5px}
+  .row .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .small{padding:4px 9px;font-weight:500;font-size:12px}
+  .jobs{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+  .job{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:6px 9px}
+  .job .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+  .job .s{font-size:11px;color:var(--muted)}
+  .job.done .s{color:var(--ok)} .job.error .s{color:var(--err)}
+  .bar{height:3px;background:var(--line);border-radius:3px;margin-top:4px;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--grad)}
+  label{display:flex;align-items:center;gap:8px;cursor:pointer;color:#cfc8de;font-size:12.5px}
+  footer{padding:10px 14px 12px}
+  .launch{display:none;margin:8px 14px 0}
+  .launch button{width:100%;background:var(--grad);border:0}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M6.5 10.5 12 16l5.5-5.5M5 20h14"/></svg></div>
+  <h1>ClipDL</h1>
+  <div class="st"><span class="dot" id="dot"></span><span id="status">…</span></div>
+</header>
+<div class="launch" id="launch"><button id="launchBtn">Lancer l'appli ClipDL</button></div>
+<div class="page" id="page"></div>
+<div class="grid">
+  <button class="big" data-f="auto">⬇ Télécharger cette page</button>
+  <button data-f="mp4">MP4</button><button data-f="mkv">MKV</button><button data-f="gif">GIF</button><button data-f="mp3">MP3</button>
+</div>
+<div class="msg" id="msg"></div>
+<div class="sec">
+  <div class="row"><span class="grow" id="pixiv">Pixiv : …</span><button class="small" id="pixivBtn" hidden>Se connecter</button></div>
+</div>
+<div class="sec" id="jobsSec" hidden>
+  <div class="row"><span class="grow" style="color:var(--muted)">Derniers téléchargements</span><button class="small" id="open">Ouvrir ClipDL</button></div>
+  <div class="jobs" id="jobs"></div>
+</div>
+<footer class="sec">
+  <label><input type="checkbox" id="hover"> Bouton « ClipDL » au survol des vidéos et images</label>
+</footer>
+<script src="popup.js"></script>
+</body>
+</html>

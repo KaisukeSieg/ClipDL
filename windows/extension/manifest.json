@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "ClipDL",
+  "version": "1.0.0",
+  "description": "Télécharge vidéos, GIF et musiques (MP4, MKV, GIF, MP3) en un clic avec l'appli ClipDL.",
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "action": {
+    "default_title": "ClipDL",
+    "default_popup": "popup.html",
+    "default_icon": { "16": "icons/16.png", "32": "icons/32.png" }
+  },
+  "background": { "service_worker": "background.js" },
+  "permissions": ["contextMenus", "cookies", "notifications", "storage", "tabs"],
+  "host_permissions": ["<all_urls>"],
+  "content_scripts": [
+    { "matches": ["http://*/*", "https://*/*"], "js": ["content.js"], "run_at": "document_idle" }
+  ],
+  "commands": {
+    "download-page": {
+      "suggested_key": { "default": "Alt+Shift+D" },
+      "description": "Télécharger la page en cours avec ClipDL"
+    }
+  }
+}

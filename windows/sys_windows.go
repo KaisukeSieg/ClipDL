@@ -1,0 +1,350 @@
+//go:build windows
+
+package main
+
+import (
+	"encoding/base64"
+	"errors"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"sync"
+	"syscall"
+	"time"
+	"unicode/utf16"
+	"unsafe"
+)
+
+var (
+	user32   = syscall.NewLazyDLL("user32.dll")
+	kernel32 = syscall.NewLazyDLL("kernel32.dll")
+	shell32  = syscall.NewLazyDLL("shell32.dll")
+
+	pGetClipboardSequenceNumber = user32.NewProc("GetClipboardSequenceNumber")
+	pIsClipboardFormatAvailable = user32.NewProc("IsClipboardFormatAvailable")
+	pOpenClipboard              = user32.NewProc("OpenClipboard")
+	pCloseClipboard             = user32.NewProc("CloseClipboard")
+	pGetClipboardData           = user32.NewProc("GetClipboardData")
+	pMessageBoxW                = user32.NewProc("MessageBoxW")
+	pGlobalLock                 = kernel32.NewProc("GlobalLock")
+	pGlobalUnlock               = kernel32.NewProc("GlobalUnlock")
+	pGlobalSize                 = kernel32.NewProc("GlobalSize")
+	pShellExecuteW              = shell32.NewProc("ShellExecuteW")
+)
+
+const (
+	cfUnicodeText   = 13
+	createNoWindow  = 0x08000000
+	maxClipboardLen = 64 * 1024
+)
+
+func clipboardSeq() uint32 {
+	r, _, _ := pGetClipboardSequenceNumber.Call()
+	return uint32(r)
+}
+
+func clipboardText() (string, bool) {
+	if r, _, _ := pIsClipboardFormatAvailable.Call(cfUnicodeText); r == 0 {
+		return "", false
+	}
+	var opened uintptr
+	for i := 0; i < 6 && opened == 0; i++ {
+		if opened, _, _ = pOpenClipboard.Call(0); opened == 0 {
+			time.Sleep(40 * time.Millisecond) // une autre appli le tient
+		}
+	}
+	if opened == 0 {
+		return "", false
+	}
+	defer pCloseClipboard.Call()
+	h, _, _ := pGetClipboardData.Call(cfUnicodeText)
+	if h == 0 {
+		return "", false
+	}
+	p, _, _ := pGlobalLock.Call(h)
+	if p == 0 {
+		return "", false
+	}
+	defer pGlobalUnlock.Call(h)
+	size, _, _ := pGlobalSize.Call(h)
+	n := int(size / 2)
+	if n > maxClipboardLen {
+		n = maxClipboardLen
+	}
+	u := unsafe.Slice((*uint16)(unsafe.Pointer(p)), n) //nolint:govet
+	for i, c := range u {
+		if c == 0 {
+			u = u[:i]
+			break
+		}
+	}
+	return string(utf16.Decode(u)), true
+}
+
+func hideWindow(cmd *exec.Cmd) {
+	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: createNoWindow}
+}
+
+func killTree(pid int) {
+	// yt-dlp.exe lance un sous-processus (et ffmpeg) : on tue tout l'arbre
+	cmd := exec.Command("taskkill", "/PID", strconv.Itoa(pid), "/T", "/F")
+	hideWindow(cmd)
+	_ = cmd.Run()
+}
+
+func shellOpen(target string) error {
+	verb, _ := syscall.UTF16PtrFromString("open")
+	file, err := syscall.UTF16PtrFromString(target)
+	if err != nil {
+		return err
+	}
+	r, _, _ := pShellExecuteW.Call(0, uintptr(unsafe.Pointer(verb)), uintptr(unsafe.Pointer(file)), 0, 0, 1)
+	if r <= 32 {
+		return errors.New("impossible d'ouvrir")
+	}
+	return nil
+}
+
+func reveal(file string) error {
+	cmd := exec.Command("explorer.exe")
+	cmd.SysProcAttr = &syscall.SysProcAttr{CmdLine: `explorer.exe /select,"` + file + `"`}
+	return cmd.Start()
+}
+
+const pickScript = `
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
+Add-Type -AssemblyName System.Windows.Forms
+$d = New-Object System.Windows.Forms.FolderBrowserDialog
+$d.Description = 'Où ranger les vidéos ?'
+$d.ShowNewFolderButton = $true
+if ($env:CLIPDL_INIT -and (Test-Path -LiteralPath $env:CLIPDL_INIT)) { $d.SelectedPath = $env:CLIPDL_INIT }
+$owner = New-Object System.Windows.Forms.Form -Property @{ TopMost = $true }
+if ($d.ShowDialog($owner) -eq [System.Windows.Forms.DialogResult]::OK) { Write-Output $d.SelectedPath }
+`
+
+func pickFolder(initial string) (string, error) {
+	u := utf16.Encode([]rune(pickScript))
+	b := make([]byte, len(u)*2)
+	for i, c := range u {
+		b[2*i], b[2*i+1] = byte(c), byte(c>>8)
+	}
+	cmd := exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-STA",
+		"-ExecutionPolicy", "Bypass", "-EncodedCommand", base64.StdEncoding.EncodeToString(b))
+	hideWindow(cmd)
+	cmd.Env = append(os.Environ(), "CLIPDL_INIT="+initial)
+	out, err := cmd.Output()
+	if err != nil {
+		return "", errors.New("sélecteur de dossier indisponible")
+	}
+	s := strings.TrimSpace(strings.TrimPrefix(string(out), "\uFEFF"))
+	return s, nil
+}
+
+func openAppWindow(u string) {
+	var cands []string
+	for _, env := range []string{"ProgramFiles(x86)", "ProgramFiles", "LocalAppData"} {
+		if base := os.Getenv(env); base != "" {
+			cands = append(cands,
+				filepath.Join(base, `Microsoft\Edge\Application\msedge.exe`),
+				filepath.Join(base, `Google\Chrome\Application\chrome.exe`),
+				filepath.Join(base, `BraveSoftware\Brave-Browser\Application\brave.exe`))
+		}
+	}
+	for _, c := range cands {
+		if _, err := os.Stat(c); err == nil {
+			cmd := exec.Command(c, "--app="+u, "--window-size=940,720")
+			if cmd.Start() == nil {
+				return
+			}
+		}
+	}
+	_ = shellOpen(u) // navigateur par defaut
+}
+
+func fatalBox(title, msg string) {
+	t, _ := syscall.UTF16PtrFromString(title)
+	m, _ := syscall.UTF16PtrFromString(msg)
+	pMessageBoxW.Call(0, uintptr(unsafe.Pointer(m)), uintptr(unsafe.Pointer(t)), 0x10)
+}
+
+// ------------------------------------------------------------------ v3 : protocole, presse-papiers, extension
+
+var (
+	pEmptyClipboard   = user32.NewProc("EmptyClipboard")
+	pSetClipboardData = user32.NewProc("SetClipboardData")
+	pGlobalAlloc      = kernel32.NewProc("GlobalAlloc")
+)
+
+func regSet(path, name, value string) {
+	var k uintptr
+	sub, _ := syscall.UTF16PtrFromString(path)
+	if r, _, _ := pRegCreateKeyExW.Call(hkcu, uintptr(unsafe.Pointer(sub)), 0, 0, 0, 0xF003F, 0,
+		uintptr(unsafe.Pointer(&k)), 0); r != 0 {
+		return
+	}
+	defer pRegCloseKey.Call(k)
+	n, _ := syscall.UTF16PtrFromString(name)
+	v := utf16.Encode([]rune(value + "\x00"))
+	pRegSetValueExW.Call(k, uintptr(unsafe.Pointer(n)), 0, 1, uintptr(unsafe.Pointer(&v[0])), uintptr(len(v)*2))
+}
+
+// clipdl://… ouvre ClipDL (utilise par l'extension quand l'appli n'est pas lancee)
+func ensureProtocol() {
+	exe, err := os.Executable()
+	if err != nil {
+		return
+	}
+	base := `Software\Classes\clipdl`
+	regSet(base, "", "URL:ClipDL")
+	regSet(base, "URL Protocol", "")
+	regSet(base+`\DefaultIcon`, "", exe+",0")
+	regSet(base+`\shell\open\command`, "", `"`+exe+`" "%1"`)
+}
+
+func setClipboardText(s string) {
+	u := utf16.Encode([]rune(s + "\x00"))
+	if r, _, _ := pOpenClipboard.Call(0); r == 0 {
+		return
+	}
+	defer pCloseClipboard.Call()
+	pEmptyClipboard.Call()
+	h, _, _ := pGlobalAlloc.Call(0x0002, uintptr(len(u)*2)) // GMEM_MOVEABLE
+	if h == 0 {
+		return
+	}
+	p, _, _ := pGlobalLock.Call(h)
+	if p == 0 {
+		return
+	}
+	copy(unsafe.Slice((*uint16)(unsafe.Pointer(p)), len(u)), u) //nolint:govet
+	pGlobalUnlock.Call(h)
+	pSetClipboardData.Call(cfUnicodeText, h)
+}
+
+func openExtensionsPage() string {
+	type br struct{ name, rel, page string }
+	list := []br{
+		{"Chrome", `Google\Chrome\Application\chrome.exe`, "chrome://extensions/"},
+		{"Edge", `Microsoft\Edge\Application\msedge.exe`, "edge://extensions/"},
+		{"Brave", `BraveSoftware\Brave-Browser\Application\brave.exe`, "brave://extensions/"},
+	}
+	for _, b := range list {
+		for _, env := range []string{"ProgramFiles", "ProgramFiles(x86)", "LocalAppData"} {
+			if base := os.Getenv(env); base != "" {
+				p := filepath.Join(base, b.rel)
+				if _, err := os.Stat(p); err == nil {
+					if exec.Command(p, b.page).Start() == nil {
+						return b.name
+					}
+				}
+			}
+		}
+	}
+	return "ton navigateur (tape chrome://extensions dans la barre d'adresse)"
+}
+
+func infoBox(title, msg string) {
+	t, _ := syscall.UTF16PtrFromString(title)
+	m, _ := syscall.UTF16PtrFromString(msg)
+	pMessageBoxW.Call(0, uintptr(unsafe.Pointer(m)), uintptr(unsafe.Pointer(t)), 0x40|0x40000|0x10000)
+}
+
+// Dossiers Windows (Images, Videos, Musique), meme deplaces dans OneDrive.
+var (
+	ole32                 = syscall.NewLazyDLL("ole32.dll")
+	pSHGetKnownFolderPath = shell32.NewProc("SHGetKnownFolderPath")
+	pCoTaskMemFree        = ole32.NewProc("CoTaskMemFree")
+)
+
+type guid struct {
+	d1     uint32
+	d2, d3 uint16
+	d4     [8]byte
+}
+
+var knownIDs = map[string]guid{
+	"images": {0x33E28130, 0x4E1E, 0x4676, [8]byte{0x83, 0x5A, 0x98, 0x39, 0x5C, 0x3B, 0xC3, 0xBB}},
+	"videos": {0x18989B1D, 0x99B5, 0x455B, [8]byte{0x84, 0x1C, 0xAB, 0x7C, 0x74, 0xE4, 0xDD, 0xFC}},
+	"music":  {0x4BD8D571, 0x6D19, 0x48D3, [8]byte{0xBE, 0x97, 0x42, 0x22, 0x20, 0x08, 0x0E, 0x43}},
+}
+
+func knownFolder(cat string) string {
+	id, ok := knownIDs[cat]
+	if !ok {
+		return ""
+	}
+	var p *uint16
+	r, _, _ := pSHGetKnownFolderPath.Call(uintptr(unsafe.Pointer(&id)), 0, 0, uintptr(unsafe.Pointer(&p)))
+	if r != 0 || p == nil {
+		return ""
+	}
+	defer pCoTaskMemFree.Call(uintptr(unsafe.Pointer(p)))
+	n := 0
+	for ptr := unsafe.Pointer(p); *(*uint16)(ptr) != 0; ptr = unsafe.Add(ptr, 2) {
+		n++
+	}
+	return string(utf16.Decode(unsafe.Slice(p, n)))
+}
+
+// ------------------------------------------------------------------ une seule fenetre
+
+var (
+	pEnumWindows              = user32.NewProc("EnumWindows")
+	pGetWindowTextW           = user32.NewProc("GetWindowTextW")
+	pGetClassNameW            = user32.NewProc("GetClassNameW")
+	pGetWindowThreadProcessId = user32.NewProc("GetWindowThreadProcessId")
+	pIsWindowVisible          = user32.NewProc("IsWindowVisible")
+	pIsIconic                 = user32.NewProc("IsIconic")
+	pShowWindow               = user32.NewProc("ShowWindow")
+	pSetForegroundWindow      = user32.NewProc("SetForegroundWindow")
+	pBringWindowToTop         = user32.NewProc("BringWindowToTop")
+
+	findMu    sync.Mutex
+	findFound uintptr
+	findCB    = syscall.NewCallback(enumFindWindow) // cree une seule fois (nombre de callbacks limite)
+)
+
+func enumFindWindow(h, _ uintptr) uintptr {
+	if v, _, _ := pIsWindowVisible.Call(h); v == 0 {
+		return 1
+	}
+	var pid uint32
+	pGetWindowThreadProcessId.Call(h, uintptr(unsafe.Pointer(&pid)))
+	if pid == uint32(os.Getpid()) {
+		return 1
+	}
+	buf := make([]uint16, 256)
+	pGetClassNameW.Call(h, uintptr(unsafe.Pointer(&buf[0])), 256)
+	if syscall.UTF16ToString(buf) != "Chrome_WidgetWin_1" {
+		return 1
+	}
+	pGetWindowTextW.Call(h, uintptr(unsafe.Pointer(&buf[0])), 256)
+	t := syscall.UTF16ToString(buf)
+	if t == "ClipDL" || strings.HasPrefix(t, "ClipDL (") {
+		findFound = h
+		return 0
+	}
+	return 1
+}
+
+// Remet au premier plan la fenetre ClipDL deja ouverte. false s'il n'y en a pas.
+func focusAppWindow() bool {
+	findMu.Lock()
+	defer findMu.Unlock()
+	findFound = 0
+	pEnumWindows.Call(findCB, 0)
+	h := findFound
+	if h == 0 {
+		return false
+	}
+	if ic, _, _ := pIsIconic.Call(h); ic != 0 {
+		pShowWindow.Call(h, 9) // SW_RESTORE
+	} else {
+		pShowWindow.Call(h, 5) // SW_SHOW
+	}
+	pBringWindowToTop.Call(h)
+	pSetForegroundWindow.Call(h)
+	return true
+}

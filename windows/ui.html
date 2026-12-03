@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>ClipDL</title>
+<link rel="icon" href="/icon.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{
+  --bg:#0e0c15;--panel:#17141f;--panel2:#201c2a;--line:#2b2637;--text:#ece9f4;--muted:#9890aa;
+  --a1:#7c3aed;--a2:#ec4899;--ok:#34d399;--err:#f87171;--grad:linear-gradient(135deg,var(--a1),var(--a2));
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;font:14px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--text);
+  display:flex;flex-direction:column;overflow:hidden;user-select:none;-webkit-font-smoothing:antialiased}
+header{display:flex;align-items:center;gap:11px;padding:16px 20px 4px}
+.logo{width:32px;height:32px;border-radius:10px;background:var(--grad);display:grid;place-items:center;box-shadow:0 4px 18px #7c3aed55}
+h1{font-size:18px;margin:0;font-weight:650;letter-spacing:.2px}
+.pill{margin-left:auto;font-size:12px;color:var(--muted);background:var(--panel);border:1px solid var(--line);padding:5px 11px;border-radius:999px;
+  display:flex;align-items:center;gap:9px;max-width:62%;white-space:nowrap;overflow:hidden}
+.pill span{overflow:hidden;text-overflow:ellipsis}
+.pill.bad{color:#fecaca;border-color:#7f1d1d;background:#2a1215;white-space:normal}
+.pill .bar{width:74px;height:4px;flex:none;background:var(--line);border-radius:4px;overflow:hidden}
+.pill .bar i{display:block;height:100%;width:0;background:var(--grad);transition:width .3s}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--ok);flex:none}
+
+.add{margin:12px 20px 0;display:flex;gap:9px}
+.add input{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:13px;color:var(--text);
+  padding:13px 15px;font:inherit;font-size:14.5px;outline:none;user-select:text;transition:border-color .15s}
+.add input::placeholder{color:#6f6882}
+.add input:focus{border-color:#7a55e6}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+button{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:7px 12px;cursor:pointer;transition:background .15s,filter .15s}
+button:hover{background:#2a2536}
+button:disabled{opacity:.45;cursor:default}
+.primary{background:var(--grad);border:0;font-weight:600;padding:0 22px;border-radius:13px}
+.primary:hover{background:var(--grad);filter:brightness(1.12)}
+.tip{margin:8px 22px 0;font-size:12.5px;color:var(--muted)}
+.tip b{color:#c9c2da;font-weight:600}
+
+.hint{margin:10px 20px 0;display:flex;align-items:center;gap:10px;background:#1c1530;border:1px solid #3b2b66;border-radius:12px;padding:8px 8px 8px 13px;font-size:13px}
+.hint .u{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#d9cffb}
+.hint button{padding:5px 11px}
+
+#list{flex:1;overflow:auto;margin:14px 0 0;padding:0 20px 14px;display:flex;flex-direction:column;gap:8px}
+#list::-webkit-scrollbar{width:10px}#list::-webkit-scrollbar-thumb{background:#2b2637;border-radius:10px;border:3px solid var(--bg)}
+.item{display:flex;gap:13px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:10px 10px 10px 10px;
+  animation:pop .25s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}}
+.item.st-done{cursor:pointer}
+.item.st-done:hover{border-color:#3a3350}
+.thumb{width:58px;height:58px;border-radius:11px;flex:none;background:var(--panel2);display:grid;place-items:center;overflow:hidden;position:relative;font-weight:700;font-size:13px;color:#fff}
+.thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.thumb .ok{position:absolute;right:3px;bottom:3px;width:18px;height:18px;border-radius:50%;background:var(--ok);display:grid;place-items:center;box-shadow:0 0 0 2px var(--panel)}
+.meta{flex:1;min-width:0}
+.title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:560;font-size:14px}
+.sub{font-size:12px;color:var(--muted);display:flex;gap:8px;align-items:center;margin-top:3px;white-space:nowrap;overflow:hidden}
+.sub .who{overflow:hidden;text-overflow:ellipsis}
+.badge{font-size:10.5px;padding:1px 7px;border-radius:999px;font-weight:650;flex:none;letter-spacing:.2px}
+.b-X{background:#000;color:#fff;border:1px solid #3a3a3a}
+.b-Instagram{background:linear-gradient(45deg,#f58529,#dd2a7b,#8134af);color:#fff}
+.b-TikTok{background:#000;color:#25f4ee;border:1px solid #fe2c55}
+.b-YouTube{background:#e01b1b;color:#fff}
+.b-Pixiv{background:#0096fa;color:#fff}
+.b-Giphy{background:linear-gradient(90deg,#00ff99,#00ccff,#9933ff,#ff6666,#fff35c);color:#111}
+.b-Tenor{background:#1a73e8;color:#fff}
+.b-other{background:var(--panel2);color:#c8c1d8;border:1px solid var(--line)}
+.state{flex:none}
+.st-done .state{color:var(--ok)} .st-error .state{color:var(--err)} .st-running .state{color:#d8ccff}
+.prog{height:4px;background:var(--line);border-radius:4px;margin-top:8px;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--grad);transition:width .3s}
+.prog.indet i{width:28%;animation:ind 1.15s infinite ease-in-out}
+@keyframes ind{from{transform:translateX(-110%)}to{transform:translateX(370%)}}
+.errmsg{font-size:12px;color:#fca5a5;margin-top:5px;white-space:pre-wrap;user-select:text;line-height:1.4}
+.acts{display:flex;gap:2px;flex:none;align-self:center}
+.icon{width:34px;height:34px;padding:0;display:grid;place-items:center;border-radius:10px;background:transparent;border:1px solid transparent;color:var(--muted)}
+.icon:hover{background:var(--panel2);color:var(--text);border-color:var(--line)}
+.icon svg{width:17px;height:17px}
+
+.empty{margin:auto;text-align:center;color:var(--muted);padding:30px 20px;max-width:420px}
+.empty .big{width:62px;height:62px;border-radius:18px;margin:0 auto 14px;background:var(--panel);border:1px dashed #3a3350;display:grid;place-items:center}
+.empty h2{font-size:15px;color:var(--text);margin:0 0 6px;font-weight:600}
+.empty p{margin:0;font-size:13px}
+.logos{display:flex;gap:6px;justify-content:center;margin-top:12px}
+
+footer{border-top:1px solid var(--line);background:#12101a;padding:11px 20px 12px;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;font-size:13px}
+.folder{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 340px}
+.folder svg{flex:none;color:var(--muted)}
+.folder .path{color:#c9c2da;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+.folder button{padding:5px 10px;font-size:12.5px}
+.toggle{display:flex;align-items:center;gap:8px;cursor:pointer;color:#cfc8de}
+.toggle.disabled{opacity:.45;cursor:default}
+.sw{width:34px;height:20px;border-radius:999px;background:#2f2a3c;position:relative;transition:.2s;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:.2s}
+.on .sw{background:var(--grad)} .on .sw::after{left:17px}
+select{font:inherit;font-size:12.5px;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:5px 8px;outline:none}
+.right{margin-left:auto}
+#clear{padding:5px 10px;font-size:12.5px}
+
+#fmt{border-radius:13px;padding:0 10px;font-size:13.5px}
+.chip{padding:5px 11px;font-size:12.5px;display:flex;align-items:center;gap:7px}
+.pdot{width:8px;height:8px;border-radius:50%;background:#5b546b}
+.pdot.ok{background:var(--ok)} .pdot.wait{background:#fbbf24}
+.modal{position:fixed;inset:0;background:#05040acc;display:grid;place-items:center;z-index:10;backdrop-filter:blur(3px)}
+.modal[hidden]{display:none}
+.card{width:min(560px,92vw);background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px 20px 20px;box-shadow:0 20px 60px #0008}
+.mhead{display:flex;align-items:center;gap:10px;margin-bottom:12px;font-size:15px}
+.mhead .icon{margin-left:auto}
+.pxstate{font-size:13px;padding:9px 12px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);margin-bottom:12px}
+.pxstate.ok{border-color:#1f5f47;background:#10241c;color:#a7f3d0}
+.pxstate.err{border-color:#7f1d1d;background:#2a1215;color:#fecaca}
+.mtext{color:var(--muted);font-size:13px;margin:0 0 10px}
+.step{display:flex;gap:12px;font-size:13px;color:#cfc8de;margin-top:12px;line-height:1.5}
+.step .n{flex:none;width:24px;height:24px;border-radius:50%;background:var(--grad);display:grid;place-items:center;font-weight:700;font-size:12px;color:#fff}
+.btns{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.btns input{flex:1;min-width:200px;background:var(--bg);border:1px solid var(--line);border-radius:10px;color:var(--text);padding:8px 11px;font:inherit;user-select:text;outline:none}
+.btns input:focus{border-color:#7a55e6}
+.btns .primary{padding:0 16px;border-radius:10px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:10px;cursor:pointer;font-size:13.5px;color:#ddd6ea}
+.opt:hover{background:var(--panel2)}
+.opt input{margin-top:3px;accent-color:#a855f7}
+.opt .mtext{margin:0;font-size:12.5px}
+.subopts{margin:0 0 4px 26px;border-left:2px solid var(--line);padding-left:6px}
+.subopts.off{opacity:.4;pointer-events:none}
+.preview{margin-top:12px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:12px/1.7 Consolas,"Cascadia Mono",monospace;color:#c9c2da;user-select:text;overflow-x:auto;white-space:nowrap}
+.preview b{color:#f0abfc;font-weight:600}
+kbd{background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:0 5px;font-size:12px}
+.toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%) translateY(20px);opacity:0;background:#2a2238;border:1px solid #3e3355;
+  padding:9px 15px;border-radius:11px;font-size:13px;transition:.25s;pointer-events:none;max-width:80%}
+.toast.show{opacity:1;transform:translateX(-50%)}
+.dropzone{position:fixed;inset:10px;border:2px dashed #8b5cf6;border-radius:18px;background:#7c3aed22;display:none;place-items:center;font-size:16px;font-weight:600;z-index:5}
+body.drag .dropzone{display:grid}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M6.5 10.5 12 16l5.5-5.5M5 20h14"/></svg></div>
+  <h1>ClipDL</h1>
+  <div class="pill" id="pill"><span>Connexion…</span></div>
+  <button class="icon" id="quit" title="Quitter ClipDL (arrête aussi la surveillance des liens)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v8M6.3 6.3a8 8 0 1 0 11.4 0"/></svg></button>
+</header>
+
+<div class="add">
+  <input id="url" placeholder="Colle un lien : vidéo, GIF, Pixiv… de n'importe quel site (plusieurs à la fois, c'est OK)" autocomplete="off" spellcheck="false" autofocus>
+  <select id="fmt" title="Format du téléchargement">
+    <option value="auto">Auto</option><option value="mp4">MP4</option><option value="mkv">MKV</option>
+    <option value="gif">GIF</option><option value="mp3">MP3</option>
+  </select>
+  <button class="primary" id="go">Télécharger</button>
+</div>
+<div class="tip" id="tip"></div>
+<div id="hintbox"></div>
+
+<div id="list"></div>
+
+<footer>
+  <div class="folder">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+    <span class="path" id="dir"></span>
+    <button id="pick">Changer…</button>
+    <button id="opendir">Ouvrir</button>
+  </div>
+  <label class="toggle" id="t-watch"><span class="sw"></span>Auto (liens copiés)</label>
+  <label class="toggle" id="t-gif" title="Les courtes vidéos sans son (GIF de X, Reddit, Tenor…) et les animations Pixiv sont enregistrées en vrai .gif"><span class="sw"></span>GIF en .gif</label>
+  <label class="toggle" id="t-audio"><span class="sw"></span>MP3</label>
+  <label class="toggle" id="t-bg" title="Fermer la fenêtre ne quitte pas ClipDL : il reste près de l'horloge et continue d'attraper les liens copiés."><span class="sw"></span>Rester actif en arrière-plan</label>
+  <label class="toggle" id="t-notif" title="Petite notification silencieuse quand un lien ou une vidéo copiés sont détectés"><span class="sw"></span>Notif de détection</label>
+  <label class="toggle" id="t-startup" hidden title="ClipDL se lance tout seul à l'ouverture de ta session et reste près de l'horloge pour attraper les liens que tu copies."><span class="sw"></span>Lancer au démarrage</label>
+  <label class="toggle" style="cursor:default" title="Pour les posts qui demandent d'être connecté (surtout Instagram). Firefox marche le mieux.">Cookies
+    <select id="cookies">
+      <option value="">Aucun</option><option value="firefox">Firefox</option><option value="chrome">Chrome</option>
+      <option value="edge">Edge</option><option value="brave">Brave</option><option value="opera">Opera</option><option value="vivaldi">Vivaldi</option>
+    </select>
+  </label>
+  <button id="sortOpen" class="chip" title="Où et comment ranger les fichiers">📂 Rangement</button>
+  <button id="pixivOpen" class="chip" title="Connexion à ton compte Pixiv (R-18, réservé aux abonnés…)"><span class="pdot" id="pdot"></span>Pixiv</button>
+  <button id="extBtn" class="chip" title="Installer l'extension pour Chrome / Edge / Brave">Extension navigateur</button>
+  <button id="clear" class="right" hidden>Vider les terminés</button>
+</footer>
+
+<div class="modal" id="sortModal" hidden>
+  <div class="card">
+    <div class="mhead"><b>Rangement des fichiers</b><button class="icon" id="sortClose" title="Fermer">✕</button></div>
+    <label class="opt"><input type="radio" name="sort" value="type"><div><b>Par type de fichier</b> (recommandé)<br>
+      <span class="mtext">Les GIF vont dans un dossier GIF, les MP4 dans MP4, les MP3 dans MP3…</span></div></label>
+    <div class="subopts" id="typeOpts">
+      <label class="opt"><input type="radio" name="root" value="windows"><div>Dans tes dossiers Windows <span class="mtext">(Images, Vidéos, Musique)</span></div></label>
+      <label class="opt"><input type="radio" name="root" value="clipdl"><div>Dans le dossier ClipDL <span class="mtext" id="clipdlDir"></span></div></label>
+      <label class="opt"><input type="checkbox" id="sortSite"><div>Un sous-dossier par site <span class="mtext">(X, Pixiv, TikTok…)</span></div></label>
+    </div>
+    <label class="opt"><input type="radio" name="sort" value="site"><div><b>Par site</b> <span class="mtext">(tout dans le dossier ClipDL, rangé par site)</span></div></label>
+    <div class="preview" id="sortPreview"></div>
+    <div class="btns" id="rootBtns"><button data-root="images">Ouvrir Images</button><button data-root="videos">Ouvrir Vidéos</button><button data-root="music">Ouvrir Musique</button></div>
+  </div>
+</div>
+<div class="modal" id="pixivModal" hidden>
+  <div class="card">
+    <div class="mhead"><span class="badge b-Pixiv">Pixiv</span><b>Connexion à Pixiv</b><button class="icon" id="pxClose" title="Fermer">✕</button></div>
+    <div id="pxState" class="pxstate"></div>
+    <div id="pxLogged">
+      <p class="mtext">Les œuvres R-18 et réservées aux abonnés seront téléchargées avec ton compte.</p>
+      <button id="pxLogout">Se déconnecter</button>
+    </div>
+    <div id="pxLogin">
+      <div class="step"><span class="n">1</span><div><b>Automatique (recommandé)</b><br>
+        Installe l'extension ClipDL, puis connecte-toi sur pixiv.net dans ton navigateur : ClipDL récupère ta session tout seul.
+        <div class="btns"><button id="pxSite">Se connecter sur pixiv.net</button><button id="pxExt">Installer l'extension</button></div></div></div>
+      <div class="step"><span class="n">2</span><div><b>Manuel</b><br>
+        Sur pixiv.net (connecté) : <kbd>F12</kbd> → onglet <i>Application</i> → <i>Cookies</i> → <i>https://www.pixiv.net</i> → copie la valeur de <b>PHPSESSID</b>.
+        <div class="btns"><input id="pxSess" placeholder="Colle ici ton PHPSESSID (ex. 12345678_AbCd…)" spellcheck="false"><button class="primary" id="pxSave">Valider</button></div></div></div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<div class="dropzone">Lâche le lien ici</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ICONS = {
+  play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>',
+  folder:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+  retry:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>',
+  stop:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>',
+  check:'<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#0e0c15" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>',
+};
+const SITES = ["X","Instagram","TikTok","YouTube","Pixiv","Giphy","Tenor"];
+const badgeClass = s => "b-" + (SITES.includes(s) ? s : "other");
+const initials = s => ({X:"𝕏",Instagram:"IG",TikTok:"TT",YouTube:"YT",Pixiv:"P",Giphy:"GIF",Tenor:"GIF"}[s] || (s||"?").slice(0,2).toUpperCase());
+
+let S = null;
+function api(path, body){
+  return fetch(path,{method:"POST",headers:{"X-ClipDL":"1","Content-Type":"application/json"},body:JSON.stringify(body||{})})
+    .then(async r => { const j = await r.json().catch(()=>null); if(!r.ok) throw new Error((j&&j.error)||"Erreur"); return j; });
+}
+let toastT;
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("show"),2600); }
+
+function addText(text, fromInput){
+  if(!text || !text.trim()) return;
+  api("/api/add",{text, format: fromInput ? $("#fmt").value : "auto"}).then(r=>{
+    if(!r.found){ toast("Aucun lien trouvé."); if(fromInput){ const i=$("#url"); i.classList.remove("shake"); void i.offsetWidth; i.classList.add("shake"); } return; }
+    if(fromInput) $("#url").value="";
+    if(!r.added) toast("Déjà dans la liste.");
+  }).catch(e=>toast(e.message));
+}
+$("#go").onclick = () => addText($("#url").value, true);
+$("#url").addEventListener("keydown", e => { if(e.key==="Enter") addText($("#url").value, true); });
+document.addEventListener("paste", e => {
+  if(e.target === $("#url")) return;
+  const t = e.clipboardData.getData("text"); if(t){ e.preventDefault(); addText(t); }
+});
+let dragDepth=0;
+document.addEventListener("dragenter", e=>{ e.preventDefault(); dragDepth++; document.body.classList.add("drag"); });
+document.addEventListener("dragleave", e=>{ if(--dragDepth<=0){ dragDepth=0; document.body.classList.remove("drag"); } });
+document.addEventListener("dragover", e=>e.preventDefault());
+document.addEventListener("drop", e=>{ e.preventDefault(); dragDepth=0; document.body.classList.remove("drag");
+  addText(e.dataTransfer.getData("text/uri-list") || e.dataTransfer.getData("text/plain")); });
+
+$("#pick").onclick = () => api("/api/pickdir").catch(e=>toast(e.message));
+$("#opendir").onclick = () => {
+  if(S && S.cfg.sort === "type" && S.cfg.sortRoot === "windows"){ $("#sortOpen").click(); return; }
+  api("/api/opendir").catch(e=>toast(e.message));
+};
+$("#clear").onclick = () => api("/api/clear");
+$("#t-watch").onclick = e => { e.preventDefault(); api("/api/config",{watch:!S.cfg.watch}); };
+$("#t-audio").onclick = e => { e.preventDefault(); if(S.setup.ffmpeg!=="ok") return toast("Le MP3 a besoin de ffmpeg (installation en cours ?)"); api("/api/config",{audioOnly:!S.cfg.audioOnly}); };
+$("#t-startup").onclick = e => { e.preventDefault(); api("/api/config",{startup:!S.startup}).then(()=>toast(!S.startup ? "ClipDL se lancera à l'ouverture de ta session." : "Démarrage automatique désactivé.")).catch(err=>toast(err.message)); };
+$("#quit").onclick = () => { if(confirm("Quitter ClipDL ?\nLes liens copiés ne seront plus téléchargés automatiquement.")) api("/api/quit").then(()=>setTimeout(()=>window.close(),300)); };
+$("#t-gif").onclick = e => { e.preventDefault(); api("/api/config",{gif:!S.cfg.gif}); };
+$("#t-bg").onclick = e => { e.preventDefault(); api("/api/config",{background:!S.cfg.background}); };
+$("#t-notif").onclick = e => { e.preventDefault(); api("/api/config",{notifyDetect:!S.cfg.notifyDetect}); };
+// la fenetre previent ClipDL quand elle est au premier plan (pas de notification inutile)
+let lastFocus = null;
+function reportFocus(){ const f = document.hasFocus() && !document.hidden; if(f!==lastFocus){ lastFocus=f; api("/api/focus",{focused:f}).catch(()=>{}); } }
+addEventListener("focus", reportFocus); addEventListener("blur", reportFocus); document.addEventListener("visibilitychange", reportFocus);
+setInterval(reportFocus, 3000);
+$("#sortOpen").onclick = () => { $("#sortModal").hidden = false; renderSort(); };
+$("#sortClose").onclick = () => $("#sortModal").hidden = true;
+$("#sortModal").onclick = e => { if(e.target.id==="sortModal") $("#sortModal").hidden = true; };
+document.querySelectorAll('input[name=sort]').forEach(r => r.onchange = () => api("/api/config",{sort:r.value}));
+document.querySelectorAll('input[name=root]').forEach(r => r.onchange = () => api("/api/config",{sortRoot:r.value}));
+$("#sortSite").onchange = e => api("/api/config",{sortSite:e.target.checked});
+document.querySelectorAll("#rootBtns button").forEach(b => b.onclick = () => api("/api/openroot",{cat:b.dataset.root}).catch(e=>toast(e.message)));
+function renderSort(){
+  if(!S || $("#sortModal").hidden) return;
+  const c = S.cfg, R = S.roots || {};
+  document.querySelectorAll('input[name=sort]').forEach(r => r.checked = r.value === c.sort);
+  document.querySelectorAll('input[name=root]').forEach(r => r.checked = r.value === c.sortRoot);
+  $("#sortSite").checked = c.sortSite;
+  $("#typeOpts").classList.toggle("off", c.sort !== "type");
+  $("#rootBtns").hidden = c.sort !== "type";
+  $("#clipdlDir").textContent = "(" + c.outDir + ")";
+  const sep = S.platform === "windows" ? "\\" : "/";
+  const site = n => c.sortSite ? sep + n : "";
+  const ex = c.sort === "type"
+    ? [[R.images, "GIF", "Pixiv", "artiste - Kasumi danse [123].gif"], [R.videos, "MP4", "TikTok", "kasumi_art - vidéo [456].mp4"], [R.music, "MP3", "YouTube", "chanson [789].mp3"]]
+        .map(([r,f,n,file]) => `${esc(r)}${sep}<b>${f}</b>${esc(site(n))}${sep}${esc(file)}`)
+    : [`${esc(c.outDir)}${sep}<b>Pixiv</b>${sep}artiste - Kasumi danse [123].gif`, `${esc(c.outDir)}${sep}<b>TikTok</b>${sep}kasumi_art - vidéo [456].mp4`];
+  $("#sortPreview").innerHTML = "Exemples :<br>" + ex.join("<br>");
+}
+$("#extBtn").onclick = () => { api("/api/extension"); toast("Suis les instructions qui s'affichent…"); };
+$("#pixivOpen").onclick = () => { $("#pixivModal").hidden = false; renderPixiv(); };
+$("#pxClose").onclick = () => $("#pixivModal").hidden = true;
+$("#pixivModal").onclick = e => { if(e.target.id==="pixivModal") $("#pixivModal").hidden = true; };
+$("#pxSite").onclick = () => api("/api/pixiv",{action:"openlogin"});
+$("#pxExt").onclick = () => $("#extBtn").click();
+$("#pxLogout").onclick = () => api("/api/pixiv",{action:"logout"});
+$("#pxSave").onclick = () => { const v=$("#pxSess").value.trim(); if(!v) return toast("Colle d'abord ton PHPSESSID.");
+  api("/api/pixiv",{action:"set",session:v}).then(()=>{ $("#pxSess").value=""; }).catch(e=>toast(e.message)); };
+$("#pxSess").addEventListener("keydown", e => { if(e.key==="Enter") $("#pxSave").click(); });
+function renderPixiv(){
+  if(!S) return;
+  const p = S.pixiv || {};
+  $("#pdot").className = "pdot" + (p.connected ? " ok" : p.checking ? " wait" : "");
+  $("#pixivOpen").title = p.connected ? `Pixiv : connecté${p.name?" ("+p.name+")":""}` : "Pixiv : non connecté";
+  if($("#pixivModal").hidden) return;
+  const st = $("#pxState");
+  st.className = "pxstate" + (p.connected ? " ok" : p.err ? " err" : "");
+  st.textContent = p.connected ? `Connecté${p.name ? " en tant que " + p.name : ""}${p.premium ? " · Premium ✨" : ""} ✓`
+    : p.checking ? "Vérification de la session…" : (p.err || "Non connecté.");
+  $("#pxLogged").hidden = !p.connected;
+  $("#pxLogin").hidden = !!p.connected;
+}
+$("#cookies").onchange = e => api("/api/config",{cookies:e.target.value});
+function act(id, action){ api("/api/action",{id,action}).catch(e=>toast(e.message)); }
+
+// ---------------------------------------------------------------- rendu
+function renderPill(){
+  const p=$("#pill"), s=S.setup;
+  p.classList.toggle("bad", !!s.fatal);
+  if(s.fatal){ p.innerHTML = `<span>${esc(s.fatal)}</span>`; return; }
+  if(s.msg){
+    p.innerHTML = `<span>${esc(s.msg)}</span>` + (s.pct>=0 ? `<div class="bar"><i style="width:${s.pct.toFixed(1)}%"></i></div><span>${s.pct.toFixed(0)} %</span>` : "");
+    return;
+  }
+  const ff = s.ffmpeg==="ok" ? "ffmpeg ✓" : "sans ffmpeg (qualité réduite)";
+  const yt = s.deno==="ok" ? " · YouTube ✓" : s.deno==="installing" ? "" : " · YouTube limité";
+  p.innerHTML = `<i class="dot"></i><span>Prêt · yt-dlp ${esc(s.version||"?")} · ${ff}${yt}</span>`;
+}
+
+function renderFooter(){
+  const auto = S.cfg.sort === "type" && S.cfg.sortRoot === "windows";
+  $("#dir").textContent = auto ? "Rangement auto : Images / Vidéos / Musique › ClipDL" : S.cfg.sort === "type" ? S.cfg.outDir + " (par type)" : S.cfg.outDir;
+  $("#dir").title = S.cfg.outDir;
+  $("#pick").hidden = auto;
+  $("#t-watch").classList.toggle("on", S.cfg.watch);
+  $("#t-audio").classList.toggle("on", S.cfg.audioOnly && S.setup.ffmpeg==="ok");
+  $("#t-audio").classList.toggle("disabled", S.setup.ffmpeg!=="ok");
+  if(document.activeElement !== $("#cookies")) $("#cookies").value = S.cfg.cookies || "";
+  $("#t-gif").classList.toggle("on", S.cfg.gif);
+  $("#t-bg").classList.toggle("on", S.cfg.background);
+  $("#t-notif").classList.toggle("on", S.cfg.notifyDetect);
+  $("#t-startup").hidden = !S.canStartup;
+  $("#t-startup").classList.toggle("on", S.startup);
+  $("#clear").hidden = !S.jobs.some(j=>j.status==="done"||j.status==="canceled");
+  $("#tip").innerHTML = S.cfg.watch
+    ? "Astuce : <b>copie</b> simplement un lien (X, Insta, TikTok, Pixiv, Giphy, Tenor, lien .gif…) n'importe où, il se télécharge tout seul. Pour les autres sites, colle le lien ci-dessus." + (S.cfg.background ? " Fermer la fenêtre ne quitte pas ClipDL : il reste près de l'horloge." : "")
+    : "Mode auto désactivé : les liens copiés te seront proposés ici.";
+  const hb=$("#hintbox");
+  if(S.clipHint){
+    hb.innerHTML = `<div class="hint"><span>Lien copié :</span><span class="u">${esc(S.clipHint)}</span>
+      <button class="primary" style="padding:6px 13px;border-radius:9px" id="hint-ok">Télécharger</button><button id="hint-no">✕</button></div>`;
+    $("#hint-ok").onclick=()=>api("/api/hint",{accept:true}); $("#hint-no").onclick=()=>api("/api/hint",{accept:false});
+  } else hb.innerHTML="";
+}
+
+function stateText(j){
+  switch(j.status){
+    case "pending": return "En attente";
+    case "running": if(j.phase === "wait-deno") return "Installation du module YouTube…";
+      if(j.phase && j.phase.startsWith("convert")) return "Conversion en " + (j.phase.split("-")[1]||"gif").toUpperCase() + "…";
+      return j.pct>=0 ? `${j.pct.toFixed(0)} %${j.part?` · piste ${j.part+1}`:""}` : "Analyse…";
+    case "done": return "Terminé" + (j.files && j.files.length>1 ? ` · ${j.files.length} fichiers` : "");
+    case "error": return "Erreur";
+    case "canceled": return "Annulé";
+  }
+  return j.status;
+}
+
+const nodes = new Map();
+function renderJob(j){
+  let el = nodes.get(j.id);
+  if(!el){
+    el = document.createElement("div");
+    el.innerHTML = `<div class="thumb"></div><div class="meta"><div class="title"></div>
+      <div class="sub"><span class="badge"></span><span class="who"></span><span class="state"></span></div>
+      <div class="prog"><i></i></div><div class="errmsg"></div></div><div class="acts"></div>`;
+    el.addEventListener("dblclick", ()=>{ if(el.dataset.status==="done") act(j.id,"open"); });
+    el.addEventListener("click", e=>{ const b=e.target.closest("button[data-a]"); if(b){ e.stopPropagation(); act(j.id,b.dataset.a); } });
+    nodes.set(j.id, el);
+  }
+  const sig = JSON.stringify([j.status,j.title,j.uploader,j.thumb,j.pct,j.part,j.err,j.phase,j.site,j.format,(j.files||[]).length]);
+  if(el.dataset.sig === sig) return el;
+  el.dataset.sig = sig; el.dataset.status = j.status;
+  el.className = "item st-" + j.status;
+  el.title = j.status==="done" ? "Double-clic pour lire" : j.url;
+
+  const th = el.querySelector(".thumb");
+  if(th.dataset.src !== (j.thumb||"")){
+    th.dataset.src = j.thumb||"";
+    th.innerHTML = initials(j.site);
+    th.className = "thumb " + badgeClass(j.site);
+    if(j.thumb){ const im=new Image(); im.referrerPolicy="no-referrer"; im.onerror=()=>im.remove(); im.src=j.thumb; th.appendChild(im); }
+  }
+  let ok = th.querySelector(".ok");
+  if(j.status==="done" && !ok){ ok=document.createElement("div"); ok.className="ok"; ok.innerHTML=ICONS.check; th.appendChild(ok); }
+  if(j.status!=="done" && ok) ok.remove();
+
+  el.querySelector(".title").textContent = j.title || j.url;
+  const b = el.querySelector(".badge"); b.textContent = j.site; b.className = "badge " + badgeClass(j.site);
+  el.querySelector(".who").textContent = j.uploader ? "@"+j.uploader.replace(/^@/,"") : "";
+  el.querySelector(".state").textContent = (j.format && j.format!=="auto" ? "· " + j.format.toUpperCase() + " " : "") + "· " + stateText(j);
+  const pg = el.querySelector(".prog");
+  pg.style.display = (j.status==="running"||j.status==="pending") ? "" : "none";
+  pg.classList.toggle("indet", j.status==="running" && (!(j.pct>=0) || (j.phase||"").startsWith("convert")));
+  pg.querySelector("i").style.width = j.status==="running" && j.pct>=0 ? j.pct+"%" : (j.status==="pending"?"0":"");
+  el.querySelector(".errmsg").textContent = j.status==="error" ? j.err : "";
+
+  const btn = (a,t) => `<button class="icon" data-a="${a}" title="${t}">${ICONS[{open:"play",reveal:"folder",retry:"retry",cancel:"stop",remove:"trash"}[a]]}</button>`;
+  let acts = "";
+  if(j.status==="done") acts = btn("open","Lire") + btn("reveal","Afficher dans le dossier") + btn("remove","Retirer de la liste");
+  else if(j.status==="running"||j.status==="pending") acts = btn("cancel","Annuler");
+  else acts = btn("retry","Réessayer") + btn("remove","Retirer de la liste");
+  el.querySelector(".acts").innerHTML = acts;
+  return el;
+}
+
+function renderList(){
+  const list = $("#list");
+  if(!S.jobs.length){
+    nodes.clear();
+    list.innerHTML = `<div class="empty"><div class="big"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#8b7fb0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></div>
+      <h2>Aucune vidéo pour l'instant</h2><p>Copie un lien, colle-le ci-dessus, ou glisse-le dans la fenêtre.</p>
+      <div class="logos"><span class="badge b-X">X</span><span class="badge b-Instagram">Instagram</span><span class="badge b-TikTok">TikTok</span><span class="badge b-Pixiv">Pixiv</span><span class="badge b-Giphy">Giphy</span><span class="badge b-other">+ n'importe quel GIF</span></div></div>`;
+    return;
+  }
+  const empty = list.querySelector(".empty"); if(empty) empty.remove();
+  const ids = new Set(S.jobs.map(j=>j.id));
+  for(const [id,el] of nodes) if(!ids.has(id)){ el.remove(); nodes.delete(id); }
+  // plus recent en haut
+  const ordered = [...S.jobs].reverse();
+  ordered.forEach((j,i)=>{ const el=renderJob(j); if(list.children[i]!==el) list.insertBefore(el, list.children[i]||null); });
+}
+
+function render(){
+  renderPill(); renderFooter(); renderList(); renderPixiv(); renderSort();
+  const n = S.jobs.filter(j=>j.status==="running"||j.status==="pending").length;
+  document.title = n ? `ClipDL (${n})` : "ClipDL";
+}
+
+function connect(){
+  const es = new EventSource("/api/events");
+  es.onmessage = e => { S = JSON.parse(e.data); render(); };
+  es.onopen = () => { lastFocus = null; reportFocus(); };
+  es.onerror = () => { if(S){ const p=$("#pill"); p.classList.add("bad"); p.innerHTML="<span>ClipDL est fermé — relance-le.</span>"; } };
+}
+connect();
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+*.exe
+!windows/setup/payload/.gitkeep
+windows/clipdl-linux
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.apk
+.idea/
