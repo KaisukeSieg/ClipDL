@@ -75,36 +75,3 @@ class ShareActivity : ComponentActivity() {
         finish()
     }
 }
-
-/** Connexion a un site dans l'appli (Pixiv, Instagram, X) : les cookies servent ensuite aux telechargements. */
-class LoginActivity : ComponentActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        val url = intent.getStringExtra("url") ?: "https://accounts.pixiv.net/login"
-        val name = intent.getStringExtra("name") ?: "Pixiv"
-        CookieManager.getInstance().setAcceptCookie(true)
-        setContent {
-            Column(Modifier.fillMaxSize().background(Ui.bg)) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Connexion à $name", color = Ui.text, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).padding(start = 8.dp))
-                    TextButton(onClick = {
-                        CookieManager.getInstance().flush()
-                        val ok = Engine.connected(name)
-                        Toast.makeText(this@LoginActivity, if (ok) "$name : connecté ✓" else "$name : pas encore connecté", Toast.LENGTH_SHORT).show()
-                        finish()
-                    }) { Text("Terminé", color = Ui.accent, fontWeight = FontWeight.SemiBold) }
-                }
-                AndroidView(modifier = Modifier.fillMaxSize(), factory = { ctx ->
-                    WebView(ctx).apply {
-                        settings.javaScriptEnabled = true
-                        settings.domStorageEnabled = true
-                        settings.userAgentString = Net.UA
-                        CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
-                        webViewClient = WebViewClient()
-                        loadUrl(url)
-                    }
-                })
-            }
-        }
-    }
-}

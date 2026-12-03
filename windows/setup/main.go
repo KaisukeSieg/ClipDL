@@ -22,9 +22,12 @@ import (
 //go:embed payload/ClipDL.exe
 var payload []byte
 
+//go:embed app.ico
+var appIcon []byte
+
 const (
 	appName    = "ClipDL"
-	appVersion = "3.7.0"
+	appVersion = "3.7.1"
 	uninstKey  = `Software\Microsoft\Windows\CurrentVersion\Uninstall\ClipDL`
 	runKey     = `Software\Microsoft\Windows\CurrentVersion\Run`
 	title      = "Installation de KasumiDL"
@@ -35,6 +38,7 @@ var (
 	advapi32 = syscall.NewLazyDLL("advapi32.dll")
 
 	pMessageBoxW     = user32.NewProc("MessageBoxW")
+	pSHChangeNotify  = syscall.NewLazyDLL("shell32.dll").NewProc("SHChangeNotify")
 	pRegCreateKeyExW = advapi32.NewProc("RegCreateKeyExW")
 	pRegSetValueExW  = advapi32.NewProc("RegSetValueExW")
 	pRegCloseKey     = advapi32.NewProc("RegCloseKey")
@@ -173,9 +177,21 @@ func install(dir, appExe string) error {
 			_ = writeFileRetry(uninst, self)
 		}
 	}
-	if err := runPS(shortcutScript, map[string]string{"CLIPDL_EXE": appExe, "CLIPDL_DIR": dir}); err != nil {
+	// icone dans un fichier a part (et nom unique par version) : Windows ne peut pas
+	// resservir une vieille icone de son cache pour les raccourcis
+	ico := filepath.Join(dir, "KasumiDL-"+appVersion+".ico")
+	if old, _ := filepath.Glob(filepath.Join(dir, "KasumiDL-*.ico")); len(old) > 0 {
+		for _, f := range old {
+			if f != ico {
+				_ = os.Remove(f)
+			}
+		}
+	}
+	_ = os.WriteFile(ico, appIcon, 0o644)
+	if err := runPS(shortcutScript, map[string]string{"CLIPDL_EXE": appExe, "CLIPDL_DIR": dir, "CLIPDL_ICO": ico}); err != nil {
 		return errors.New("impossible de créer les raccourcis")
 	}
+	refreshIcons()
 	return registerUninstall(dir, appExe, uninst)
 }
 
@@ -319,6 +335,14 @@ func killApp() {
 	time.Sleep(400 * time.Millisecond)
 }
 
+// Demande a l'Explorateur de recharger les icones (raccourcis du Bureau et du menu Demarrer).
+func refreshIcons() {
+	pSHChangeNotify.Call(0x08000000, 0, 0, 0) // SHCNE_ASSOCCHANGED
+	cmd := exec.Command("ie4uinit.exe", "-show")
+	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: createNoWin}
+	_ = cmd.Run()
+}
+
 func fileExists(p string) bool { _, err := os.Stat(p); return err == nil }
 
 func box(msg string, flags uintptr) int {
@@ -338,7 +362,7 @@ foreach ($d in $dirs) {
   $s = $ws.CreateShortcut((Join-Path $d 'KasumiDL.lnk'))
   $s.TargetPath = $env:CLIPDL_EXE
   $s.WorkingDirectory = $env:CLIPDL_DIR
-  $s.IconLocation = "$($env:CLIPDL_EXE),0"
+  $s.IconLocation = "$($env:CLIPDL_ICO),0"
   $s.Description = 'Télécharger des vidéos X, Instagram et TikTok'
   $s.Save()
 }

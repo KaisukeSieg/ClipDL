@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -58,6 +59,7 @@ func (a *App) checkUpdate(manual bool) error {
 	defer cancel()
 	body, err := fetchBytes(ctx, releasesAPI, map[string]string{"Accept": "application/vnd.github+json"}, 4<<20)
 	if err != nil {
+		a.updLog("verification : %v", err)
 		return err
 	}
 	var rels []struct {
@@ -109,6 +111,16 @@ func (a *App) checkUpdate(manual bool) error {
 	return nil
 }
 
+// Journal des mises a jour (%LOCALAPPDATA%\ClipDL\update.log) pour comprendre un echec.
+func (a *App) updLog(format string, args ...any) {
+	f, err := os.OpenFile(filepath.Join(a.dataDir, "update.log"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+	if err != nil {
+		return
+	}
+	defer f.Close()
+	fmt.Fprintf(f, "%s v%s "+format+"\n", append([]any{time.Now().Format("2006-01-02 15:04:05"), appVersion}, args...)...)
+}
+
 func (a *App) installUpdate() {
 	a.mu.Lock()
 	u := a.upd
@@ -117,23 +129,42 @@ func (a *App) installUpdate() {
 		return
 	}
 	u.State, u.Pct, u.Err = "downloading", 0, ""
-	url := u.url
 	a.mu.Unlock()
 	a.notify()
 
 	fail := func(err error) {
+		a.updLog("echec : %v", err)
 		a.mu.Lock()
 		u.State, u.Err = "error", err.Error()
 		a.mu.Unlock()
 		a.notify()
 	}
 	dst := filepath.Join(a.dataDir, "ClipDL-Setup-update.exe")
-	err := download(context.Background(), url, dst, nil, func(p float64) {
+	var err error
+	for attempt := 0; attempt < 2; attempt++ {
+		if attempt > 0 { // lien perime ? on relit la page des versions et on reessaie
+			_ = a.checkUpdate(false)
+			a.mu.Lock()
+			if a.upd != nil && a.upd.url != "" {
+				u.url, u.Version = a.upd.url, a.upd.Version
+			}
+			a.mu.Unlock()
+		}
 		a.mu.Lock()
-		u.Pct = p
+		url := u.url
 		a.mu.Unlock()
-		a.notify()
-	})
+		a.updLog("telechargement de %s", url)
+		err = download(context.Background(), url, dst, nil, func(p float64) {
+			a.mu.Lock()
+			u.Pct = p
+			a.mu.Unlock()
+			a.notify()
+		})
+		if err == nil {
+			break
+		}
+		a.updLog("essai %d : %v", attempt+1, err)
+	}
 	if err != nil {
 		fail(err)
 		return
@@ -151,6 +182,7 @@ func (a *App) installUpdate() {
 	}
 	a.mu.Unlock()
 	a.notify()
+	a.updLog("installation de la v%s", u.Version)
 	time.Sleep(700 * time.Millisecond) // laisse la fenetre afficher "Installation…"
 	cmd := exec.Command(dst, "/update")
 	if err := cmd.Start(); err != nil {

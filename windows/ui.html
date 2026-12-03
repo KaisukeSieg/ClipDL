@@ -423,10 +423,11 @@ function renderUpdate(){
   if(u.state === "available") right = `<button class="primary" id="updGo" style="padding:7px 16px;border-radius:10px">Mettre à jour</button><button id="updNo" title="Plus tard">✕</button>`;
   if(u.state === "downloading") sub = `Téléchargement… ${Math.round(u.pct||0)} %<div class="bar"><i style="width:${u.pct||0}%"></i></div>`;
   if(u.state === "installing") sub = "Installation… KasumiDL va redémarrer tout seul.";
-  if(u.state === "error"){ sub = "Échec : " + esc(u.err); right = `<button class="primary" id="updGo" style="padding:7px 16px;border-radius:10px">Réessayer</button>`; }
+  if(u.state === "error"){ sub = "Échec : " + esc(u.err); right = `<button class="primary" id="updGo" style="padding:7px 16px;border-radius:10px">Réessayer</button><button id="updPage" title="Télécharger à la main depuis GitHub">Page des versions</button>`; }
   box.innerHTML = `<div class="upd"><span style="font-size:20px">✨</span><div class="t"><b>KasumiDL ${esc(u.version)} est disponible</b><small>${sub}</small></div>${right}</div>`;
   const g = $("#updGo"); if(g) g.onclick = () => api("/api/update",{action:"install"});
   const n = $("#updNo"); if(n) n.onclick = () => api("/api/update",{action:"dismiss"});
+  const pg = $("#updPage"); if(pg) pg.onclick = () => api("/api/update",{action:"page"});
 }
 function renderPill(){
   const p=$("#pill"), s=S.setup;

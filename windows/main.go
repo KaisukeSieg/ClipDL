@@ -36,7 +36,7 @@ var assets embed.FS
 var themeIDs = []string{"plage", "duo"}
 
 const (
-	appVersion = "3.7.0"
+	appVersion = "3.7.1"
 	fixedPort  = 47391
 	ytdlpURL   = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe"
 	ffmpegURL  = "https://github.com/yt-dlp/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip"
@@ -1001,7 +1001,7 @@ func download(ctx context.Context, src, dst string, hdr map[string]string, progr
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != 200 {
-		return fmt.Errorf("HTTP %d", resp.StatusCode)
+		return fmt.Errorf("HTTP %d sur %s", resp.StatusCode, shortURL(src))
 	}
 	tmp := dst + ".part"
 	f, err := os.Create(tmp)
@@ -1265,6 +1265,14 @@ func (a *App) routes() http.Handler {
 			go a.installUpdate()
 		case "check":
 			return nil, a.checkUpdate(true)
+		case "page":
+			page := "https://github.com/KaisukeSieg/ClipDL/releases"
+			a.mu.Lock()
+			if a.upd != nil && a.upd.Page != "" {
+				page = a.upd.Page
+			}
+			a.mu.Unlock()
+			return nil, shellOpen(page)
 		case "dismiss":
 			a.mu.Lock()
 			if a.upd != nil && a.upd.State != "downloading" && a.upd.State != "installing" {

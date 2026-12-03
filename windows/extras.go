@@ -155,6 +155,19 @@ func httpGet(ctx context.Context, u string, hdr map[string]string) (*http.Respon
 	return http.DefaultClient.Do(req)
 }
 
+// Pour les messages d'erreur : hote + chemin, sans parametres.
+func shortURL(u string) string {
+	p, err := url.Parse(u)
+	if err != nil {
+		return u
+	}
+	s := p.Host + p.Path
+	if len(s) > 90 {
+		s = s[:90] + "…"
+	}
+	return s
+}
+
 func fetchBytes(ctx context.Context, u string, hdr map[string]string, max int64) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
@@ -164,7 +177,7 @@ func fetchBytes(ctx context.Context, u string, hdr map[string]string, max int64)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != 200 {
-		return nil, fmt.Errorf("HTTP %d", resp.StatusCode)
+		return nil, fmt.Errorf("HTTP %d sur %s", resp.StatusCode, shortURL(u))
 	}
 	return io.ReadAll(io.LimitReader(resp.Body, max))
 }
