@@ -33,7 +33,7 @@ import (
 var assets embed.FS
 
 const (
-	appVersion = "3.3.0"
+	appVersion = "3.4.0"
 	fixedPort  = 47391
 	ytdlpURL   = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe"
 	ffmpegURL  = "https://github.com/yt-dlp/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip"
@@ -136,6 +136,7 @@ type State struct {
 	Pixiv      PixivState        `json:"pixiv"`
 	Roots      map[string]string `json:"roots"`
 	Version    string            `json:"version"`
+	Update     *UpdateInfo       `json:"update"`
 }
 
 type App struct {
@@ -153,6 +154,7 @@ type App struct {
 	startup   bool // lancement auto a l'ouverture de session (= reste en arriere-plan)
 	keepAlive bool // lance par l'extension : reste en arriere-plan
 	uiFocused bool // la fenetre ClipDL est au premier plan
+	upd       *UpdateInfo
 	pixiv     PixivState
 
 	dataDir, binDir, ytdlp string
@@ -229,6 +231,12 @@ func main() {
 	}
 	if a.cfg.PixivSession != "" && !a.offline {
 		go a.verifyPixiv(a.cfg.PixivSession)
+	}
+	if !a.offline {
+		go a.updateLoop()
+	}
+	if _, err := os.Stat(a.extensionDir()); err == nil {
+		go func() { _, _ = a.writeExtension() }() // extension deja installee : on la tient a jour
 	}
 
 	if os.Getenv("CLIPDL_NOWINDOW") == "" && !startupLaunch && !protoLaunch {
@@ -353,7 +361,7 @@ func (a *App) stateJSON() []byte {
 		jobs = []*Job{}
 	}
 	b, _ := json.Marshal(State{Jobs: jobs, Cfg: a.cfg, Setup: a.setup, ClipHint: a.clipHint, Platform: runtime.GOOS,
-		Startup: a.startup, CanStartup: startupSupported(), Pixiv: a.pixiv, Version: appVersion, Roots: a.rootsLocked()})
+		Startup: a.startup, CanStartup: startupSupported(), Pixiv: a.pixiv, Version: appVersion, Roots: a.rootsLocked(), Update: a.upd})
 	return b
 }
 
@@ -1220,6 +1228,22 @@ func (a *App) routes() http.Handler {
 		a.mu.Lock()
 		a.uiFocused = f
 		a.mu.Unlock()
+		return nil, nil
+	})
+	post("/api/update", func(b map[string]any) (any, error) {
+		switch act, _ := b["action"].(string); act {
+		case "install":
+			go a.installUpdate()
+		case "check":
+			return nil, a.checkUpdate(true)
+		case "dismiss":
+			a.mu.Lock()
+			if a.upd != nil && a.upd.State != "downloading" && a.upd.State != "installing" {
+				a.upd = nil
+			}
+			a.mu.Unlock()
+			a.notify()
+		}
 		return nil, nil
 	})
 	post("/api/open", func(map[string]any) (any, error) {

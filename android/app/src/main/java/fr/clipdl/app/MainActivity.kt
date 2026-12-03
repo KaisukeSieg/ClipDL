@@ -61,6 +61,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 object Ui {
@@ -145,6 +146,11 @@ class MainActivity : ComponentActivity() {
         var input by remember { mutableStateOf("") }
         var fmt by remember { mutableStateOf(Fmt.AUTO) }
         var showSettings by remember { mutableStateOf(false) }
+        val upd by Updater.available.collectAsState()
+        val updState by Updater.state.collectAsState()
+        val updPct by Updater.pct.collectAsState()
+        val scope = androidx.compose.runtime.rememberCoroutineScope()
+        LaunchedEffect(Unit) { Updater.check(this@MainActivity) }
 
         fun submit(text: String) {
             val urls = Sites.extractUrls(text)
@@ -165,6 +171,31 @@ class MainActivity : ComponentActivity() {
                 Text(status, color = Ui.muted, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.width(150.dp).clip(RoundedCornerShape(50)).background(Ui.panel).padding(horizontal = 10.dp, vertical = 5.dp))
                 Text("⚙", color = Ui.text, fontSize = 20.sp, modifier = Modifier.padding(start = 8.dp).clickable { showSettings = !showSettings }.padding(6.dp))
+            }
+
+            // mise a jour disponible
+            upd?.let { r ->
+                Row(Modifier.padding(16.dp, 10.dp, 16.dp, 0.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                    .background(Brush.linearGradient(listOf(Color(0xFF2A1748), Color(0xFF3A1638)))).padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Text("✨", fontSize = 20.sp)
+                    Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+                        Text("ClipDL ${r.version} est disponible", color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                        val sub = when {
+                            updState == "download" -> "Téléchargement… ${updPct.toInt()} %"
+                            updState == "install" -> "Confirme l'installation…"
+                            updState == "perm" -> "Autorise ClipDL à installer des applis, puis reviens et retouche « Mettre à jour »."
+                            updState.startsWith("error:") -> "Échec : " + updState.removePrefix("error:")
+                            else -> r.notes.lines().firstOrNull { it.isNotBlank() } ?: ""
+                        }
+                        Text(sub, color = Color(0xFFD8C6F5), fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                    if (updState != "download" && updState != "install") {
+                        Text("Mettre à jour", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
+                            modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Ui.grad)
+                                .clickable { scope.launch { Updater.install(this@MainActivity) } }.padding(horizontal = 12.dp, vertical = 8.dp))
+                    }
+                }
             }
 
             // saisie
@@ -241,6 +272,14 @@ class MainActivity : ComponentActivity() {
             Toggle("GIF de X, Reddit… en vrai .gif (Auto)", gif) { gif = it; prefs.autoGif = it }
             Toggle("Sous-dossier par site (X, Pixiv…)", site) { site = it; prefs.sortSite = it }
             Text("Rangement : Images/ClipDL/GIF, Vidéos (Movies)/ClipDL/MP4, Musique/ClipDL/MP3…", color = Ui.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+            val scope = androidx.compose.runtime.rememberCoroutineScope()
+            Text("Version ${Updater.installedVersion(this@MainActivity)} · Rechercher une mise à jour", color = Ui.accent, fontSize = 12.5.sp,
+                modifier = Modifier.padding(top = 10.dp).clickable {
+                    scope.launch {
+                        val found = Updater.check(this@MainActivity, force = true)
+                        if (!found) Toast.makeText(this@MainActivity, "ClipDL est à jour ✓", Toast.LENGTH_SHORT).show()
+                    }
+                })
         }
     }
 

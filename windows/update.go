@@ -1,0 +1,162 @@
+package main
+
+// Mises a jour : ClipDL regarde les Releases GitHub (windows-vX.Y.Z) et s'installe en un clic.
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"time"
+)
+
+var releasesAPI = envOr("CLIPDL_RELEASES_API", "https://api.github.com/repos/KaisukeSieg/ClipDL/releases?per_page=30")
+
+type UpdateInfo struct {
+	Version string  `json:"version"`
+	Notes   string  `json:"notes"`
+	Page    string  `json:"page"`
+	State   string  `json:"state"` // available | downloading | installing | error
+	Pct     float64 `json:"pct"`
+	Err     string  `json:"err"`
+	url     string
+}
+
+// "3.10.0" > "3.9.2"
+func newerVersion(a, b string) bool {
+	pa, pb := strings.Split(a, "."), strings.Split(b, ".")
+	for i := 0; i < len(pa) || i < len(pb); i++ {
+		var x, y int
+		if i < len(pa) {
+			x, _ = strconv.Atoi(pa[i])
+		}
+		if i < len(pb) {
+			y, _ = strconv.Atoi(pb[i])
+		}
+		if x != y {
+			return x > y
+		}
+	}
+	return false
+}
+
+func (a *App) updateLoop() {
+	time.Sleep(15 * time.Second)
+	for {
+		_ = a.checkUpdate(false)
+		time.Sleep(6 * time.Hour)
+	}
+}
+
+// Cherche une version plus recente. manual = demande explicite (message meme si a jour).
+func (a *App) checkUpdate(manual bool) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	body, err := fetchBytes(ctx, releasesAPI, map[string]string{"Accept": "application/vnd.github+json"}, 4<<20)
+	if err != nil {
+		return err
+	}
+	var rels []struct {
+		Tag    string `json:"tag_name"`
+		Name   string `json:"name"`
+		Body   string `json:"body"`
+		Page   string `json:"html_url"`
+		Draft  bool   `json:"draft"`
+		Prerel bool   `json:"prerelease"`
+		Assets []struct {
+			Name string `json:"name"`
+			URL  string `json:"browser_download_url"`
+		} `json:"assets"`
+	}
+	if err := json.Unmarshal(body, &rels); err != nil {
+		return err
+	}
+	best, bestURL, notes, page := "", "", "", ""
+	for _, r := range rels {
+		if r.Draft || r.Prerel || !strings.HasPrefix(r.Tag, "windows-v") {
+			continue
+		}
+		v := strings.TrimPrefix(r.Tag, "windows-v")
+		if best != "" && !newerVersion(v, best) {
+			continue
+		}
+		for _, as := range r.Assets {
+			if strings.EqualFold(as.Name, "ClipDL-Setup.exe") {
+				best, bestURL, notes, page = v, as.URL, r.Body, r.Page
+			}
+		}
+	}
+	if best == "" || !newerVersion(best, appVersion) {
+		if manual {
+			trayNotify("ClipDL est à jour ✓", "Tu as déjà la dernière version ("+appVersion+").")
+		}
+		return nil
+	}
+	a.mu.Lock()
+	already := a.upd != nil && a.upd.Version == best
+	if !already {
+		a.upd = &UpdateInfo{Version: best, Notes: notes, Page: page, State: "available", url: bestURL}
+	}
+	a.mu.Unlock()
+	a.notify()
+	if !already || manual {
+		trayNotify("Mise à jour disponible ✨", "ClipDL "+best+" est prêt. Ouvre ClipDL pour l'installer en un clic.")
+	}
+	return nil
+}
+
+func (a *App) installUpdate() {
+	a.mu.Lock()
+	u := a.upd
+	if u == nil || u.State == "downloading" || u.State == "installing" {
+		a.mu.Unlock()
+		return
+	}
+	u.State, u.Pct, u.Err = "downloading", 0, ""
+	url := u.url
+	a.mu.Unlock()
+	a.notify()
+
+	fail := func(err error) {
+		a.mu.Lock()
+		u.State, u.Err = "error", err.Error()
+		a.mu.Unlock()
+		a.notify()
+	}
+	dst := filepath.Join(a.dataDir, "ClipDL-Setup-update.exe")
+	err := download(context.Background(), url, dst, nil, func(p float64) {
+		a.mu.Lock()
+		u.Pct = p
+		a.mu.Unlock()
+		a.notify()
+	})
+	if err != nil {
+		fail(err)
+		return
+	}
+	if st, err := os.Stat(dst); err != nil || st.Size() < 1<<20 {
+		fail(errors.New("fichier de mise à jour incomplet"))
+		return
+	}
+	a.mu.Lock()
+	u.State = "installing"
+	for _, j := range a.jobs { // on arrete proprement les telechargements en cours
+		if j.cmd != nil && j.cmd.Process != nil {
+			killTree(j.cmd.Process.Pid)
+		}
+	}
+	a.mu.Unlock()
+	a.notify()
+	time.Sleep(700 * time.Millisecond) // laisse la fenetre afficher "Installation…"
+	cmd := exec.Command(dst, "/update")
+	if err := cmd.Start(); err != nil {
+		fail(err)
+		return
+	}
+	trayRemove()
+	os.Exit(0) // l'installateur remplace ClipDL puis le relance
+}

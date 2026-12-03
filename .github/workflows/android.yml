@@ -32,6 +32,16 @@ jobs:
             cp /tmp/qjs android/app/src/main/jniLibs/arm64-v8a/libqjs.so
             echo "QuickJS inclus"
           fi
+      - name: Clé de signature (secret ANDROID_KEYSTORE_B64)
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KS" ]; then
+            echo "::error::Secret ANDROID_KEYSTORE_B64 manquant : Settings > Secrets and variables > Actions"
+            exit 1
+          fi
+          echo "$KS" | base64 -d > "$RUNNER_TEMP/clipdl.keystore"
+          echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/clipdl.keystore" >> "$GITHUB_ENV"
       - name: Compiler l'APK
         working-directory: android
         run: |
@@ -42,11 +52,24 @@ jobs:
           mkdir -p out
           VER=$(grep -oP 'versionName = "\K[^"]+' android/app/build.gradle.kts)
           cp android/app/build/outputs/apk/release/app-release.apk "out/ClipDL-Android-v$VER-build$GITHUB_RUN_NUMBER.apk"
+          mkdir -p rel && cp android/app/build/outputs/apk/release/app-release.apk rel/ClipDL-Android.apk
+          echo "VER=$VER" >> "$GITHUB_ENV"
           cp /tmp/qjs.txt out/quickjs.txt 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         with:
           name: ClipDL-Android
           path: out/*.apk
+      - name: Publier la version (page Releases)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="android-v$VER"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" rel/ClipDL-Android.apk --clobber
+          else
+            git log -1 --format=%B | grep -v -E "^(Co-Authored-By|Claude-Session):" > /tmp/notes.txt
+            gh release create "$TAG" rel/ClipDL-Android.apk --title "ClipDL Android $VER" --notes-file /tmp/notes.txt
+          fi
       - name: Publier sur la branche builds
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

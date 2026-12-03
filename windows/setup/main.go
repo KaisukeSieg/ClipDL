@@ -24,7 +24,7 @@ var payload []byte
 
 const (
 	appName    = "ClipDL"
-	appVersion = "3.3.0"
+	appVersion = "3.4.0"
 	uninstKey  = `Software\Microsoft\Windows\CurrentVersion\Uninstall\ClipDL`
 	runKey     = `Software\Microsoft\Windows\CurrentVersion\Run`
 	title      = "Installation de ClipDL"
@@ -61,6 +61,8 @@ const (
 	detachedProc = 0x00000008
 )
 
+var relaunch bool
+
 func main() {
 	uninstall := strings.EqualFold(filepath.Base(exePath()), "uninstall.exe")
 	quiet := false
@@ -70,6 +72,8 @@ func main() {
 			uninstall = true
 		case "/s", "/quiet", "--quiet":
 			quiet = true
+		case "/update", "--update": // lance par ClipDL lui-meme : silencieux puis relance
+			quiet, relaunch = true, true
 		}
 	}
 	if uninstall {
@@ -119,14 +123,19 @@ func runInstall(quiet bool) {
 		}
 		os.Exit(1)
 	}
+	registerProtocol(appExe)
 	if quiet {
+		if relaunch {
+			cmd := exec.Command(appExe)
+			cmd.Dir = dir
+			_ = cmd.Start()
+		}
 		return
 	}
 	startup := box("Lancer ClipDL automatiquement à l'ouverture de ta session ?\n\n"+
 		"Il restera discret près de l'horloge et téléchargera les liens X / Instagram / TikTok "+
 		"que tu copies, même fenêtre fermée.\n(Modifiable à tout moment dans l'appli.)", mbYesNo|mbIconQ) == idYes
 	setRun(appExe, startup)
-	registerProtocol(appExe)
 	ext := box("Installer aussi l'extension pour Chrome / Edge / Brave ?\n\n"+
 		"Elle ajoute un bouton « ClipDL » sur les vidéos, GIF et images (X, Pixiv, Instagram…), "+
 		"un menu clic droit MP4 / MKV / GIF / MP3, et connecte automatiquement ton compte Pixiv.", mbYesNo|mbIconQ) == idYes
@@ -147,6 +156,9 @@ func runInstall(quiet bool) {
 }
 
 func install(dir, appExe string) error {
+	if relaunch {
+		time.Sleep(1500 * time.Millisecond) // laisse ClipDL se fermer tout seul
+	}
 	killApp()
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err

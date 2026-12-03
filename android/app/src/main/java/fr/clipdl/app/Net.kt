@@ -41,12 +41,13 @@ object Net {
     /** Telecharge dans [dir]/[base].ext (extension deduite du type) et renvoie le fichier. */
     fun download(
         url: String, dir: File, base: String, headers: Map<String, String> = emptyMap(),
+        forceExt: String? = null,
         progress: (Float) -> Unit = {},
     ): File {
         val c = open(url, headers)
         try {
             if (c.responseCode != 200) throw ClipException("HTTP ${c.responseCode}")
-            val ext = extFromType(c.contentType) ?: Sites.mediaExt(url)?.let { if (it == "jpeg") "jpg" else it }
+            val ext = forceExt ?: extFromType(c.contentType) ?: Sites.mediaExt(url)?.let { if (it == "jpeg") "jpg" else it }
                 ?: throw ClipException("Ce lien n'est pas une image ni une vidéo.")
             dir.mkdirs()
             val out = File(dir, "$base.$ext")

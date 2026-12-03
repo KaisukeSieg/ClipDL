@@ -13,23 +13,27 @@ android {
         minSdk = 29
         targetSdk = 35
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
-        versionName = "1.0.0"
+        versionName = "1.1.0"
         ndk { abiFilters += listOf("arm64-v8a") }
     }
 
+    // La cle de signature n'est PAS dans le depot : GitHub Actions la recoit via le secret
+    // ANDROID_KEYSTORE_B64 et la pose dans un fichier temporaire (ANDROID_KEYSTORE_FILE).
+    val ksFile = System.getenv("ANDROID_KEYSTORE_FILE")
     signingConfigs {
         create("release") {
-            // cle fixe : les mises a jour s'installent par-dessus sans desinstaller
-            storeFile = file("clipdl.keystore")
-            storePassword = "clipdl-android"
-            keyAlias = "clipdl"
-            keyPassword = "clipdl-android"
+            if (ksFile != null) {
+                storeFile = file(ksFile)
+                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD") ?: "clipdl-signing"
+                keyAlias = "clipdl"
+                keyPassword = System.getenv("ANDROID_KEYSTORE_PASSWORD") ?: "clipdl-signing"
+            }
         }
     }
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = signingConfigs.getByName(if (ksFile != null) "release" else "debug")
         }
     }
     compileOptions {

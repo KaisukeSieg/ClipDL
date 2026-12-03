@@ -1,8 +1,31 @@
 # ClipDL
 
 Télécharge vidéos, GIF et musiques depuis X, Instagram, TikTok, Pixiv, YouTube… en un geste.
+Appli PC (Windows), extension Chrome/Edge et appli Android.
 
-- `windows/` : appli PC (Go) + installateur + extension Chrome. Compilée automatiquement par GitHub Actions.
-- `android/` : appli téléphone (Kotlin + yt-dlp). Compilée automatiquement en APK.
+## Télécharger
 
-Les fichiers compilés sont publiés sur la branche `builds` et dans les Releases.
+Va sur la page **[Releases](../../releases)** :
+
+- **Windows** : `ClipDL-Setup.exe` (ou le `.zip`) → lance-le, il s'installe pour ton compte, sans droits admin.
+- **Android** : `ClipDL-Android.apk` → ouvre-le sur le téléphone (autorise l'installation depuis cette source la première fois).
+
+Ensuite, les deux applis se mettent à jour toutes seules : elles vérifient cette page et proposent « Mettre à jour ».
+
+## Ce que ça fait
+
+- Copie un lien (PC) ou « Partager → ClipDL » (Android) : le téléchargement démarre tout seul.
+- Formats Auto, MP4, MKV, GIF, MP3. Les GIF de X et les ugoira de Pixiv deviennent de vrais `.gif`.
+- Rangement automatique par type : `Images/ClipDL/GIF`, `Vidéos/ClipDL/MP4`, `Musique/ClipDL/MP3`…
+- Connexion Pixiv (R-18 / abonnements), Instagram et X pour les contenus qui demandent d'être connecté.
+- Basé sur [yt-dlp](https://github.com/yt-dlp/yt-dlp) et ffmpeg.
+
+## Code
+
+- `windows/` : appli PC en Go (une seule `.exe`), installateur, extension navigateur (`windows/extension`).
+- `android/` : appli Android en Kotlin ([youtubedl-android](https://github.com/yausername/youtubedl-android)).
+- GitHub Actions compile tout à chaque modification et publie les versions (`windows-vX.Y.Z`, `android-vX.Y.Z`).
+  Pour publier une nouvelle version, augmente `appVersion` (`windows/main.go`) ou `versionName` (`android/app/build.gradle.kts`).
+- La clé de signature Android est dans le secret `ANDROID_KEYSTORE_B64` (jamais dans le dépôt).
+
+Usage personnel : respecte les droits des créateurs et les conditions des sites.

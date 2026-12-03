@@ -277,6 +277,8 @@ func showTrayMenu(hwnd uintptr) {
 	add(6, mfString|chk(background), "Rester actif quand je ferme la fenêtre")
 	add(7, mfString|chk(notifyDetect), "Notifier quand un lien est détecté")
 	pAppendMenuW.Call(m, mfSeparator, 0, 0)
+	add(8, mfString, "Rechercher une mise à jour (v"+appVersion+")")
+	pAppendMenuW.Call(m, mfSeparator, 0, 0)
 	add(5, mfString, "Quitter ClipDL")
 
 	var pt struct{ x, y int32 }
@@ -303,6 +305,8 @@ func showTrayMenu(hwnd uintptr) {
 		a.setWatch(!watch)
 	case 4:
 		_ = a.setStartupMode(!startup)
+	case 8:
+		go func() { _ = a.checkUpdate(true) }()
 	case 6, 7:
 		a.mu.Lock()
 		if cmd == 6 {

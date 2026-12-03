@@ -108,6 +108,7 @@ class DownloadService : Service() {
             job.join()
             running.remove(id)
             Jobs.get(id)?.let { doneNotif(it) }
+            Updater.check(this) // au plus toutes les 6 h
             stopIfIdle()
         }
     }

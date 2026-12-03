@@ -101,6 +101,12 @@ select{font:inherit;font-size:12.5px;color:var(--text);background:var(--panel2);
 #clear{padding:5px 10px;font-size:12.5px}
 
 #fmt{border-radius:13px;padding:0 10px;font-size:13.5px}
+.upd{margin:10px 20px 0;display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#2a1748,#3a1638);border:1px solid #5b2d82;border-radius:13px;padding:10px 10px 10px 14px;font-size:13.5px}
+.upd .t{flex:1;min-width:0}
+.upd .t small{display:block;color:#d8c6f5;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.upd .bar{height:4px;background:#ffffff22;border-radius:4px;overflow:hidden;margin-top:6px}
+.upd .bar i{display:block;height:100%;background:#fff}
+.upd button{padding:6px 12px}
 .chip{padding:5px 11px;font-size:12.5px;display:flex;align-items:center;gap:7px}
 .pdot{width:8px;height:8px;border-radius:50%;background:#5b546b}
 .pdot.ok{background:var(--ok)} .pdot.wait{background:#fbbf24}
@@ -143,6 +149,7 @@ body.drag .dropzone{display:grid}
   <button class="icon" id="quit" title="Quitter ClipDL (arrête aussi la surveillance des liens)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v8M6.3 6.3a8 8 0 1 0 11.4 0"/></svg></button>
 </header>
 
+<div id="updbox"></div>
 <div class="add">
   <input id="url" placeholder="Colle un lien : vidéo, GIF, Pixiv… de n'importe quel site (plusieurs à la fois, c'est OK)" autocomplete="off" spellcheck="false" autofocus>
   <select id="fmt" title="Format du téléchargement">
@@ -330,6 +337,19 @@ $("#cookies").onchange = e => api("/api/config",{cookies:e.target.value});
 function act(id, action){ api("/api/action",{id,action}).catch(e=>toast(e.message)); }
 
 // ---------------------------------------------------------------- rendu
+function renderUpdate(){
+  const u = S.update, box = $("#updbox");
+  if(!u){ box.innerHTML = ""; return; }
+  const note = (u.notes||"").split("\n").map(l=>l.trim()).filter(Boolean)[0] || "";
+  let right = "", sub = esc(note);
+  if(u.state === "available") right = `<button class="primary" id="updGo" style="padding:7px 16px;border-radius:10px">Mettre à jour</button><button id="updNo" title="Plus tard">✕</button>`;
+  if(u.state === "downloading") sub = `Téléchargement… ${Math.round(u.pct||0)} %<div class="bar"><i style="width:${u.pct||0}%"></i></div>`;
+  if(u.state === "installing") sub = "Installation… ClipDL va redémarrer tout seul.";
+  if(u.state === "error"){ sub = "Échec : " + esc(u.err); right = `<button class="primary" id="updGo" style="padding:7px 16px;border-radius:10px">Réessayer</button>`; }
+  box.innerHTML = `<div class="upd"><span style="font-size:20px">✨</span><div class="t"><b>ClipDL ${esc(u.version)} est disponible</b><small>${sub}</small></div>${right}</div>`;
+  const g = $("#updGo"); if(g) g.onclick = () => api("/api/update",{action:"install"});
+  const n = $("#updNo"); if(n) n.onclick = () => api("/api/update",{action:"dismiss"});
+}
 function renderPill(){
   const p=$("#pill"), s=S.setup;
   p.classList.toggle("bad", !!s.fatal);
@@ -340,7 +360,9 @@ function renderPill(){
   }
   const ff = s.ffmpeg==="ok" ? "ffmpeg ✓" : "sans ffmpeg (qualité réduite)";
   const yt = s.deno==="ok" ? " · YouTube ✓" : s.deno==="installing" ? "" : " · YouTube limité";
-  p.innerHTML = `<i class="dot"></i><span>Prêt · yt-dlp ${esc(s.version||"?")} · ${ff}${yt}</span>`;
+  p.innerHTML = `<i class="dot"></i><span>ClipDL ${esc(S.version)} · yt-dlp ${esc(s.version||"?")} · ${ff}${yt}</span>`;
+  p.title = "Clique pour rechercher une mise à jour"; p.style.cursor = "pointer";
+  p.onclick = () => { toast("Recherche de mise à jour…"); api("/api/update",{action:"check"}).then(()=>{ if(!S.update) toast("ClipDL est à jour ✓"); }).catch(e=>toast("Impossible de vérifier : "+e.message)); };
 }
 
 function renderFooter(){
@@ -448,7 +470,7 @@ function renderList(){
 }
 
 function render(){
-  renderPill(); renderFooter(); renderList(); renderPixiv(); renderSort();
+  renderPill(); renderUpdate(); renderFooter(); renderList(); renderPixiv(); renderSort();
   const n = S.jobs.filter(j=>j.status==="running"||j.status==="pending").length;
   document.title = n ? `ClipDL (${n})` : "ClipDL";
 }
