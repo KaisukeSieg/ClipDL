@@ -27,7 +27,7 @@ jobs:
         run: |
           curl -fsSL -o /tmp/qjs https://github.com/quickjs-ng/quickjs/releases/latest/download/qjs-linux-aarch64
           file /tmp/qjs | tee /tmp/qjs.txt
-          if grep -q "statically linked" /tmp/qjs.txt; then
+          if grep -qE "statically linked|static-pie" /tmp/qjs.txt; then
             mkdir -p android/app/src/main/jniLibs/arm64-v8a
             cp /tmp/qjs android/app/src/main/jniLibs/arm64-v8a/libqjs.so
             echo "QuickJS inclus"
