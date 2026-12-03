@@ -4,7 +4,9 @@ import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Bundle
+import android.webkit.ConsoleMessage
 import android.webkit.CookieManager
+import android.webkit.WebSettings
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
@@ -44,6 +46,11 @@ class LoginActivity : ComponentActivity() {
     private var web: WebView? = null
     private var loadPct by mutableStateOf(0)
     private var loadErr by mutableStateOf("")
+    private var blank by mutableStateOf(false)
+    private var desktop by mutableStateOf(false)
+    private var lastJsError = ""
+    private val ui = android.os.Handler(android.os.Looper.getMainLooper())
+    private var checkBlank: Runnable? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -68,6 +75,17 @@ class LoginActivity : ComponentActivity() {
                 }
                 if (loadPct in 1..99) LinearProgressIndicator(progress = { loadPct / 100f }, modifier = Modifier.fillMaxWidth().height(3.dp),
                     color = Color(0xFFF07A1E), trackColor = Color(0x33FFFFFF))
+                if (blank) Column(Modifier.fillMaxWidth().background(Color(0xFF2A1A0E)).padding(10.dp)) {
+                    Text("La page reste vide : le site refuse peut-être ce navigateur." +
+                        (if (lastJsError.isNotEmpty()) "\nDétail : " + lastJsError.take(160) else ""),
+                        color = Color(0xFFFCD9B6), fontSize = 12.5.sp)
+                    Row {
+                        TextButton(onClick = { blank = false; web?.reload() }) { Text("Recharger", color = Color(0xFFF07A1E)) }
+                        TextButton(onClick = { switchMode() }) {
+                            Text(if (desktop) "Version mobile" else "Version ordinateur", color = Color(0xFFF07A1E))
+                        }
+                    }
+                }
                 if (loadErr.isNotEmpty()) Text(loadErr, color = Color(0xFFFCA5A5), fontSize = 12.5.sp,
                     modifier = Modifier.fillMaxWidth().background(Color(0xFF2A1215)).padding(10.dp))
                 Box(Modifier.fillMaxSize().background(Color.White)) {
@@ -90,7 +108,7 @@ class LoginActivity : ComponentActivity() {
             loadWithOverviewMode = true
             useWideViewPort = true
             mediaPlaybackRequiresUserGesture = false
-            userAgentString = Net.UA // Chrome mobile, sans le marqueur "wv" des navigateurs integres
+            userAgentString = userAgent(ctx, false)
         }
         // pas d'assombrissement automatique (pages noires) et pas d'en-tete "X-Requested-With"
         // qui signale aux sites qu'on est dans une appli (Instagram/X bloquent alors la page)
@@ -101,6 +119,10 @@ class LoginActivity : ComponentActivity() {
         CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
         webChromeClient = object : WebChromeClient() {
             override fun onProgressChanged(view: WebView?, newProgress: Int) { this@LoginActivity.loadPct = newProgress }
+            override fun onConsoleMessage(m: ConsoleMessage): Boolean {
+                if (m.messageLevel() == ConsoleMessage.MessageLevel.ERROR) lastJsError = m.message()
+                return false
+            }
         }
         webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
@@ -108,12 +130,43 @@ class LoginActivity : ComponentActivity() {
                 // instagram://, twitter://, intent://… : ces sites veulent ouvrir leur propre appli -> on reste ici
                 return s != "http" && s != "https"
             }
-            override fun onPageStarted(view: WebView?, u: String?, favicon: Bitmap?) { this@LoginActivity.loadErr = "" }
+            override fun onPageStarted(view: WebView?, u: String?, favicon: Bitmap?) {
+                this@LoginActivity.loadErr = ""; blank = false; lastJsError = ""
+                checkBlank?.let { ui.removeCallbacks(it) }
+            }
+            override fun onPageFinished(view: WebView, u: String?) {
+                // si apres quelques secondes la page n'affiche toujours rien, on le dit et on propose une solution
+                val r = Runnable {
+                    view.evaluateJavascript("(function(){var b=document.body;if(!b)return 0;" +
+                        "return (b.innerText||'').trim().length+b.querySelectorAll('input,img,svg,button').length})()") { v ->
+                        if ((v?.toIntOrNull() ?: 1) == 0) blank = true
+                    }
+                }
+                checkBlank?.let { ui.removeCallbacks(it) }
+                checkBlank = r
+                ui.postDelayed(r, 7000)
+            }
             override fun onReceivedError(view: WebView?, request: WebResourceRequest?, err: WebResourceError?) {
                 if (request?.isForMainFrame == true) this@LoginActivity.loadErr = "Page indisponible : ${err?.description ?: "erreur réseau"} — Retour ou Terminé."
             }
         }
         loadUrl(url)
+    }
+
+    /** Identite du vrai moteur du telephone (versions coherentes avec ce qu'il annonce aux sites), sans le marqueur "wv". */
+    private fun userAgent(ctx: android.content.Context, pc: Boolean): String {
+        val def = try { WebSettings.getDefaultUserAgent(ctx) } catch (_: Exception) { Net.UA }
+        val chrome = Regex("Chrome/[\\d.]+").find(def)?.value ?: "Chrome/131.0.0.0"
+        return if (pc) "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) $chrome Safari/537.36"
+        else def.replace("; wv)", ")").replace(Regex("Version/[\\d.]+ "), "")
+    }
+
+    private fun switchMode() {
+        val w = web ?: return
+        desktop = !desktop
+        blank = false
+        w.settings.userAgentString = userAgent(this, desktop)
+        w.reload()
     }
 
     private fun done(name: String) {
@@ -124,6 +177,7 @@ class LoginActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        checkBlank?.let { ui.removeCallbacks(it) }
         web?.destroy()
         web = null
         super.onDestroy()
