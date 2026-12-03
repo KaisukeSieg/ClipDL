@@ -1,0 +1,61 @@
+name: ClipDL Android
+
+on:
+  push:
+    branches: [main]
+    paths: ["android/**", ".github/workflows/android.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+      - name: Moteur JavaScript pour YouTube (QuickJS, si binaire statique)
+        continue-on-error: true
+        run: |
+          curl -fsSL -o /tmp/qjs https://github.com/quickjs-ng/quickjs/releases/latest/download/qjs-linux-aarch64
+          file /tmp/qjs | tee /tmp/qjs.txt
+          if grep -q "statically linked" /tmp/qjs.txt; then
+            mkdir -p android/app/src/main/jniLibs/arm64-v8a
+            cp /tmp/qjs android/app/src/main/jniLibs/arm64-v8a/libqjs.so
+            echo "QuickJS inclus"
+          fi
+      - name: Compiler l'APK
+        working-directory: android
+        run: |
+          gradle assembleRelease --stacktrace --no-daemon 2>&1 | tee /tmp/build.log
+          exit ${PIPESTATUS[0]}
+      - name: Preparer
+        run: |
+          mkdir -p out
+          VER=$(grep -oP 'versionName = "\K[^"]+' android/app/build.gradle.kts)
+          cp android/app/build/outputs/apk/release/app-release.apk "out/ClipDL-Android-v$VER-build$GITHUB_RUN_NUMBER.apk"
+          cp /tmp/qjs.txt out/quickjs.txt 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ClipDL-Android
+          path: out/*.apk
+      - name: Publier sur la branche builds
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: .github/scripts/publish-build.sh android "$GITHUB_WORKSPACE/out"
+      - name: Publier le journal d'erreurs
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/log && grep -E "^e: |error:|ERROR|FAILURE|What went wrong" -A3 /tmp/build.log | head -300 > /tmp/log/errors.txt || true
+          tail -200 /tmp/build.log > /tmp/log/tail.txt || true
+          .github/scripts/publish-build.sh android-log /tmp/log
