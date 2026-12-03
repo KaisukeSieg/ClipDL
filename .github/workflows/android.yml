@@ -45,8 +45,16 @@ jobs:
       - name: Compiler l'APK
         working-directory: android
         run: |
-          gradle assembleRelease --stacktrace --no-daemon 2>&1 | tee /tmp/build.log
-          exit ${PIPESTATUS[0]}
+          for t in 1 2 3; do
+            set +e
+            gradle assembleRelease --stacktrace --no-daemon 2>&1 | tee /tmp/build.log
+            code=${PIPESTATUS[0]}
+            set -e
+            [ "$code" -eq 0 ] && exit 0
+            grep -qE "Could not download|Could not resolve|timed out|Connection reset" /tmp/build.log || exit "$code"
+            echo "Erreur réseau, nouvel essai dans 20 s…"; sleep 20
+          done
+          exit 1
       - name: Preparer
         run: |
           mkdir -p out
