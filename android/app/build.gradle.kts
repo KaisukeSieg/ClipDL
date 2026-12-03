@@ -17,7 +17,7 @@ android {
         ndk { abiFilters += listOf("arm64-v8a") }
     }
 
-    // La cle de signature n'est PAS dans le depot : GitHub Actions la recoit via le secret
+    // La cle de signature n'est PAS dans le depot (jamais la commiter) : GitHub Actions la recoit via le secret
     // ANDROID_KEYSTORE_B64 et la pose dans un fichier temporaire (ANDROID_KEYSTORE_FILE).
     val ksFile = System.getenv("ANDROID_KEYSTORE_FILE")
     signingConfigs {
