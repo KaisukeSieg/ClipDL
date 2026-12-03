@@ -36,7 +36,7 @@ var assets embed.FS
 var themeIDs = []string{"plage", "duo"}
 
 const (
-	appVersion = "3.6.0"
+	appVersion = "3.7.0"
 	fixedPort  = 47391
 	ytdlpURL   = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe"
 	ffmpegURL  = "https://github.com/yt-dlp/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip"
@@ -49,20 +49,21 @@ const (
 // ------------------------------------------------------------------ types
 
 type Config struct {
-	OutDir       string `json:"outDir"`
-	Watch        bool   `json:"watch"`
-	AudioOnly    bool   `json:"audioOnly"`
-	Cookies      string `json:"cookies"`
-	Gif          bool   `json:"gif"`
-	PixivSession string `json:"pixivSession"`
-	Sort         string `json:"sort"`         // type | site
-	SortRoot     string `json:"sortRoot"`     // windows (Images/Videos/Musique) | clipdl
-	SortSite     bool   `json:"sortSite"`     // sous-dossier par site
-	Background   bool   `json:"background"`   // reste dans la zone de notification quand on ferme la fenetre
-	ToldBack     bool   `json:"toldBack"`     // astuce "ClipDL reste actif" deja montree
-	NotifyDetect bool   `json:"notifyDetect"` // petite notif quand un lien est detecte
-	Theme        string `json:"theme"`
-	LastUpdate   int64  `json:"lastUpdate"`
+	OutDir       string        `json:"outDir"`
+	Watch        bool          `json:"watch"`
+	AudioOnly    bool          `json:"audioOnly"`
+	Cookies      string        `json:"cookies"`
+	Gif          bool          `json:"gif"`
+	PixivSession string        `json:"pixivSession"`
+	Sort         string        `json:"sort"`         // type | site
+	SortRoot     string        `json:"sortRoot"`     // windows (Images/Videos/Musique) | clipdl
+	SortSite     bool          `json:"sortSite"`     // sous-dossier par site
+	Background   bool          `json:"background"`   // reste dans la zone de notification quand on ferme la fenetre
+	ToldBack     bool          `json:"toldBack"`     // astuce "ClipDL reste actif" deja montree
+	NotifyDetect bool          `json:"notifyDetect"` // petite notif quand un lien est detecte
+	Theme        string        `json:"theme"`
+	CustomThemes []CustomTheme `json:"customThemes"`
+	LastUpdate   int64         `json:"lastUpdate"`
 }
 
 type Setup struct {
@@ -326,7 +327,7 @@ func (a *App) loadConfig() {
 	if !validBrowser(a.cfg.Cookies) {
 		a.cfg.Cookies = ""
 	}
-	if !validTheme(a.cfg.Theme) {
+	if !a.themeOK(a.cfg.Theme) {
 		a.cfg.Theme = themeIDs[0]
 	}
 }
@@ -337,13 +338,14 @@ func (a *App) saveConfigLocked() {
 	_ = os.WriteFile(a.cfgPath(), b, 0o644)
 }
 
-func validTheme(t string) bool {
+// a appeler avec a.mu verrouille (ou avant le demarrage)
+func (a *App) themeOK(t string) bool {
 	for _, x := range themeIDs {
 		if x == t {
 			return true
 		}
 	}
-	return false
+	return a.customTheme(t) != nil
 }
 
 var browsers = []string{"firefox", "chrome", "edge", "brave", "opera", "vivaldi"}
@@ -1165,6 +1167,7 @@ func (a *App) routes() http.Handler {
 		w.Header().Set("Content-Type", "image/png")
 		_, _ = w.Write(b)
 	})
+	mux.HandleFunc("/themes/custom/", a.serveCustomTheme)
 	mux.HandleFunc("/themes/", func(w http.ResponseWriter, r *http.Request) {
 		b, err := assets.ReadFile("themes/" + path.Base(r.URL.Path))
 		if err != nil {
@@ -1272,6 +1275,17 @@ func (a *App) routes() http.Handler {
 		}
 		return nil, nil
 	})
+	post("/api/theme", func(b map[string]any) (any, error) {
+		switch act, _ := b["action"].(string); act {
+		case "add":
+			id, err := a.addCustomTheme()
+			return map[string]string{"id": id}, err
+		case "remove":
+			id, _ := b["id"].(string)
+			a.removeCustomTheme(id)
+		}
+		return nil, nil
+	})
 	post("/api/open", func(map[string]any) (any, error) {
 		a.openWindow()
 		return nil, nil
@@ -1336,7 +1350,7 @@ func (a *App) routes() http.Handler {
 		if v, ok := b["notifyDetect"].(bool); ok {
 			a.cfg.NotifyDetect = v
 		}
-		if v, ok := b["theme"].(string); ok && validTheme(v) {
+		if v, ok := b["theme"].(string); ok && a.themeOK(v) {
 			a.cfg.Theme = v
 		}
 		if v, ok := b["cookies"].(string); ok && validBrowser(v) {

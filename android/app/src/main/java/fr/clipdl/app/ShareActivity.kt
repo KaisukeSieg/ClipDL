@@ -42,7 +42,8 @@ class ShareActivity : ComponentActivity() {
             finish(); return
         }
         if (!Prefs(this).askFormat) { go(url, Fmt.AUTO); return }
-        Ui.apply(Prefs(this).theme)
+        val th = Prefs(this).theme
+        Ui.apply(th, ThemeStore.list(this).firstOrNull { it.id == th })
         setContent {
             Box(Modifier.fillMaxSize().clickable { finish() }, contentAlignment = Alignment.BottomCenter) {
                 Column(

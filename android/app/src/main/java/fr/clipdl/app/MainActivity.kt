@@ -79,10 +79,15 @@ object Ui {
     val chipBrush get() = SolidColor(panel2)
     var theme = "sieste"
 
-    /** "sieste" : Sieste de couple (illustration en fond) ; "duo" : sobre aux couleurs des persos. */
-    fun apply(t: String) {
+    /** "sieste" : Sieste de couple ; "duo" : sobre ; "perso-…" : image choisie par l'utilisateur. */
+    fun apply(t: String, custom: CustomTheme? = null) {
         theme = t
-        if (t == "sieste") {
+        if (custom != null) {
+            bg = Color(0xFF0A0C10); panel = Color(0x9E12101C); panel2 = Color(0xA6282436); line = Color(0x24FFFFFF)
+            text = Color(0xFFF6F2EA); muted = Color(0xFFC7C2B8); ok = Color(0xFF7DE3C8)
+            accent = Color(custom.a2); progress = Color(custom.a2)
+            grad = Brush.linearGradient(listOf(Color(custom.a1), Color(custom.a2)))
+        } else if (t == "sieste") {
             bg = Color(0xFF0A0C10); panel = Color(0x9E12101C); panel2 = Color(0xA6282436); line = Color(0x24FFFFFF)
             text = Color(0xFFF6F2EA); muted = Color(0xFFC7C2B8); ok = Color(0xFF8BE38B); accent = Color(0xFFFFB25B)
             progress = Color(0xFFFFB25B)
@@ -162,7 +167,10 @@ class MainActivity : ComponentActivity() {
         val status by Engine.status.collectAsState()
         val prefs = remember { Prefs(this) }
         var theme by remember { mutableStateOf(prefs.theme) }
-        Ui.apply(theme)
+        var customs by remember { mutableStateOf(ThemeStore.list(this)) }
+        val custom = customs.firstOrNull { it.id == theme }
+        Ui.apply(theme, custom)
+        val customBg = remember(custom?.file) { custom?.let { ThemeStore.thumb(it.file, 1600)?.asImageBitmap() } }
         var input by remember { mutableStateOf("") }
         var fmt by remember { mutableStateOf(Fmt.AUTO) }
         var showSettings by remember { mutableStateOf(false) }
@@ -181,8 +189,10 @@ class MainActivity : ComponentActivity() {
         }
 
         Box(Modifier.fillMaxSize().background(Ui.bg)) {
-        if (theme == "sieste") {
-            Image(androidx.compose.ui.res.painterResource(R.drawable.theme_sieste), null, contentScale = ContentScale.Crop,
+        if (theme == "sieste" || customBg != null) {
+            if (customBg != null) Image(customBg, null, contentScale = ContentScale.Crop,
+                alignment = androidx.compose.ui.BiasAlignment(0f, -0.35f), modifier = Modifier.fillMaxSize())
+            else Image(androidx.compose.ui.res.painterResource(R.drawable.theme_sieste), null, contentScale = ContentScale.Crop,
                 alignment = androidx.compose.ui.BiasAlignment(0f, -0.35f), modifier = Modifier.fillMaxSize())
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
                 0f to Color(0xA60A0C10), 0.16f to Color(0x590A0C10), 0.38f to Color(0xA60A0C10), 0.7f to Color(0xE00A0C10), 1f to Color(0xF20A0C10))))
@@ -259,7 +269,7 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.padding(top = 8.dp))
             }
 
-            if (showSettings) Settings(prefs, theme) { theme = it; prefs.theme = it }
+            if (showSettings) Settings(prefs, theme, customs, { customs = ThemeStore.list(this@MainActivity) }) { theme = it; prefs.theme = it }
 
             // liste
             if (jobs.isEmpty() && !showSettings) {
@@ -281,7 +291,20 @@ class MainActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun Settings(prefs: Prefs, theme: String, onTheme: (String) -> Unit) {
+    private fun Settings(prefs: Prefs, theme: String, customs: List<CustomTheme>, onCustoms: () -> Unit, onTheme: (String) -> Unit) {
+        val tscope = androidx.compose.runtime.rememberCoroutineScope()
+        val picker = androidx.activity.compose.rememberLauncherForActivityResult(
+            androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
+        ) { uri ->
+            if (uri != null) tscope.launch {
+                try {
+                    val t = withContext(Dispatchers.IO) { ThemeStore.add(this@MainActivity, uri) }
+                    onCustoms(); onTheme(t.id)
+                } catch (e: Exception) {
+                    Toast.makeText(this@MainActivity, "Image illisible", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
         var ask by remember { mutableStateOf(prefs.askFormat) }
         var site by remember { mutableStateOf(prefs.sortSite) }
         var gif by remember { mutableStateOf(prefs.autoGif) }
@@ -289,16 +312,38 @@ class MainActivity : ComponentActivity() {
         Column(Modifier.padding(16.dp, 12.dp, 16.dp, 0.dp).clip(RoundedCornerShape(14.dp)).background(Ui.panel).padding(14.dp)) {
             Text("Thème", color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
             Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("sieste" to "Sieste de couple", "duo" to "Duo sobre").forEach { (id, name) ->
-                    Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
-                        .border(2.dp, if (theme == id) Ui.accent else Ui.line, RoundedCornerShape(12.dp))
-                        .clickable { onTheme(id) }) {
-                        if (id == "sieste") Image(androidx.compose.ui.res.painterResource(R.drawable.theme_sieste_thumb), null,
-                            contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth().height(70.dp))
-                        else Box(Modifier.fillMaxWidth().height(70.dp).background(Brush.linearGradient(listOf(Color(0xFF3D1226), Color(0xFF120A11), Color(0xFF4A2112)))))
-                        Text(name, color = Ui.text, fontSize = 12.5.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(8.dp))
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val cards = listOf("sieste" to "Sieste de couple", "duo" to "Duo sobre") + customs.mapIndexed { i, c -> c.id to "Perso ${i + 1}" }
+                cards.forEach { (id, name) ->
+                    Box(Modifier.width(118.dp)) {
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                            .border(2.dp, if (theme == id) Ui.accent else Ui.line, RoundedCornerShape(12.dp))
+                            .clickable { onTheme(id) }) {
+                            val c = customs.firstOrNull { it.id == id }
+                            if (c != null) {
+                                val th = remember(c.file) { ThemeStore.thumb(c.file, 300)?.asImageBitmap() }
+                                if (th != null) Image(th, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth().height(70.dp))
+                                else Box(Modifier.fillMaxWidth().height(70.dp).background(Ui.panel2))
+                            } else if (id == "sieste") Image(androidx.compose.ui.res.painterResource(R.drawable.theme_sieste_thumb), null,
+                                contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth().height(70.dp))
+                            else Box(Modifier.fillMaxWidth().height(70.dp).background(Brush.linearGradient(listOf(Color(0xFF3D1226), Color(0xFF120A11), Color(0xFF4A2112)))))
+                            Text(name, color = Ui.text, fontSize = 12.5.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(8.dp))
+                        }
+                        if (id.startsWith("perso-")) Text("✕", color = Color.White, fontSize = 12.sp,
+                            modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).clip(RoundedCornerShape(50)).background(Color(0xAA000000))
+                                .clickable {
+                                    ThemeStore.remove(this@MainActivity, id); onCustoms()
+                                    if (theme == id) onTheme("sieste")
+                                }.padding(horizontal = 7.dp, vertical = 3.dp))
                     }
+                }
+                // bouton + : n'importe quelle image devient un theme
+                Column(Modifier.width(118.dp).clip(RoundedCornerShape(12.dp)).border(2.dp, Ui.line, RoundedCornerShape(12.dp))
+                    .clickable { picker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
+                    Box(Modifier.fillMaxWidth().height(70.dp).background(Ui.panel2), contentAlignment = Alignment.Center) {
+                        Text("+", color = Ui.text, fontSize = 34.sp)
+                    }
+                    Text("Ajouter", color = Ui.text, fontSize = 12.5.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(8.dp))
                 }
             }
             Spacer(Modifier.height(12.dp))

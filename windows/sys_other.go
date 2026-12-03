@@ -48,3 +48,10 @@ func knownFolder(cat string) string {
 }
 
 func focusAppWindow() bool { return false }
+
+func pickImageFile() (string, error) {
+	if p := os.Getenv("CLIPDL_TEST_IMAGE"); p != "" {
+		return p, nil
+	}
+	return "", errors.New("non disponible ici")
+}

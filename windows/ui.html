@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr" data-theme="plage">
+<html lang="fr" data-theme="plage" class="photo">
 <head>
 <meta charset="utf-8">
 <title>KasumiDL</title>
@@ -139,20 +139,20 @@ select{font:inherit;font-size:12.5px;color:var(--text);background:var(--panel2);
 .preview b{color:#f7a35c;font-weight:600}
 kbd{background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:0 5px;font-size:12px}
 /* ---------- theme « Rendez-vous a la plage » ---------- */
-html[data-theme="plage"]{--a1:#ff5f6d;--a2:#ffb347;--ok:#2dd4bf;--panel:rgba(16,14,30,.60);--panel2:rgba(40,34,64,.62);--line:rgba(255,255,255,.12);--muted:#b9b3cc;background:#0a0d1c}
-html[data-theme="plage"] body{background:transparent}
-html[data-theme="plage"] body::before{content:"";position:fixed;inset:0;z-index:-1;
-  background:linear-gradient(180deg,rgba(6,10,26,.62) 0%,rgba(6,10,26,.30) 14%,rgba(8,10,24,.55) 32%,rgba(10,8,20,.86) 66%,rgba(10,8,20,.94) 100%),url(/themes/plage.jpg) center 22%/cover no-repeat}
-html[data-theme="plage"] h1,html[data-theme="plage"] .subt{text-shadow:0 1px 6px #000c}
-html[data-theme="plage"] .subt{color:#e4def2}
-html[data-theme="plage"] .item,html[data-theme="plage"] .add input,html[data-theme="plage"] .pill,html[data-theme="plage"] select,
-html[data-theme="plage"] .hint,html[data-theme="plage"] .upd,html[data-theme="plage"] .card{backdrop-filter:blur(14px) saturate(1.15)}
-html[data-theme="plage"] footer{background:rgba(8,8,20,.72);backdrop-filter:blur(16px);border-top-color:rgba(255,255,255,.10)}
-html[data-theme="plage"] .logo{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25)}
-html[data-theme="plage"] .subt span{color:#ffb347}
-html[data-theme="plage"] .tip{color:#d6d1e6;text-shadow:0 1px 3px #0008}
-html[data-theme="plage"] .add input:focus{border-color:#ffb347}
-html[data-theme="plage"] .empty h2{text-shadow:0 1px 4px #000a}
+html.photo{--bgimg:url(/themes/plage.jpg);--a1:#ff5f6d;--a2:#ffb347;--ok:#2dd4bf;--panel:rgba(16,14,30,.60);--panel2:rgba(40,34,64,.62);--line:rgba(255,255,255,.12);--muted:#b9b3cc;background:#0a0d1c}
+html.photo body{background:transparent}
+html.photo body::before{content:"";position:fixed;inset:0;z-index:-1;
+  background:linear-gradient(180deg,rgba(6,10,26,.62) 0%,rgba(6,10,26,.30) 14%,rgba(8,10,24,.55) 32%,rgba(10,8,20,.86) 66%,rgba(10,8,20,.94) 100%),var(--bgimg) center 22%/cover no-repeat}
+html.photo h1,html.photo .subt{text-shadow:0 1px 6px #000c}
+html.photo .subt{color:#e4def2}
+html.photo .item,html.photo .add input,html.photo .pill,html.photo select,
+html.photo .hint,html.photo .upd,html.photo .card{backdrop-filter:blur(14px) saturate(1.15)}
+html.photo footer{background:rgba(8,8,20,.72);backdrop-filter:blur(16px);border-top-color:rgba(255,255,255,.10)}
+html.photo .logo{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25)}
+html.photo .subt span{color:#ffb347}
+html.photo .tip{color:#d6d1e6;text-shadow:0 1px 3px #0008}
+html.photo .add input:focus{border-color:#ffb347}
+html.photo .empty h2{text-shadow:0 1px 4px #000a}
 /* ---------- choix du theme ---------- */
 .themes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px}
 .th{border:2px solid var(--line);border-radius:14px;overflow:hidden;cursor:pointer;background:var(--panel2);transition:border-color .15s,transform .15s}
@@ -160,6 +160,9 @@ html[data-theme="plage"] .empty h2{text-shadow:0 1px 4px #000a}
 .th.on{border-color:var(--a2)}
 .th .pv{height:118px;background-size:cover;background-position:center 25%}
 .th .nm{padding:8px 11px;font-size:13px;font-weight:600}
+.th{position:relative}
+.th .del{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;background:#000a;border:0;color:#fff;padding:0;display:grid;place-items:center;font-size:12px}
+.th.th-add .pv{display:grid;place-items:center;font-size:42px;color:var(--muted);background:repeating-linear-gradient(45deg,#ffffff08 0 10px,transparent 10px 20px)}
 .th .nm small{display:block;font-weight:400;color:var(--muted);font-size:11.5px}
 .toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%) translateY(20px);opacity:0;background:#331b2b;border:1px solid #5a3049;
   padding:9px 15px;border-radius:11px;font-size:13px;transition:.25s;pointer-events:none;max-width:80%}
@@ -219,12 +222,8 @@ body.drag .dropzone{display:grid}
 <div class="modal" id="themeModal" hidden>
   <div class="card">
     <div class="mhead"><b>Thème de KasumiDL</b><button class="icon" id="themeClose" title="Fermer">✕</button></div>
-    <div class="themes">
-      <div class="th" data-theme="plage"><div class="pv" style="background-image:url(/themes/plage_thumb.jpg)"></div>
-        <div class="nm">Rendez-vous à la plage<small>Lagon, soleil et corail</small></div></div>
-      <div class="th" data-theme="duo"><div class="pv" style="background:radial-gradient(260px 120px at 0% 0%,#b3214f88,transparent 70%),radial-gradient(260px 120px at 100% 100%,#f07a1e66,transparent 70%),#120a11"></div>
-        <div class="nm">Duo Béatrix &amp; Kasumi<small>Sobre, aux couleurs des persos</small></div></div>
-    </div>
+    <div class="themes" id="themeList"></div>
+    <p class="mtext" style="margin:12px 0 0">Le <b>+</b> transforme n'importe quelle image en thème (jpg, png, webp, gif). Les couleurs des boutons sont tirées de l'image.</p>
   </div>
 </div>
 <div class="modal" id="sortModal" hidden>
@@ -328,7 +327,43 @@ setInterval(reportFocus, 3000);
 $("#themeOpen").onclick = () => { $("#themeModal").hidden = false; };
 $("#themeClose").onclick = () => $("#themeModal").hidden = true;
 $("#themeModal").onclick = e => { if(e.target.id==="themeModal") $("#themeModal").hidden = true; };
-document.querySelectorAll(".th").forEach(t => t.onclick = () => { document.documentElement.dataset.theme = t.dataset.theme; api("/api/config",{theme:t.dataset.theme}); });
+const BUILTIN = [
+  {id:"plage", name:"Rendez-vous à la plage", sub:"Lagon, soleil et corail", img:"/themes/plage.jpg", thumb:"/themes/plage_thumb.jpg", a1:"#ff5f6d", a2:"#ffb347"},
+  {id:"duo", name:"Duo Béatrix & Kasumi", sub:"Sobre, aux couleurs des persos"},
+];
+function themeDefs(){
+  const custom = ((S && S.cfg.customThemes) || []).map(t => ({id:t.id, name:t.name, sub:"Thème perso", img:"/themes/custom/"+encodeURIComponent(t.id), a1:t.a1, a2:t.a2, custom:true}));
+  return BUILTIN.concat(custom);
+}
+function applyTheme(id){
+  const T = themeDefs().find(t => t.id === id) || BUILTIN[0], r = document.documentElement;
+  r.dataset.theme = T.id;
+  r.classList.toggle("photo", !!T.img);
+  if(T.img){ r.style.setProperty("--bgimg", `url("${T.img}")`); r.style.setProperty("--a1", T.a1); r.style.setProperty("--a2", T.a2); }
+  else ["--bgimg","--a1","--a2"].forEach(v => r.style.removeProperty(v));
+}
+let themeSig = "";
+function renderThemes(){
+  const defs = themeDefs(), cur = S.cfg.theme;
+  const sig = JSON.stringify([cur, defs.map(d=>d.id)]);
+  if(sig === themeSig) return; themeSig = sig;
+  applyTheme(cur);
+  const L = $("#themeList"); L.innerHTML = "";
+  for(const T of defs){
+    const d = document.createElement("div"); d.className = "th" + (T.id === cur ? " on" : "");
+    const pv = T.img ? `background-image:url('${T.thumb || T.img}')` : "background:radial-gradient(260px 120px at 0% 0%,#b3214f88,transparent 70%),radial-gradient(260px 120px at 100% 100%,#f07a1e66,transparent 70%),#120a11";
+    d.innerHTML = `<div class="pv" style="${pv}"></div><div class="nm"></div>` + (T.custom ? `<button class="del" title="Supprimer ce thème">✕</button>` : "");
+    d.querySelector(".nm").innerHTML = esc(T.name) + `<small>${esc(T.sub)}</small>`;
+    d.onclick = () => { applyTheme(T.id); api("/api/config",{theme:T.id}); };
+    const del = d.querySelector(".del");
+    if(del) del.onclick = e => { e.stopPropagation(); if(confirm(`Supprimer le thème « ${T.name} » ?`)) api("/api/theme",{action:"remove", id:T.id}); };
+    L.appendChild(d);
+  }
+  const add = document.createElement("div"); add.className = "th th-add";
+  add.innerHTML = `<div class="pv">+</div><div class="nm">Ajouter un thème<small>Choisis une image sur ton PC</small></div>`;
+  add.onclick = () => { toast("Choisis une image…"); api("/api/theme",{action:"add"}).catch(e=>toast(e.message)); };
+  L.appendChild(add);
+}
 $("#sortOpen").onclick = () => { $("#sortModal").hidden = false; renderSort(); };
 $("#sortClose").onclick = () => $("#sortModal").hidden = true;
 $("#sortModal").onclick = e => { if(e.target.id==="sortModal") $("#sortModal").hidden = true; };
@@ -513,8 +548,7 @@ function renderList(){
 }
 
 function render(){
-  if(S.cfg.theme && document.documentElement.dataset.theme !== S.cfg.theme) document.documentElement.dataset.theme = S.cfg.theme;
-  document.querySelectorAll(".th").forEach(t => t.classList.toggle("on", t.dataset.theme === S.cfg.theme));
+  renderThemes();
   renderPill(); renderUpdate(); renderFooter(); renderList(); renderPixiv(); renderSort();
   const n = S.jobs.filter(j=>j.status==="running"||j.status==="pending").length;
   document.title = n ? `KasumiDL (${n})` : "KasumiDL";

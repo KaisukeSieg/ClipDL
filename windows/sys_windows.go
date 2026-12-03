@@ -348,3 +348,30 @@ func focusAppWindow() bool {
 	pSetForegroundWindow.Call(h)
 	return true
 }
+
+const pickImageScript = `
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
+Add-Type -AssemblyName System.Windows.Forms
+$d = New-Object System.Windows.Forms.OpenFileDialog
+$d.Title = 'Choisis une image pour ton thème KasumiDL'
+$d.Filter = 'Images (*.jpg;*.jpeg;*.png;*.webp;*.gif)|*.jpg;*.jpeg;*.png;*.webp;*.gif'
+$d.InitialDirectory = [Environment]::GetFolderPath('MyPictures')
+$owner = New-Object System.Windows.Forms.Form -Property @{ TopMost = $true }
+if ($d.ShowDialog($owner) -eq [System.Windows.Forms.DialogResult]::OK) { Write-Output $d.FileName }
+`
+
+func pickImageFile() (string, error) {
+	u := utf16.Encode([]rune(pickImageScript))
+	b := make([]byte, len(u)*2)
+	for i, c := range u {
+		b[2*i], b[2*i+1] = byte(c), byte(c>>8)
+	}
+	cmd := exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-STA",
+		"-ExecutionPolicy", "Bypass", "-EncodedCommand", base64.StdEncoding.EncodeToString(b))
+	hideWindow(cmd)
+	out, err := cmd.Output()
+	if err != nil {
+		return "", errors.New("sélecteur de fichier indisponible")
+	}
+	return strings.TrimSpace(strings.TrimPrefix(string(out), "\uFEFF")), nil
+}
