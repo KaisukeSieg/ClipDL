@@ -42,11 +42,12 @@ class ShareActivity : ComponentActivity() {
             finish(); return
         }
         if (!Prefs(this).askFormat) { go(url, Fmt.AUTO); return }
+        Ui.apply(Prefs(this).theme)
         setContent {
             Box(Modifier.fillMaxSize().clickable { finish() }, contentAlignment = Alignment.BottomCenter) {
                 Column(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
-                        .background(Ui.panel).clickable(enabled = false) {}.padding(20.dp),
+                        .background(Ui.bg).background(Ui.panel).clickable(enabled = false) {}.padding(20.dp),
                 ) {
                     Text("Télécharger avec KasumiDL", color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
                     Text(Sites.label(url) + " · " + url, color = Ui.muted, fontSize = 12.sp, maxLines = 1)

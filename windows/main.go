@@ -29,11 +29,14 @@ import (
 	"time"
 )
 
-//go:embed ui.html icon.png
+//go:embed ui.html icon.png themes/*.jpg
 var assets embed.FS
 
+// Themes disponibles (le premier est celui par defaut).
+var themeIDs = []string{"plage", "duo"}
+
 const (
-	appVersion = "3.5.0"
+	appVersion = "3.6.0"
 	fixedPort  = 47391
 	ytdlpURL   = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe"
 	ffmpegURL  = "https://github.com/yt-dlp/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip"
@@ -58,6 +61,7 @@ type Config struct {
 	Background   bool   `json:"background"`   // reste dans la zone de notification quand on ferme la fenetre
 	ToldBack     bool   `json:"toldBack"`     // astuce "ClipDL reste actif" deja montree
 	NotifyDetect bool   `json:"notifyDetect"` // petite notif quand un lien est detecte
+	Theme        string `json:"theme"`
 	LastUpdate   int64  `json:"lastUpdate"`
 }
 
@@ -322,12 +326,24 @@ func (a *App) loadConfig() {
 	if !validBrowser(a.cfg.Cookies) {
 		a.cfg.Cookies = ""
 	}
+	if !validTheme(a.cfg.Theme) {
+		a.cfg.Theme = themeIDs[0]
+	}
 }
 
 // a appeler avec a.mu verrouille
 func (a *App) saveConfigLocked() {
 	b, _ := json.MarshalIndent(a.cfg, "", "  ")
 	_ = os.WriteFile(a.cfgPath(), b, 0o644)
+}
+
+func validTheme(t string) bool {
+	for _, x := range themeIDs {
+		if x == t {
+			return true
+		}
+	}
+	return false
 }
 
 var browsers = []string{"firefox", "chrome", "edge", "brave", "opera", "vivaldi"}
@@ -1149,6 +1165,16 @@ func (a *App) routes() http.Handler {
 		w.Header().Set("Content-Type", "image/png")
 		_, _ = w.Write(b)
 	})
+	mux.HandleFunc("/themes/", func(w http.ResponseWriter, r *http.Request) {
+		b, err := assets.ReadFile("themes/" + path.Base(r.URL.Path))
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "image/jpeg")
+		w.Header().Set("Cache-Control", "max-age=86400")
+		_, _ = w.Write(b)
+	})
 	mux.HandleFunc("/api/ping", func(w http.ResponseWriter, r *http.Request) { _, _ = io.WriteString(w, "clipdl") })
 	mux.HandleFunc("/api/events", a.handleEvents)
 	mux.HandleFunc("/api/thumb", handleThumb)
@@ -1309,6 +1335,9 @@ func (a *App) routes() http.Handler {
 		}
 		if v, ok := b["notifyDetect"].(bool); ok {
 			a.cfg.NotifyDetect = v
+		}
+		if v, ok := b["theme"].(string); ok && validTheme(v) {
+			a.cfg.Theme = v
 		}
 		if v, ok := b["cookies"].(string); ok && validBrowser(v) {
 			a.cfg.Cookies = v

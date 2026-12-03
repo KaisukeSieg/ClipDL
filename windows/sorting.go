@@ -80,13 +80,28 @@ func (a *App) sortFiles(j *Job, o jobOpts, files []string) []string {
 			out = append(out, f)
 			continue
 		}
-		removeEmptyParents(filepath.Dir(f), o.OutDir)
+		a.cleanupEmpty(filepath.Dir(f), o.OutDir)
 		out = append(out, dst)
 	}
 	return out
 }
 
 // Supprime les dossiers vides laisses derriere (ex. ClipDL\Twitter), sans remonter au-dela de stop.
+// Pas pendant qu'un autre telechargement tourne : il ecrit peut-etre dans ce dossier.
+func (a *App) cleanupEmpty(dir, stop string) {
+	a.mu.Lock()
+	busy := 0
+	for _, j := range a.jobs {
+		if j.Status == "running" {
+			busy++
+		}
+	}
+	a.mu.Unlock()
+	if busy <= 1 {
+		removeEmptyParents(dir, stop)
+	}
+}
+
 func removeEmptyParents(dir, stop string) {
 	stop = filepath.Clean(stop)
 	for d := filepath.Clean(dir); d != stop && strings.HasPrefix(d, stop+string(os.PathSeparator)); d = filepath.Dir(d) {

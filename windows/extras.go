@@ -799,6 +799,8 @@ func (a *App) ugoira(ctx context.Context, j *Job, ff, src string, meta pxUgoira,
 }
 
 func moveFile(src, dst string) error {
+	// le dossier a pu etre supprime entre-temps par le rangement d'un autre telechargement
+	_ = os.MkdirAll(filepath.Dir(dst), 0o755)
 	if err := os.Rename(src, dst); err == nil {
 		return nil
 	}

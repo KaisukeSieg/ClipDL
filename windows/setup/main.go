@@ -24,7 +24,7 @@ var payload []byte
 
 const (
 	appName    = "ClipDL"
-	appVersion = "3.5.0"
+	appVersion = "3.6.0"
 	uninstKey  = `Software\Microsoft\Windows\CurrentVersion\Uninstall\ClipDL`
 	runKey     = `Software\Microsoft\Windows\CurrentVersion\Run`
 	title      = "Installation de KasumiDL"

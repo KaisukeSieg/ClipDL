@@ -78,6 +78,9 @@ class Prefs(ctx: Context) {
     var autoGif: Boolean
         get() = p.getBoolean("autoGif", true)
         set(v) = p.edit().putBoolean("autoGif", v).apply()
+    var theme: String
+        get() = p.getString("theme", "sieste") ?: "sieste"
+        set(v) = p.edit().putString("theme", v).apply()
     var lastUpdate: Long
         get() = p.getLong("lastUpdate", 0L)
         set(v) = p.edit().putLong("lastUpdate", v).apply()

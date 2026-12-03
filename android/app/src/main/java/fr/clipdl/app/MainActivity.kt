@@ -65,17 +65,35 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 object Ui {
-    val bg = Color(0xFF120A11)
-    val panel = Color(0xFF1D1119)
-    val panel2 = Color(0xFF2A1826)
-    val line = Color(0xFF3B2333)
-    val text = Color(0xFFF4ECE4)
-    val muted = Color(0xFFA8909F)
-    val ok = Color(0xFF1FB5A8)
+    var bg = Color(0xFF120A11)
+    var panel = Color(0xFF1D1119)
+    var panel2 = Color(0xFF2A1826)
+    var line = Color(0xFF3B2333)
+    var text = Color(0xFFF4ECE4)
+    var muted = Color(0xFFA8909F)
+    var ok = Color(0xFF1FB5A8)
     val err = Color(0xFFF87171)
-    val accent = Color(0xFFF07A1E)
-    val grad = Brush.linearGradient(listOf(Color(0xFFB3214F), Color(0xFFF07A1E)))
-    val chipBrush = SolidColor(panel2)
+    var accent = Color(0xFFF07A1E)
+    var progress = Color(0xFFF07A1E)
+    var grad: Brush = Brush.linearGradient(listOf(Color(0xFFB3214F), Color(0xFFF07A1E)))
+    val chipBrush get() = SolidColor(panel2)
+    var theme = "sieste"
+
+    /** "sieste" : Sieste de couple (illustration en fond) ; "duo" : sobre aux couleurs des persos. */
+    fun apply(t: String) {
+        theme = t
+        if (t == "sieste") {
+            bg = Color(0xFF0A0C10); panel = Color(0x9E12101C); panel2 = Color(0xA6282436); line = Color(0x24FFFFFF)
+            text = Color(0xFFF6F2EA); muted = Color(0xFFC7C2B8); ok = Color(0xFF8BE38B); accent = Color(0xFFFFB25B)
+            progress = Color(0xFFFFB25B)
+            grad = Brush.linearGradient(listOf(Color(0xFFF07A1E), Color(0xFF7B3FC4))) // veste orange de Beatrix -> violet de Kasumi
+        } else {
+            bg = Color(0xFF120A11); panel = Color(0xFF1D1119); panel2 = Color(0xFF2A1826); line = Color(0xFF3B2333)
+            text = Color(0xFFF4ECE4); muted = Color(0xFFA8909F); ok = Color(0xFF1FB5A8); accent = Color(0xFFF07A1E)
+            progress = Color(0xFFF07A1E)
+            grad = Brush.linearGradient(listOf(Color(0xFFB3214F), Color(0xFFF07A1E)))
+        }
+    }
 
     fun badge(site: String): Brush = when (site) {
         "X" -> SolidColor(Color.Black)
@@ -143,6 +161,8 @@ class MainActivity : ComponentActivity() {
         val jobs by Jobs.list.collectAsState()
         val status by Engine.status.collectAsState()
         val prefs = remember { Prefs(this) }
+        var theme by remember { mutableStateOf(prefs.theme) }
+        Ui.apply(theme)
         var input by remember { mutableStateOf("") }
         var fmt by remember { mutableStateOf(Fmt.AUTO) }
         var showSettings by remember { mutableStateOf(false) }
@@ -160,9 +180,17 @@ class MainActivity : ComponentActivity() {
             input = ""
         }
 
-        Column(Modifier.fillMaxSize().background(Ui.bg)
-            .background(Brush.radialGradient(listOf(Color(0x2EB3214F), Color.Transparent), center = androidx.compose.ui.geometry.Offset(0f, 0f), radius = 900f))
-            .systemBarsPadding().imePadding()) {
+        Box(Modifier.fillMaxSize().background(Ui.bg)) {
+        if (theme == "sieste") {
+            Image(androidx.compose.ui.res.painterResource(R.drawable.theme_sieste), null, contentScale = ContentScale.Crop,
+                alignment = androidx.compose.ui.BiasAlignment(0f, -0.35f), modifier = Modifier.fillMaxSize())
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
+                0f to Color(0xA60A0C10), 0.16f to Color(0x590A0C10), 0.38f to Color(0xA60A0C10), 0.7f to Color(0xE00A0C10), 1f to Color(0xF20A0C10))))
+        } else {
+            Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color(0x2EB3214F), Color.Transparent),
+                center = androidx.compose.ui.geometry.Offset(0f, 0f), radius = 900f)))
+        }
+        Column(Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
             // en-tete
             Row(Modifier.fillMaxWidth().padding(16.dp, 12.dp, 16.dp, 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(42.dp).clip(RoundedCornerShape(13.dp))
@@ -231,7 +259,7 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.padding(top = 8.dp))
             }
 
-            if (showSettings) Settings(prefs)
+            if (showSettings) Settings(prefs, theme) { theme = it; prefs.theme = it }
 
             // liste
             if (jobs.isEmpty() && !showSettings) {
@@ -249,15 +277,31 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+        }
     }
 
     @Composable
-    private fun Settings(prefs: Prefs) {
+    private fun Settings(prefs: Prefs, theme: String, onTheme: (String) -> Unit) {
         var ask by remember { mutableStateOf(prefs.askFormat) }
         var site by remember { mutableStateOf(prefs.sortSite) }
         var gif by remember { mutableStateOf(prefs.autoGif) }
         var refresh by remember { mutableStateOf(0) }
         Column(Modifier.padding(16.dp, 12.dp, 16.dp, 0.dp).clip(RoundedCornerShape(14.dp)).background(Ui.panel).padding(14.dp)) {
+            Text("Thème", color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("sieste" to "Sieste de couple", "duo" to "Duo sobre").forEach { (id, name) ->
+                    Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+                        .border(2.dp, if (theme == id) Ui.accent else Ui.line, RoundedCornerShape(12.dp))
+                        .clickable { onTheme(id) }) {
+                        if (id == "sieste") Image(androidx.compose.ui.res.painterResource(R.drawable.theme_sieste_thumb), null,
+                            contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth().height(70.dp))
+                        else Box(Modifier.fillMaxWidth().height(70.dp).background(Brush.linearGradient(listOf(Color(0xFF3D1226), Color(0xFF120A11), Color(0xFF4A2112)))))
+                        Text(name, color = Ui.text, fontSize = 12.5.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(8.dp))
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
             Text("Comptes (pour le R-18 Pixiv, Instagram, X…)", color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -330,8 +374,8 @@ class MainActivity : ComponentActivity() {
                     color = col, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (j.active) {
                     Spacer(Modifier.height(6.dp))
-                    if (j.pct >= 0) LinearProgressIndicator(progress = { j.pct / 100f }, modifier = Modifier.fillMaxWidth().height(4.dp), color = Color(0xFFF07A1E), trackColor = Ui.line)
-                    else LinearProgressIndicator(modifier = Modifier.fillMaxWidth().height(4.dp), color = Color(0xFFF07A1E), trackColor = Ui.line)
+                    if (j.pct >= 0) LinearProgressIndicator(progress = { j.pct / 100f }, modifier = Modifier.fillMaxWidth().height(4.dp), color = Ui.progress, trackColor = Ui.line)
+                    else LinearProgressIndicator(modifier = Modifier.fillMaxWidth().height(4.dp), color = Ui.progress, trackColor = Ui.line)
                 }
                 if (j.status == "error") Text(j.err, color = Color(0xFFFCA5A5), fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
             }

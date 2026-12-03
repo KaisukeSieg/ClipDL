@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html lang="fr" data-theme="plage">
 <head>
 <meta charset="utf-8">
 <title>KasumiDL</title>
@@ -138,6 +138,29 @@ select{font:inherit;font-size:12.5px;color:var(--text);background:var(--panel2);
 .preview{margin-top:12px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:12px/1.7 Consolas,"Cascadia Mono",monospace;color:#dccbc4;user-select:text;overflow-x:auto;white-space:nowrap}
 .preview b{color:#f7a35c;font-weight:600}
 kbd{background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:0 5px;font-size:12px}
+/* ---------- theme « Rendez-vous a la plage » ---------- */
+html[data-theme="plage"]{--a1:#ff5f6d;--a2:#ffb347;--ok:#2dd4bf;--panel:rgba(16,14,30,.60);--panel2:rgba(40,34,64,.62);--line:rgba(255,255,255,.12);--muted:#b9b3cc;background:#0a0d1c}
+html[data-theme="plage"] body{background:transparent}
+html[data-theme="plage"] body::before{content:"";position:fixed;inset:0;z-index:-1;
+  background:linear-gradient(180deg,rgba(6,10,26,.62) 0%,rgba(6,10,26,.30) 14%,rgba(8,10,24,.55) 32%,rgba(10,8,20,.86) 66%,rgba(10,8,20,.94) 100%),url(/themes/plage.jpg) center 22%/cover no-repeat}
+html[data-theme="plage"] h1,html[data-theme="plage"] .subt{text-shadow:0 1px 6px #000c}
+html[data-theme="plage"] .subt{color:#e4def2}
+html[data-theme="plage"] .item,html[data-theme="plage"] .add input,html[data-theme="plage"] .pill,html[data-theme="plage"] select,
+html[data-theme="plage"] .hint,html[data-theme="plage"] .upd,html[data-theme="plage"] .card{backdrop-filter:blur(14px) saturate(1.15)}
+html[data-theme="plage"] footer{background:rgba(8,8,20,.72);backdrop-filter:blur(16px);border-top-color:rgba(255,255,255,.10)}
+html[data-theme="plage"] .logo{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25)}
+html[data-theme="plage"] .subt span{color:#ffb347}
+html[data-theme="plage"] .tip{color:#d6d1e6;text-shadow:0 1px 3px #0008}
+html[data-theme="plage"] .add input:focus{border-color:#ffb347}
+html[data-theme="plage"] .empty h2{text-shadow:0 1px 4px #000a}
+/* ---------- choix du theme ---------- */
+.themes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px}
+.th{border:2px solid var(--line);border-radius:14px;overflow:hidden;cursor:pointer;background:var(--panel2);transition:border-color .15s,transform .15s}
+.th:hover{transform:translateY(-2px)}
+.th.on{border-color:var(--a2)}
+.th .pv{height:118px;background-size:cover;background-position:center 25%}
+.th .nm{padding:8px 11px;font-size:13px;font-weight:600}
+.th .nm small{display:block;font-weight:400;color:var(--muted);font-size:11.5px}
 .toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%) translateY(20px);opacity:0;background:#331b2b;border:1px solid #5a3049;
   padding:9px 15px;border-radius:11px;font-size:13px;transition:.25s;pointer-events:none;max-width:80%}
 .toast.show{opacity:1;transform:translateX(-50%)}
@@ -186,12 +209,24 @@ body.drag .dropzone{display:grid}
       <option value="edge">Edge</option><option value="brave">Brave</option><option value="opera">Opera</option><option value="vivaldi">Vivaldi</option>
     </select>
   </label>
+  <button id="themeOpen" class="chip" title="Changer l'ambiance de KasumiDL">🎨 Thèmes</button>
   <button id="sortOpen" class="chip" title="Où et comment ranger les fichiers">📂 Rangement</button>
   <button id="pixivOpen" class="chip" title="Connexion à ton compte Pixiv (R-18, réservé aux abonnés…)"><span class="pdot" id="pdot"></span>Pixiv</button>
   <button id="extBtn" class="chip" title="Installer l'extension pour Chrome / Edge / Brave">Extension navigateur</button>
   <button id="clear" class="right" hidden>Vider les terminés</button>
 </footer>
 
+<div class="modal" id="themeModal" hidden>
+  <div class="card">
+    <div class="mhead"><b>Thème de KasumiDL</b><button class="icon" id="themeClose" title="Fermer">✕</button></div>
+    <div class="themes">
+      <div class="th" data-theme="plage"><div class="pv" style="background-image:url(/themes/plage_thumb.jpg)"></div>
+        <div class="nm">Rendez-vous à la plage<small>Lagon, soleil et corail</small></div></div>
+      <div class="th" data-theme="duo"><div class="pv" style="background:radial-gradient(260px 120px at 0% 0%,#b3214f88,transparent 70%),radial-gradient(260px 120px at 100% 100%,#f07a1e66,transparent 70%),#120a11"></div>
+        <div class="nm">Duo Béatrix &amp; Kasumi<small>Sobre, aux couleurs des persos</small></div></div>
+    </div>
+  </div>
+</div>
 <div class="modal" id="sortModal" hidden>
   <div class="card">
     <div class="mhead"><b>Rangement des fichiers</b><button class="icon" id="sortClose" title="Fermer">✕</button></div>
@@ -290,6 +325,10 @@ let lastFocus = null;
 function reportFocus(){ const f = document.hasFocus() && !document.hidden; if(f!==lastFocus){ lastFocus=f; api("/api/focus",{focused:f}).catch(()=>{}); } }
 addEventListener("focus", reportFocus); addEventListener("blur", reportFocus); document.addEventListener("visibilitychange", reportFocus);
 setInterval(reportFocus, 3000);
+$("#themeOpen").onclick = () => { $("#themeModal").hidden = false; };
+$("#themeClose").onclick = () => $("#themeModal").hidden = true;
+$("#themeModal").onclick = e => { if(e.target.id==="themeModal") $("#themeModal").hidden = true; };
+document.querySelectorAll(".th").forEach(t => t.onclick = () => { document.documentElement.dataset.theme = t.dataset.theme; api("/api/config",{theme:t.dataset.theme}); });
 $("#sortOpen").onclick = () => { $("#sortModal").hidden = false; renderSort(); };
 $("#sortClose").onclick = () => $("#sortModal").hidden = true;
 $("#sortModal").onclick = e => { if(e.target.id==="sortModal") $("#sortModal").hidden = true; };
@@ -474,6 +513,8 @@ function renderList(){
 }
 
 function render(){
+  if(S.cfg.theme && document.documentElement.dataset.theme !== S.cfg.theme) document.documentElement.dataset.theme = S.cfg.theme;
+  document.querySelectorAll(".th").forEach(t => t.classList.toggle("on", t.dataset.theme === S.cfg.theme));
   renderPill(); renderUpdate(); renderFooter(); renderList(); renderPixiv(); renderSort();
   const n = S.jobs.filter(j=>j.status==="running"||j.status==="pending").length;
   document.title = n ? `KasumiDL (${n})` : "KasumiDL";
