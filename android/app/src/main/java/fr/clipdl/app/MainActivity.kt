@@ -65,16 +65,16 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 object Ui {
-    val bg = Color(0xFF0E0C15)
-    val panel = Color(0xFF17141F)
-    val panel2 = Color(0xFF201C2A)
-    val line = Color(0xFF2B2637)
-    val text = Color(0xFFECE9F4)
-    val muted = Color(0xFF9890AA)
-    val ok = Color(0xFF34D399)
+    val bg = Color(0xFF120A11)
+    val panel = Color(0xFF1D1119)
+    val panel2 = Color(0xFF2A1826)
+    val line = Color(0xFF3B2333)
+    val text = Color(0xFFF4ECE4)
+    val muted = Color(0xFFA8909F)
+    val ok = Color(0xFF1FB5A8)
     val err = Color(0xFFF87171)
-    val accent = Color(0xFFC084FC)
-    val grad = Brush.linearGradient(listOf(Color(0xFF7C3AED), Color(0xFFEC4899)))
+    val accent = Color(0xFFF07A1E)
+    val grad = Brush.linearGradient(listOf(Color(0xFFB3214F), Color(0xFFF07A1E)))
     val chipBrush = SolidColor(panel2)
 
     fun badge(site: String): Brush = when (site) {
@@ -160,13 +160,20 @@ class MainActivity : ComponentActivity() {
             input = ""
         }
 
-        Column(Modifier.fillMaxSize().background(Ui.bg).systemBarsPadding().imePadding()) {
+        Column(Modifier.fillMaxSize().background(Ui.bg)
+            .background(Brush.radialGradient(listOf(Color(0x2EB3214F), Color.Transparent), center = androidx.compose.ui.geometry.Offset(0f, 0f), radius = 900f))
+            .systemBarsPadding().imePadding()) {
             // en-tete
             Row(Modifier.fillMaxWidth().padding(16.dp, 12.dp, 16.dp, 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).background(Ui.grad), contentAlignment = Alignment.Center) {
-                    Text("↓", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Box(Modifier.size(42.dp).clip(RoundedCornerShape(13.dp))
+                    .background(Brush.linearGradient(listOf(Color(0xFF2A1826), Color(0xFF3D1A2A)))).border(1.dp, Color(0xFF5A3049), RoundedCornerShape(13.dp)),
+                    contentAlignment = Alignment.Center) {
+                    Image(androidx.compose.ui.res.painterResource(R.drawable.chibi), null, modifier = Modifier.size(40.dp))
                 }
-                Text("ClipDL", color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, modifier = Modifier.padding(start = 10.dp))
+                Column(Modifier.padding(start = 10.dp)) {
+                    Text("KasumiDL", color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 19.sp)
+                    Text("Béatrix & Kasumi edition", color = Ui.muted, fontSize = 11.sp)
+                }
                 Spacer(Modifier.weight(1f))
                 Text(status, color = Ui.muted, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.width(150.dp).clip(RoundedCornerShape(50)).background(Ui.panel).padding(horizontal = 10.dp, vertical = 5.dp))
@@ -176,19 +183,19 @@ class MainActivity : ComponentActivity() {
             // mise a jour disponible
             upd?.let { r ->
                 Row(Modifier.padding(16.dp, 10.dp, 16.dp, 0.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                    .background(Brush.linearGradient(listOf(Color(0xFF2A1748), Color(0xFF3A1638)))).padding(12.dp),
+                    .background(Brush.linearGradient(listOf(Color(0xFF3D1022), Color(0xFF4A2112)))).padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Text("✨", fontSize = 20.sp)
                     Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
-                        Text("ClipDL ${r.version} est disponible", color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                        Text("KasumiDL ${r.version} est disponible", color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                         val sub = when {
                             updState == "download" -> "Téléchargement… ${updPct.toInt()} %"
                             updState == "install" -> "Confirme l'installation…"
-                            updState == "perm" -> "Autorise ClipDL à installer des applis, puis reviens et retouche « Mettre à jour »."
+                            updState == "perm" -> "Autorise KasumiDL à installer des applis, puis reviens et retouche « Mettre à jour »."
                             updState.startsWith("error:") -> "Échec : " + updState.removePrefix("error:")
                             else -> r.notes.lines().firstOrNull { it.isNotBlank() } ?: ""
                         }
-                        Text(sub, color = Color(0xFFD8C6F5), fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(sub, color = Color(0xFFF3D3C0), fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                     if (updState != "download" && updState != "install") {
                         Text("Mettre à jour", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
@@ -201,7 +208,7 @@ class MainActivity : ComponentActivity() {
             // saisie
             Column(Modifier.padding(16.dp, 10.dp, 16.dp, 0.dp)) {
                 Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Ui.panel).border(1.dp, Ui.line, RoundedCornerShape(14.dp)).padding(14.dp)) {
-                    if (input.isEmpty()) Text("Colle un lien : X, Insta, TikTok, Pixiv, YouTube…", color = Color(0xFF6F6882), fontSize = 14.5.sp)
+                    if (input.isEmpty()) Text("Colle un lien : X, Insta, TikTok, Pixiv, YouTube…", color = Color(0xFF7F6372), fontSize = 14.5.sp)
                     BasicTextField(input, { input = it }, textStyle = TextStyle(color = Ui.text, fontSize = 14.5.sp),
                         cursorBrush = SolidColor(Ui.accent), modifier = Modifier.fillMaxWidth())
                 }
@@ -220,7 +227,7 @@ class MainActivity : ComponentActivity() {
                     Box(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(Ui.grad).clickable { submit(input) }.padding(vertical = 12.dp),
                         contentAlignment = Alignment.Center) { Text("Télécharger", color = Color.White, fontWeight = FontWeight.SemiBold) }
                 }
-                Text("Astuce : depuis X, Instagram, TikTok, Pixiv… appuie sur Partager → ClipDL.", color = Ui.muted, fontSize = 12.sp,
+                Text("Astuce : depuis X, Instagram, TikTok, Pixiv… appuie sur Partager → KasumiDL.", color = Ui.muted, fontSize = 12.sp,
                     modifier = Modifier.padding(top = 8.dp))
             }
 
@@ -229,7 +236,7 @@ class MainActivity : ComponentActivity() {
             // liste
             if (jobs.isEmpty() && !showSettings) {
                 Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-                    Text("Aucune vidéo pour l'instant.\nPartage un lien vers ClipDL ou colle-le ci-dessus.", color = Ui.muted, fontSize = 13.5.sp)
+                    Text("Aucune vidéo pour l'instant.\nPartage un lien vers KasumiDL ou colle-le ci-dessus.", color = Ui.muted, fontSize = 13.5.sp)
                 }
             } else {
                 LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -277,7 +284,7 @@ class MainActivity : ComponentActivity() {
                 modifier = Modifier.padding(top = 10.dp).clickable {
                     scope.launch {
                         val found = Updater.check(this@MainActivity, force = true)
-                        if (!found) Toast.makeText(this@MainActivity, "ClipDL est à jour ✓", Toast.LENGTH_SHORT).show()
+                        if (!found) Toast.makeText(this@MainActivity, "KasumiDL est à jour ✓", Toast.LENGTH_SHORT).show()
                     }
                 })
         }
@@ -287,7 +294,7 @@ class MainActivity : ComponentActivity() {
     private fun Toggle(label: String, value: Boolean, onChange: (Boolean) -> Unit) {
         Row(Modifier.fillMaxWidth().clickable { onChange(!value) }.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(label, color = Ui.text, fontSize = 13.5.sp, modifier = Modifier.weight(1f))
-            Switch(value, onChange, colors = SwitchDefaults.colors(checkedTrackColor = Color(0xFF9D4EDD), checkedThumbColor = Color.White))
+            Switch(value, onChange, colors = SwitchDefaults.colors(checkedTrackColor = Color(0xFFB3214F), checkedThumbColor = Color.White))
         }
     }
 
@@ -323,8 +330,8 @@ class MainActivity : ComponentActivity() {
                     color = col, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (j.active) {
                     Spacer(Modifier.height(6.dp))
-                    if (j.pct >= 0) LinearProgressIndicator(progress = { j.pct / 100f }, modifier = Modifier.fillMaxWidth().height(4.dp), color = Color(0xFFC026D3), trackColor = Ui.line)
-                    else LinearProgressIndicator(modifier = Modifier.fillMaxWidth().height(4.dp), color = Color(0xFFC026D3), trackColor = Ui.line)
+                    if (j.pct >= 0) LinearProgressIndicator(progress = { j.pct / 100f }, modifier = Modifier.fillMaxWidth().height(4.dp), color = Color(0xFFF07A1E), trackColor = Ui.line)
+                    else LinearProgressIndicator(modifier = Modifier.fillMaxWidth().height(4.dp), color = Color(0xFFF07A1E), trackColor = Ui.line)
                 }
                 if (j.status == "error") Text(j.err, color = Color(0xFFFCA5A5), fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
             }

@@ -322,7 +322,7 @@ func enumFindWindow(h, _ uintptr) uintptr {
 	}
 	pGetWindowTextW.Call(h, uintptr(unsafe.Pointer(&buf[0])), 256)
 	t := syscall.UTF16ToString(buf)
-	if t == "ClipDL" || strings.HasPrefix(t, "ClipDL (") {
+	if t == "ClipDL" || t == "KasumiDL" || strings.HasPrefix(t, "ClipDL (") || strings.HasPrefix(t, "KasumiDL (") {
 		findFound = h
 		return 0
 	}

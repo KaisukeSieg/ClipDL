@@ -214,7 +214,7 @@ func runTray(a *App) {
 	trayNID = notifyIconData{hWnd: hwnd, uID: 1, uFlags: nifMessage | nifIcon | nifTip,
 		uCallbackMessage: wmTray, hIcon: trayHicon}
 	trayNID.cbSize = uint32(unsafe.Sizeof(trayNID))
-	setUTF16(trayNID.szTip[:], "ClipDL - copie un lien pour le télécharger")
+	setUTF16(trayNID.szTip[:], "KasumiDL - copie un lien pour le télécharger")
 	pShellNotifyIconW.Call(nimAdd, uintptr(unsafe.Pointer(&trayNID)))
 	trayReady = true
 	trayMu.Unlock()
@@ -269,7 +269,7 @@ func showTrayMenu(hwnd uintptr) {
 		}
 		return 0
 	}
-	add(1, mfString|mfDefault, "Ouvrir ClipDL")
+	add(1, mfString|mfDefault, "Ouvrir KasumiDL")
 	add(2, mfString, "Ouvrir le dossier des vidéos")
 	pAppendMenuW.Call(m, mfSeparator, 0, 0)
 	add(3, mfString|chk(watch), "Télécharger automatiquement les liens copiés")
@@ -279,7 +279,7 @@ func showTrayMenu(hwnd uintptr) {
 	pAppendMenuW.Call(m, mfSeparator, 0, 0)
 	add(8, mfString, "Rechercher une mise à jour (v"+appVersion+")")
 	pAppendMenuW.Call(m, mfSeparator, 0, 0)
-	add(5, mfString, "Quitter ClipDL")
+	add(5, mfString, "Quitter KasumiDL")
 
 	var pt struct{ x, y int32 }
 	pGetCursorPos.Call(uintptr(unsafe.Pointer(&pt)))

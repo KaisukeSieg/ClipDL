@@ -67,7 +67,7 @@ class DownloadService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        ServiceCompat.startForeground(this, NOTIF_ID, progressNotif("ClipDL", "Préparation…", -1f), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        ServiceCompat.startForeground(this, NOTIF_ID, progressNotif("KasumiDL", "Préparation…", -1f), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
         scope.launch { worker() }
         scope.launch {
             Jobs.list.collect { list -> // notification de progression

@@ -356,7 +356,7 @@ object Engine {
             "requested format is not available" in low || "javascript runtime" in low ->
                 "YouTube n'a donné aucun format téléchargeable (module YouTube indisponible sur ce téléphone)."
             listOf("login", "log in", "sign in", "cookies", "private", "rate-limit", "rate limit", "not available").any { it in low } ->
-                "Le site demande d'être connecté.\nAstuce : dans ClipDL → Comptes, connecte-toi au site, puis Réessayer."
+                "Le site demande d'être connecté.\nAstuce : dans KasumiDL → Comptes, connecte-toi au site, puis Réessayer."
             else -> m
         }
     }
@@ -370,7 +370,7 @@ object Pixiv {
         return h
     }
 
-    private val loginMsg = "Cette œuvre Pixiv demande d'être connecté (R-18 ou réservée aux abonnés).\nDans ClipDL → Comptes → Pixiv, connecte-toi puis Réessayer."
+    private val loginMsg = "Cette œuvre Pixiv demande d'être connecté (R-18 ou réservée aux abonnés).\nDans KasumiDL → Comptes → Pixiv, connecte-toi puis Réessayer."
 
     private fun api(path: String, sess: String?): Any {
         val js = JSONObject(Net.text("https://www.pixiv.net/ajax/$path", headers(sess)))

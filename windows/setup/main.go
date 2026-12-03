@@ -24,10 +24,10 @@ var payload []byte
 
 const (
 	appName    = "ClipDL"
-	appVersion = "3.4.0"
+	appVersion = "3.5.0"
 	uninstKey  = `Software\Microsoft\Windows\CurrentVersion\Uninstall\ClipDL`
 	runKey     = `Software\Microsoft\Windows\CurrentVersion\Run`
-	title      = "Installation de ClipDL"
+	title      = "Installation de KasumiDL"
 )
 
 var (
@@ -104,13 +104,13 @@ func runInstall(quiet bool) {
 	already := fileExists(appExe)
 
 	if !quiet {
-		msg := "Installer ClipDL sur ce PC ?\n\n" +
+		msg := "Installer KasumiDL sur ce PC ?\n\n" +
 			"• Installé pour ton compte, sans droits administrateur\n" +
 			"• Raccourcis sur le Bureau et dans le menu Démarrer\n" +
 			"• Désinstallable depuis Paramètres > Applications\n\n" +
-			"Au premier lancement, ClipDL télécharge yt-dlp et ffmpeg (1-2 min)."
+			"Au premier lancement, KasumiDL télécharge yt-dlp et ffmpeg (1-2 min)."
 		if already {
-			msg = "ClipDL est déjà installé.\n\nLe mettre à jour / le réinstaller ?\n(Tes réglages et tes vidéos sont conservés.)"
+			msg = "KasumiDL est déjà installé.\n\nLe mettre à jour / le réinstaller ?\n(Tes réglages et tes vidéos sont conservés.)"
 		}
 		if box(msg, mbOKCancel|mbIconQ) != idOK {
 			return
@@ -132,12 +132,12 @@ func runInstall(quiet bool) {
 		}
 		return
 	}
-	startup := box("Lancer ClipDL automatiquement à l'ouverture de ta session ?\n\n"+
+	startup := box("Lancer KasumiDL automatiquement à l'ouverture de ta session ?\n\n"+
 		"Il restera discret près de l'horloge et téléchargera les liens X / Instagram / TikTok "+
 		"que tu copies, même fenêtre fermée.\n(Modifiable à tout moment dans l'appli.)", mbYesNo|mbIconQ) == idYes
 	setRun(appExe, startup)
 	ext := box("Installer aussi l'extension pour Chrome / Edge / Brave ?\n\n"+
-		"Elle ajoute un bouton « ClipDL » sur les vidéos, GIF et images (X, Pixiv, Instagram…), "+
+		"Elle ajoute un bouton « KasumiDL » sur les vidéos, GIF et images (X, Pixiv, Instagram…), "+
 		"un menu clic droit MP4 / MKV / GIF / MP3, et connecte automatiquement ton compte Pixiv.", mbYesNo|mbIconQ) == idYes
 	if ext {
 		cmd := exec.Command(appExe, "--install-extension")
@@ -148,7 +148,7 @@ func runInstall(quiet bool) {
 		_ = app.Start()
 		return
 	}
-	if box("ClipDL est installé !\n\nLe lancer maintenant ?", mbYesNo|mbIconInfo) == idYes {
+	if box("KasumiDL est installé !\n\nLe lancer maintenant ?", mbYesNo|mbIconInfo) == idYes {
 		cmd := exec.Command(appExe)
 		cmd.Dir = dir
 		_ = cmd.Start()
@@ -207,9 +207,9 @@ func registerUninstall(dir, appExe, uninst string) error {
 	defer pRegCloseKey.Call(k)
 	size := uint32(len(payload)/1024) + 200*1024 // + yt-dlp/ffmpeg (~200 Mo)
 	strs := [][2]string{
-		{"DisplayName", appName},
+		{"DisplayName", "KasumiDL"},
 		{"DisplayVersion", appVersion},
-		{"Publisher", appName},
+		{"Publisher", "KasumiDL"},
 		{"DisplayIcon", appExe + ",0"},
 		{"InstallLocation", dir},
 		{"UninstallString", `"` + uninst + `" /uninstall`},
@@ -276,7 +276,7 @@ func setRun(appExe string, on bool) {
 
 func runUninstall(quiet bool) {
 	if !quiet {
-		if box("Désinstaller ClipDL ?\n\nTes vidéos déjà téléchargées ne seront PAS supprimées.", mbYesNo|mbIconQ) != idYes {
+		if box("Désinstaller KasumiDL ?\n\nTes vidéos déjà téléchargées ne seront PAS supprimées.", mbYesNo|mbIconQ) != idYes {
 			return
 		}
 	}
@@ -297,7 +297,7 @@ func runUninstall(quiet bool) {
 	dir := installDir()
 	_ = os.Remove(filepath.Join(dir, "ClipDL.exe"))
 	if !quiet {
-		box("ClipDL a été désinstallé.", mbOK|mbIconInfo)
+		box("KasumiDL a été désinstallé.", mbOK|mbIconInfo)
 	}
 	// uninstall.exe tourne encore : un cmd detache supprime le dossier juste apres notre sortie
 	cmd := exec.Command("cmd.exe")
@@ -334,7 +334,8 @@ $ws = New-Object -ComObject WScript.Shell
 $dirs = @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs'))
 foreach ($d in $dirs) {
   if (-not $d) { continue }
-  $s = $ws.CreateShortcut((Join-Path $d 'ClipDL.lnk'))
+  Remove-Item -LiteralPath (Join-Path $d 'ClipDL.lnk') -Force -ErrorAction SilentlyContinue
+  $s = $ws.CreateShortcut((Join-Path $d 'KasumiDL.lnk'))
   $s.TargetPath = $env:CLIPDL_EXE
   $s.WorkingDirectory = $env:CLIPDL_DIR
   $s.IconLocation = "$($env:CLIPDL_EXE),0"
@@ -345,7 +346,10 @@ foreach ($d in $dirs) {
 
 const removeShortcutsScript = `
 foreach ($d in @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs'))) {
-  if ($d) { Remove-Item -LiteralPath (Join-Path $d 'ClipDL.lnk') -Force -ErrorAction SilentlyContinue }
+  if ($d) {
+    Remove-Item -LiteralPath (Join-Path $d 'ClipDL.lnk') -Force -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath (Join-Path $d 'KasumiDL.lnk') -Force -ErrorAction SilentlyContinue
+  }
 }
 `
 

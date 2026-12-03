@@ -1,4 +1,4 @@
-// ClipDL - bouton de telechargement au survol des videos, GIF et images.
+// KasumiDL - bouton de telechargement au survol des videos, GIF et images.
 (() => {
   if (window.__clipdlLoaded) return;
   window.__clipdlLoaded = true;
@@ -86,7 +86,7 @@
     return null;
   }
 
-  // ------------------------------------------------------------ clic droit -> menu "Telecharger avec ClipDL"
+  // ------------------------------------------------------------ clic droit -> menu "Telecharger avec KasumiDL"
   document.addEventListener("contextmenu", (e) => {
     let best = null;
     const m = mediaAt(e.clientX, e.clientY);
@@ -107,22 +107,22 @@
     .wrap{position:fixed;z-index:2147483647;display:flex;gap:2px;font:600 12px/1 "Segoe UI",system-ui,sans-serif;
       filter:drop-shadow(0 2px 8px rgba(0,0,0,.35));transition:opacity .12s}
     .wrap[hidden]{display:none}
-    button{all:unset;cursor:pointer;color:#fff;background:linear-gradient(135deg,#7c3aed,#ec4899);height:30px;
+    button{all:unset;cursor:pointer;color:#fff;background:linear-gradient(135deg,#b3214f,#f07a1e);height:30px;
       display:flex;align-items:center;justify-content:center;box-sizing:border-box}
     .main{padding:0 10px 0 8px;border-radius:9px 0 0 9px;gap:5px}
     .more{width:22px;border-radius:0 9px 9px 0;border-left:1px solid rgba(255,255,255,.35)}
     button:hover{filter:brightness(1.15)}
-    .menu{position:absolute;top:34px;right:0;background:#17141f;border:1px solid #2b2637;border-radius:10px;padding:4px;
+    .menu{position:absolute;top:34px;right:0;background:#1d1119;border:1px solid #3b2333;border-radius:10px;padding:4px;
       display:flex;flex-direction:column;min-width:96px}
     .menu[hidden]{display:none}
-    .menu button{all:unset;cursor:pointer;color:#ece9f4;padding:7px 10px;border-radius:7px;font:500 12.5px "Segoe UI",system-ui,sans-serif}
-    .menu button:hover{background:#2a2536}
-    .toast{position:fixed;right:18px;bottom:18px;z-index:2147483647;background:#17141f;color:#ece9f4;border:1px solid #3e3355;
+    .menu button{all:unset;cursor:pointer;color:#f4ece4;padding:7px 10px;border-radius:7px;font:500 12.5px "Segoe UI",system-ui,sans-serif}
+    .menu button:hover{background:#35202f}
+    .toast{position:fixed;right:18px;bottom:18px;z-index:2147483647;background:#1d1119;color:#f4ece4;border:1px solid #5a3049;
       padding:10px 14px;border-radius:11px;font:500 13px "Segoe UI",system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.4)}
     .toast[hidden]{display:none}
   </style>
   <div class="wrap" hidden>
-    <button class="main" title="Télécharger avec ClipDL"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M6.5 10.5 12 16l5.5-5.5M5 20h14"/></svg>ClipDL</button>
+    <button class="main" title="Télécharger avec KasumiDL"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M6.5 10.5 12 16l5.5-5.5M5 20h14"/></svg>KasumiDL</button>
     <button class="more" title="Choisir le format">▾</button>
     <div class="menu" hidden>${FORMATS.map(([id, t]) => `<button data-f="${id}">${t}</button>`).join("")}</div>
   </div>
@@ -175,11 +175,11 @@
     if (!current) return;
     const url = bestUrl(current);
     menu.hidden = true;
-    toast("Envoi à ClipDL…");
+    toast("Envoi à KasumiDL…");
     try {
       chrome.runtime.sendMessage({ type: "download", url, format }, (res) => {
         if (chrome.runtime.lastError) return toast("Recharge la page (extension mise à jour).");
-        toast(res && res.msg ? res.msg : "ClipDL ne répond pas");
+        toast(res && res.msg ? res.msg : "KasumiDL ne répond pas");
       });
     } catch {
       toast("Recharge la page (extension mise à jour).");

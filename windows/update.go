@@ -14,7 +14,7 @@ import (
 	"time"
 )
 
-var releasesAPI = envOr("CLIPDL_RELEASES_API", "https://api.github.com/repos/KaisukeSieg/ClipDL/releases?per_page=30")
+var releasesAPI = envOr("CLIPDL_RELEASES_API", "https://api.github.com/repos/KaisukeSieg/KasumiDL/releases?per_page=30")
 
 type UpdateInfo struct {
 	Version string  `json:"version"`
@@ -92,7 +92,7 @@ func (a *App) checkUpdate(manual bool) error {
 	}
 	if best == "" || !newerVersion(best, appVersion) {
 		if manual {
-			trayNotify("ClipDL est à jour ✓", "Tu as déjà la dernière version ("+appVersion+").")
+			trayNotify("KasumiDL est à jour ✓", "Tu as déjà la dernière version ("+appVersion+").")
 		}
 		return nil
 	}
@@ -104,7 +104,7 @@ func (a *App) checkUpdate(manual bool) error {
 	a.mu.Unlock()
 	a.notify()
 	if !already || manual {
-		trayNotify("Mise à jour disponible ✨", "ClipDL "+best+" est prêt. Ouvre ClipDL pour l'installer en un clic.")
+		trayNotify("Mise à jour disponible ✨", "KasumiDL "+best+" est prêt. Ouvre KasumiDL pour l'installer en un clic.")
 	}
 	return nil
 }

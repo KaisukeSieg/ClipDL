@@ -52,14 +52,14 @@ async function init() {
     b.onclick = () => {
       $("#msg").textContent = "Envoi…";
       chrome.runtime.sendMessage({ type: "download", url: tab.url, format: b.dataset.f, tabId: tab.id }, (r) => {
-        $("#msg").textContent = r && r.msg ? r.msg : "ClipDL ne répond pas";
+        $("#msg").textContent = r && r.msg ? r.msg : "KasumiDL ne répond pas";
       });
     };
   });
   $("#launchBtn").onclick = () => {
-    $("#msg").textContent = "Lancement de ClipDL… (accepte la demande de Chrome)";
+    $("#msg").textContent = "Lancement de KasumiDL… (accepte la demande de Chrome)";
     chrome.runtime.sendMessage({ type: "launch", tabId: tab && tab.id }, (r) => {
-      $("#msg").textContent = r && r.ok ? "ClipDL est lancé ✓" : "Impossible de lancer ClipDL.";
+      $("#msg").textContent = r && r.ok ? "KasumiDL est lancé ✓" : "Impossible de lancer KasumiDL.";
     });
   };
   $("#open").onclick = () => fetch(API + "/api/open", { method: "POST", headers: { "X-ClipDL": "1" } });

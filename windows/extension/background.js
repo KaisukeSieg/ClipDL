@@ -1,4 +1,4 @@
-// ClipDL - service worker : relaie les demandes vers l'appli ClipDL (http://127.0.0.1:47391)
+// KasumiDL - service worker : relaie les demandes vers l'appli KasumiDL (http://127.0.0.1:47391)
 const API = "http://127.0.0.1:47391";
 const FORMATS = [
   ["auto", "Auto (meilleur format)"],
@@ -12,7 +12,7 @@ const CONTEXTS = ["page", "link", "image", "video", "audio", "selection"];
 // ------------------------------------------------------------------ menus
 function buildMenus() {
   chrome.contextMenus.removeAll(() => {
-    chrome.contextMenus.create({ id: "clipdl", title: "Télécharger avec ClipDL", contexts: CONTEXTS });
+    chrome.contextMenus.create({ id: "clipdl", title: "Télécharger avec KasumiDL", contexts: CONTEXTS });
     for (const [id, title] of FORMATS) {
       chrome.contextMenus.create({ id: "clipdl-" + id, parentId: "clipdl", title, contexts: CONTEXTS });
     }
@@ -117,15 +117,15 @@ async function send(url, format, tabId) {
   }
   if (!res) {
     badge(tabId, "!", "#c0392b");
-    notify("ClipDL ne répond pas", "Lance l'appli ClipDL puis réessaie.");
-    return { ok: false, msg: "ClipDL ne répond pas" };
+    notify("KasumiDL ne répond pas", "Lance l'appli KasumiDL puis réessaie.");
+    return { ok: false, msg: "KasumiDL ne répond pas" };
   }
   if (!res.found) {
     badge(tabId, "?", "#c0392b");
     return { ok: false, msg: "Aucun lien trouvé" };
   }
-  badge(tabId, res.added ? "✓" : "=", "#7c3aed");
-  return { ok: true, added: res.added, msg: res.added ? "Envoyé à ClipDL ✓" : "Déjà dans ClipDL" };
+  badge(tabId, res.added ? "✓" : "=", "#b3214f");
+  return { ok: true, added: res.added, msg: res.added ? "Envoyé à KasumiDL ✓" : "Déjà dans KasumiDL" };
 }
 
 function badge(tabId, text, color) {
@@ -139,7 +139,7 @@ function notify(title, message) {
   chrome.notifications.create({ type: "basic", iconUrl: "icons/128.png", title, message });
 }
 
-// ------------------------------------------------------------------ session Pixiv -> ClipDL
+// ------------------------------------------------------------------ session Pixiv -> KasumiDL
 async function syncPixiv() {
   try {
     const c = await chrome.cookies.get({ url: "https://www.pixiv.net/", name: "PHPSESSID" });

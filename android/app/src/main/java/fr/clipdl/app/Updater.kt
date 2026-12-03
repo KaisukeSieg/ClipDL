@@ -86,7 +86,7 @@ object Updater {
             ctx, 77, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE,
         )
         val n = NotificationCompat.Builder(ctx, DownloadService.CH_DONE).setSmallIcon(R.drawable.ic_stat)
-            .setContentTitle("Mise à jour ClipDL ${r.version} ✨").setContentText("Touche pour l'installer en un geste")
+            .setContentTitle("Mise à jour KasumiDL ${r.version} ✨").setContentText("Touche pour l'installer en un geste")
             .setContentIntent(open).setAutoCancel(true).build()
         try { NotificationManagerCompat.from(ctx).notify(4242, n) } catch (_: SecurityException) {}
     }

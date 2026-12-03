@@ -2,21 +2,25 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>ClipDL</title>
+<title>KasumiDL</title>
 <link rel="icon" href="/icon.png">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{
-  --bg:#0e0c15;--panel:#17141f;--panel2:#201c2a;--line:#2b2637;--text:#ece9f4;--muted:#9890aa;
-  --a1:#7c3aed;--a2:#ec4899;--ok:#34d399;--err:#f87171;--grad:linear-gradient(135deg,var(--a1),var(--a2));
+  --bg:#120a11;--panel:#1d1119;--panel2:#2a1826;--line:#3b2333;--text:#f4ece4;--muted:#a8909f;
+  --a1:#b3214f;--a2:#f07a1e;--ok:#1fb5a8;--err:#f87171;--grad:linear-gradient(135deg,var(--a1),var(--a2));
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{height:100%}
-body{margin:0;font:14px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--text);
+body{margin:0;font:14px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+  background:radial-gradient(900px 420px at -10% -20%,#b3214f2e,transparent 60%),radial-gradient(800px 420px at 110% 120%,#f07a1e22,transparent 60%),radial-gradient(600px 300px at 100% 0%,#7b3fc41f,transparent 60%),var(--bg);color:var(--text);
   display:flex;flex-direction:column;overflow:hidden;user-select:none;-webkit-font-smoothing:antialiased}
 header{display:flex;align-items:center;gap:11px;padding:16px 20px 4px}
-.logo{width:32px;height:32px;border-radius:10px;background:var(--grad);display:grid;place-items:center;box-shadow:0 4px 18px #7c3aed55}
+.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(160deg,#2a1826,#3d1a2a);border:1px solid #5a3049;display:grid;place-items:center;box-shadow:0 4px 18px #b3214f55;overflow:hidden}
+.logo img{width:40px;height:40px;object-fit:contain}
+.subt{font-size:11.5px;color:#a8909f;margin-top:1px;letter-spacing:.3px}
+.subt span{color:#f07a1e}
 h1{font-size:18px;margin:0;font-weight:650;letter-spacing:.2px}
 .pill{margin-left:auto;font-size:12px;color:var(--muted);background:var(--panel);border:1px solid var(--line);padding:5px 11px;border-radius:999px;
   display:flex;align-items:center;gap:9px;max-width:62%;white-space:nowrap;overflow:hidden}
@@ -29,29 +33,29 @@ h1{font-size:18px;margin:0;font-weight:650;letter-spacing:.2px}
 .add{margin:12px 20px 0;display:flex;gap:9px}
 .add input{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:13px;color:var(--text);
   padding:13px 15px;font:inherit;font-size:14.5px;outline:none;user-select:text;transition:border-color .15s}
-.add input::placeholder{color:#6f6882}
-.add input:focus{border-color:#7a55e6}
+.add input::placeholder{color:#7f6372}
+.add input:focus{border-color:#f07a1e}
 .shake{animation:shake .35s}
 @keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 button{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:7px 12px;cursor:pointer;transition:background .15s,filter .15s}
-button:hover{background:#2a2536}
+button:hover{background:#35202f}
 button:disabled{opacity:.45;cursor:default}
 .primary{background:var(--grad);border:0;font-weight:600;padding:0 22px;border-radius:13px}
 .primary:hover{background:var(--grad);filter:brightness(1.12)}
 .tip{margin:8px 22px 0;font-size:12.5px;color:var(--muted)}
-.tip b{color:#c9c2da;font-weight:600}
+.tip b{color:#dccbc4;font-weight:600}
 
-.hint{margin:10px 20px 0;display:flex;align-items:center;gap:10px;background:#1c1530;border:1px solid #3b2b66;border-radius:12px;padding:8px 8px 8px 13px;font-size:13px}
-.hint .u{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#d9cffb}
+.hint{margin:10px 20px 0;display:flex;align-items:center;gap:10px;background:#2a1020;border:1px solid #7b3fc4;border-radius:12px;padding:8px 8px 8px 13px;font-size:13px}
+.hint .u{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f3d3c0}
 .hint button{padding:5px 11px}
 
 #list{flex:1;overflow:auto;margin:14px 0 0;padding:0 20px 14px;display:flex;flex-direction:column;gap:8px}
-#list::-webkit-scrollbar{width:10px}#list::-webkit-scrollbar-thumb{background:#2b2637;border-radius:10px;border:3px solid var(--bg)}
+#list::-webkit-scrollbar{width:10px}#list::-webkit-scrollbar-thumb{background:#3b2333;border-radius:10px;border:3px solid var(--bg)}
 .item{display:flex;gap:13px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:10px 10px 10px 10px;
   animation:pop .25s ease-out}
 @keyframes pop{from{opacity:0;transform:translateY(6px)}}
 .item.st-done{cursor:pointer}
-.item.st-done:hover{border-color:#3a3350}
+.item.st-done:hover{border-color:#55304a}
 .thumb{width:58px;height:58px;border-radius:11px;flex:none;background:var(--panel2);display:grid;place-items:center;overflow:hidden;position:relative;font-weight:700;font-size:13px;color:#fff}
 .thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .thumb .ok{position:absolute;right:3px;bottom:3px;width:18px;height:18px;border-radius:50%;background:var(--ok);display:grid;place-items:center;box-shadow:0 0 0 2px var(--panel)}
@@ -67,9 +71,9 @@ button:disabled{opacity:.45;cursor:default}
 .b-Pixiv{background:#0096fa;color:#fff}
 .b-Giphy{background:linear-gradient(90deg,#00ff99,#00ccff,#9933ff,#ff6666,#fff35c);color:#111}
 .b-Tenor{background:#1a73e8;color:#fff}
-.b-other{background:var(--panel2);color:#c8c1d8;border:1px solid var(--line)}
+.b-other{background:var(--panel2);color:#d8c5bd;border:1px solid var(--line)}
 .state{flex:none}
-.st-done .state{color:var(--ok)} .st-error .state{color:var(--err)} .st-running .state{color:#d8ccff}
+.st-done .state{color:var(--ok)} .st-error .state{color:var(--err)} .st-running .state{color:#ffd2b0}
 .prog{height:4px;background:var(--line);border-radius:4px;margin-top:8px;overflow:hidden}
 .prog i{display:block;height:100%;width:0;background:var(--grad);transition:width .3s}
 .prog.indet i{width:28%;animation:ind 1.15s infinite ease-in-out}
@@ -81,19 +85,19 @@ button:disabled{opacity:.45;cursor:default}
 .icon svg{width:17px;height:17px}
 
 .empty{margin:auto;text-align:center;color:var(--muted);padding:30px 20px;max-width:420px}
-.empty .big{width:62px;height:62px;border-radius:18px;margin:0 auto 14px;background:var(--panel);border:1px dashed #3a3350;display:grid;place-items:center}
+.empty .big{width:62px;height:62px;border-radius:18px;margin:0 auto 14px;background:var(--panel);border:1px dashed #55304a;display:grid;place-items:center}
 .empty h2{font-size:15px;color:var(--text);margin:0 0 6px;font-weight:600}
 .empty p{margin:0;font-size:13px}
 .logos{display:flex;gap:6px;justify-content:center;margin-top:12px}
 
-footer{border-top:1px solid var(--line);background:#12101a;padding:11px 20px 12px;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;font-size:13px}
+footer{border-top:1px solid var(--line);background:#160c14;padding:11px 20px 12px;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;font-size:13px}
 .folder{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 340px}
 .folder svg{flex:none;color:var(--muted)}
-.folder .path{color:#c9c2da;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+.folder .path{color:#dccbc4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
 .folder button{padding:5px 10px;font-size:12.5px}
-.toggle{display:flex;align-items:center;gap:8px;cursor:pointer;color:#cfc8de}
+.toggle{display:flex;align-items:center;gap:8px;cursor:pointer;color:#e2d2ca}
 .toggle.disabled{opacity:.45;cursor:default}
-.sw{width:34px;height:20px;border-radius:999px;background:#2f2a3c;position:relative;transition:.2s;flex:none}
+.sw{width:34px;height:20px;border-radius:999px;background:#3d2534;position:relative;transition:.2s;flex:none}
 .sw::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:.2s}
 .on .sw{background:var(--grad)} .on .sw::after{left:17px}
 select{font:inherit;font-size:12.5px;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:5px 8px;outline:none}
@@ -101,14 +105,14 @@ select{font:inherit;font-size:12.5px;color:var(--text);background:var(--panel2);
 #clear{padding:5px 10px;font-size:12.5px}
 
 #fmt{border-radius:13px;padding:0 10px;font-size:13.5px}
-.upd{margin:10px 20px 0;display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#2a1748,#3a1638);border:1px solid #5b2d82;border-radius:13px;padding:10px 10px 10px 14px;font-size:13.5px}
+.upd{margin:10px 20px 0;display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#3d1022,#4a2112);border:1px solid #8a2c45;border-radius:13px;padding:10px 10px 10px 14px;font-size:13.5px}
 .upd .t{flex:1;min-width:0}
-.upd .t small{display:block;color:#d8c6f5;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.upd .t small{display:block;color:#f3d3c0;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .upd .bar{height:4px;background:#ffffff22;border-radius:4px;overflow:hidden;margin-top:6px}
 .upd .bar i{display:block;height:100%;background:#fff}
 .upd button{padding:6px 12px}
 .chip{padding:5px 11px;font-size:12.5px;display:flex;align-items:center;gap:7px}
-.pdot{width:8px;height:8px;border-radius:50%;background:#5b546b}
+.pdot{width:8px;height:8px;border-radius:50%;background:#6b4d5c}
 .pdot.ok{background:var(--ok)} .pdot.wait{background:#fbbf24}
 .modal{position:fixed;inset:0;background:#05040acc;display:grid;place-items:center;z-index:10;backdrop-filter:blur(3px)}
 .modal[hidden]{display:none}
@@ -116,37 +120,37 @@ select{font:inherit;font-size:12.5px;color:var(--text);background:var(--panel2);
 .mhead{display:flex;align-items:center;gap:10px;margin-bottom:12px;font-size:15px}
 .mhead .icon{margin-left:auto}
 .pxstate{font-size:13px;padding:9px 12px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);margin-bottom:12px}
-.pxstate.ok{border-color:#1f5f47;background:#10241c;color:#a7f3d0}
+.pxstate.ok{border-color:#1f6b64;background:#0f2624;color:#9fe8df}
 .pxstate.err{border-color:#7f1d1d;background:#2a1215;color:#fecaca}
 .mtext{color:var(--muted);font-size:13px;margin:0 0 10px}
-.step{display:flex;gap:12px;font-size:13px;color:#cfc8de;margin-top:12px;line-height:1.5}
+.step{display:flex;gap:12px;font-size:13px;color:#e2d2ca;margin-top:12px;line-height:1.5}
 .step .n{flex:none;width:24px;height:24px;border-radius:50%;background:var(--grad);display:grid;place-items:center;font-weight:700;font-size:12px;color:#fff}
 .btns{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 .btns input{flex:1;min-width:200px;background:var(--bg);border:1px solid var(--line);border-radius:10px;color:var(--text);padding:8px 11px;font:inherit;user-select:text;outline:none}
-.btns input:focus{border-color:#7a55e6}
+.btns input:focus{border-color:#f07a1e}
 .btns .primary{padding:0 16px;border-radius:10px}
-.opt{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:10px;cursor:pointer;font-size:13.5px;color:#ddd6ea}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:10px;cursor:pointer;font-size:13.5px;color:#ecdcd3}
 .opt:hover{background:var(--panel2)}
-.opt input{margin-top:3px;accent-color:#a855f7}
+.opt input{margin-top:3px;accent-color:#f07a1e}
 .opt .mtext{margin:0;font-size:12.5px}
 .subopts{margin:0 0 4px 26px;border-left:2px solid var(--line);padding-left:6px}
 .subopts.off{opacity:.4;pointer-events:none}
-.preview{margin-top:12px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:12px/1.7 Consolas,"Cascadia Mono",monospace;color:#c9c2da;user-select:text;overflow-x:auto;white-space:nowrap}
-.preview b{color:#f0abfc;font-weight:600}
+.preview{margin-top:12px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:12px/1.7 Consolas,"Cascadia Mono",monospace;color:#dccbc4;user-select:text;overflow-x:auto;white-space:nowrap}
+.preview b{color:#f7a35c;font-weight:600}
 kbd{background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:0 5px;font-size:12px}
-.toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%) translateY(20px);opacity:0;background:#2a2238;border:1px solid #3e3355;
+.toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%) translateY(20px);opacity:0;background:#331b2b;border:1px solid #5a3049;
   padding:9px 15px;border-radius:11px;font-size:13px;transition:.25s;pointer-events:none;max-width:80%}
 .toast.show{opacity:1;transform:translateX(-50%)}
-.dropzone{position:fixed;inset:10px;border:2px dashed #8b5cf6;border-radius:18px;background:#7c3aed22;display:none;place-items:center;font-size:16px;font-weight:600;z-index:5}
+.dropzone{position:fixed;inset:10px;border:2px dashed #f07a1e;border-radius:18px;background:#b3214f22;display:none;place-items:center;font-size:16px;font-weight:600;z-index:5}
 body.drag .dropzone{display:grid}
 </style>
 </head>
 <body>
 <header>
-  <div class="logo"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M6.5 10.5 12 16l5.5-5.5M5 20h14"/></svg></div>
-  <h1>ClipDL</h1>
+  <div class="logo"><img src="/icon.png" alt=""></div>
+  <div><h1>KasumiDL</h1><div class="subt">Béatrix <span>&amp;</span> Kasumi edition</div></div>
   <div class="pill" id="pill"><span>Connexion…</span></div>
-  <button class="icon" id="quit" title="Quitter ClipDL (arrête aussi la surveillance des liens)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v8M6.3 6.3a8 8 0 1 0 11.4 0"/></svg></button>
+  <button class="icon" id="quit" title="Quitter KasumiDL (arrête aussi la surveillance des liens)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v8M6.3 6.3a8 8 0 1 0 11.4 0"/></svg></button>
 </header>
 
 <div id="updbox"></div>
@@ -173,9 +177,9 @@ body.drag .dropzone{display:grid}
   <label class="toggle" id="t-watch"><span class="sw"></span>Auto (liens copiés)</label>
   <label class="toggle" id="t-gif" title="Les courtes vidéos sans son (GIF de X, Reddit, Tenor…) et les animations Pixiv sont enregistrées en vrai .gif"><span class="sw"></span>GIF en .gif</label>
   <label class="toggle" id="t-audio"><span class="sw"></span>MP3</label>
-  <label class="toggle" id="t-bg" title="Fermer la fenêtre ne quitte pas ClipDL : il reste près de l'horloge et continue d'attraper les liens copiés."><span class="sw"></span>Rester actif en arrière-plan</label>
+  <label class="toggle" id="t-bg" title="Fermer la fenêtre ne quitte pas KasumiDL : il reste près de l'horloge et continue d'attraper les liens copiés."><span class="sw"></span>Rester actif en arrière-plan</label>
   <label class="toggle" id="t-notif" title="Petite notification silencieuse quand un lien ou une vidéo copiés sont détectés"><span class="sw"></span>Notif de détection</label>
-  <label class="toggle" id="t-startup" hidden title="ClipDL se lance tout seul à l'ouverture de ta session et reste près de l'horloge pour attraper les liens que tu copies."><span class="sw"></span>Lancer au démarrage</label>
+  <label class="toggle" id="t-startup" hidden title="KasumiDL se lance tout seul à l'ouverture de ta session et reste près de l'horloge pour attraper les liens que tu copies."><span class="sw"></span>Lancer au démarrage</label>
   <label class="toggle" style="cursor:default" title="Pour les posts qui demandent d'être connecté (surtout Instagram). Firefox marche le mieux.">Cookies
     <select id="cookies">
       <option value="">Aucun</option><option value="firefox">Firefox</option><option value="chrome">Chrome</option>
@@ -213,7 +217,7 @@ body.drag .dropzone{display:grid}
     </div>
     <div id="pxLogin">
       <div class="step"><span class="n">1</span><div><b>Automatique (recommandé)</b><br>
-        Installe l'extension ClipDL, puis connecte-toi sur pixiv.net dans ton navigateur : ClipDL récupère ta session tout seul.
+        Installe l'extension KasumiDL, puis connecte-toi sur pixiv.net dans ton navigateur : KasumiDL récupère ta session tout seul.
         <div class="btns"><button id="pxSite">Se connecter sur pixiv.net</button><button id="pxExt">Installer l'extension</button></div></div></div>
       <div class="step"><span class="n">2</span><div><b>Manuel</b><br>
         Sur pixiv.net (connecté) : <kbd>F12</kbd> → onglet <i>Application</i> → <i>Cookies</i> → <i>https://www.pixiv.net</i> → copie la valeur de <b>PHPSESSID</b>.
@@ -233,7 +237,7 @@ const ICONS = {
   retry:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>',
   stop:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
   trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>',
-  check:'<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#0e0c15" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>',
+  check:'<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#120a11" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>',
 };
 const SITES = ["X","Instagram","TikTok","YouTube","Pixiv","Giphy","Tenor"];
 const badgeClass = s => "b-" + (SITES.includes(s) ? s : "other");
@@ -276,8 +280,8 @@ $("#opendir").onclick = () => {
 $("#clear").onclick = () => api("/api/clear");
 $("#t-watch").onclick = e => { e.preventDefault(); api("/api/config",{watch:!S.cfg.watch}); };
 $("#t-audio").onclick = e => { e.preventDefault(); if(S.setup.ffmpeg!=="ok") return toast("Le MP3 a besoin de ffmpeg (installation en cours ?)"); api("/api/config",{audioOnly:!S.cfg.audioOnly}); };
-$("#t-startup").onclick = e => { e.preventDefault(); api("/api/config",{startup:!S.startup}).then(()=>toast(!S.startup ? "ClipDL se lancera à l'ouverture de ta session." : "Démarrage automatique désactivé.")).catch(err=>toast(err.message)); };
-$("#quit").onclick = () => { if(confirm("Quitter ClipDL ?\nLes liens copiés ne seront plus téléchargés automatiquement.")) api("/api/quit").then(()=>setTimeout(()=>window.close(),300)); };
+$("#t-startup").onclick = e => { e.preventDefault(); api("/api/config",{startup:!S.startup}).then(()=>toast(!S.startup ? "KasumiDL se lancera à l'ouverture de ta session." : "Démarrage automatique désactivé.")).catch(err=>toast(err.message)); };
+$("#quit").onclick = () => { if(confirm("Quitter KasumiDL ?\nLes liens copiés ne seront plus téléchargés automatiquement.")) api("/api/quit").then(()=>setTimeout(()=>window.close(),300)); };
 $("#t-gif").onclick = e => { e.preventDefault(); api("/api/config",{gif:!S.cfg.gif}); };
 $("#t-bg").onclick = e => { e.preventDefault(); api("/api/config",{background:!S.cfg.background}); };
 $("#t-notif").onclick = e => { e.preventDefault(); api("/api/config",{notifyDetect:!S.cfg.notifyDetect}); };
@@ -344,9 +348,9 @@ function renderUpdate(){
   let right = "", sub = esc(note);
   if(u.state === "available") right = `<button class="primary" id="updGo" style="padding:7px 16px;border-radius:10px">Mettre à jour</button><button id="updNo" title="Plus tard">✕</button>`;
   if(u.state === "downloading") sub = `Téléchargement… ${Math.round(u.pct||0)} %<div class="bar"><i style="width:${u.pct||0}%"></i></div>`;
-  if(u.state === "installing") sub = "Installation… ClipDL va redémarrer tout seul.";
+  if(u.state === "installing") sub = "Installation… KasumiDL va redémarrer tout seul.";
   if(u.state === "error"){ sub = "Échec : " + esc(u.err); right = `<button class="primary" id="updGo" style="padding:7px 16px;border-radius:10px">Réessayer</button>`; }
-  box.innerHTML = `<div class="upd"><span style="font-size:20px">✨</span><div class="t"><b>ClipDL ${esc(u.version)} est disponible</b><small>${sub}</small></div>${right}</div>`;
+  box.innerHTML = `<div class="upd"><span style="font-size:20px">✨</span><div class="t"><b>KasumiDL ${esc(u.version)} est disponible</b><small>${sub}</small></div>${right}</div>`;
   const g = $("#updGo"); if(g) g.onclick = () => api("/api/update",{action:"install"});
   const n = $("#updNo"); if(n) n.onclick = () => api("/api/update",{action:"dismiss"});
 }
@@ -360,9 +364,9 @@ function renderPill(){
   }
   const ff = s.ffmpeg==="ok" ? "ffmpeg ✓" : "sans ffmpeg (qualité réduite)";
   const yt = s.deno==="ok" ? " · YouTube ✓" : s.deno==="installing" ? "" : " · YouTube limité";
-  p.innerHTML = `<i class="dot"></i><span>ClipDL ${esc(S.version)} · yt-dlp ${esc(s.version||"?")} · ${ff}${yt}</span>`;
+  p.innerHTML = `<i class="dot"></i><span>KasumiDL ${esc(S.version)} · yt-dlp ${esc(s.version||"?")} · ${ff}${yt}</span>`;
   p.title = "Clique pour rechercher une mise à jour"; p.style.cursor = "pointer";
-  p.onclick = () => { toast("Recherche de mise à jour…"); api("/api/update",{action:"check"}).then(()=>{ if(!S.update) toast("ClipDL est à jour ✓"); }).catch(e=>toast("Impossible de vérifier : "+e.message)); };
+  p.onclick = () => { toast("Recherche de mise à jour…"); api("/api/update",{action:"check"}).then(()=>{ if(!S.update) toast("KasumiDL est à jour ✓"); }).catch(e=>toast("Impossible de vérifier : "+e.message)); };
 }
 
 function renderFooter(){
@@ -381,7 +385,7 @@ function renderFooter(){
   $("#t-startup").classList.toggle("on", S.startup);
   $("#clear").hidden = !S.jobs.some(j=>j.status==="done"||j.status==="canceled");
   $("#tip").innerHTML = S.cfg.watch
-    ? "Astuce : <b>copie</b> simplement un lien (X, Insta, TikTok, Pixiv, Giphy, Tenor, lien .gif…) n'importe où, il se télécharge tout seul. Pour les autres sites, colle le lien ci-dessus." + (S.cfg.background ? " Fermer la fenêtre ne quitte pas ClipDL : il reste près de l'horloge." : "")
+    ? "Astuce : <b>copie</b> simplement un lien (X, Insta, TikTok, Pixiv, Giphy, Tenor, lien .gif…) n'importe où, il se télécharge tout seul. Pour les autres sites, colle le lien ci-dessus." + (S.cfg.background ? " Fermer la fenêtre ne quitte pas KasumiDL : il reste près de l'horloge." : "")
     : "Mode auto désactivé : les liens copiés te seront proposés ici.";
   const hb=$("#hintbox");
   if(S.clipHint){
@@ -456,7 +460,7 @@ function renderList(){
   const list = $("#list");
   if(!S.jobs.length){
     nodes.clear();
-    list.innerHTML = `<div class="empty"><div class="big"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#8b7fb0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></div>
+    list.innerHTML = `<div class="empty"><div class="big"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#c4889f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></div>
       <h2>Aucune vidéo pour l'instant</h2><p>Copie un lien, colle-le ci-dessus, ou glisse-le dans la fenêtre.</p>
       <div class="logos"><span class="badge b-X">X</span><span class="badge b-Instagram">Instagram</span><span class="badge b-TikTok">TikTok</span><span class="badge b-Pixiv">Pixiv</span><span class="badge b-Giphy">Giphy</span><span class="badge b-other">+ n'importe quel GIF</span></div></div>`;
     return;
@@ -472,14 +476,14 @@ function renderList(){
 function render(){
   renderPill(); renderUpdate(); renderFooter(); renderList(); renderPixiv(); renderSort();
   const n = S.jobs.filter(j=>j.status==="running"||j.status==="pending").length;
-  document.title = n ? `ClipDL (${n})` : "ClipDL";
+  document.title = n ? `KasumiDL (${n})` : "KasumiDL";
 }
 
 function connect(){
   const es = new EventSource("/api/events");
   es.onmessage = e => { S = JSON.parse(e.data); render(); };
   es.onopen = () => { lastFocus = null; reportFocus(); };
-  es.onerror = () => { if(S){ const p=$("#pill"); p.classList.add("bad"); p.innerHTML="<span>ClipDL est fermé — relance-le.</span>"; } };
+  es.onerror = () => { if(S){ const p=$("#pill"); p.classList.add("bad"); p.innerHTML="<span>KasumiDL est fermé — relance-le.</span>"; } };
 }
 connect();
 </script>

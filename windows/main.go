@@ -33,7 +33,7 @@ import (
 var assets embed.FS
 
 const (
-	appVersion = "3.4.0"
+	appVersion = "3.5.0"
 	fixedPort  = 47391
 	ytdlpURL   = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe"
 	ffmpegURL  = "https://github.com/yt-dlp/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip"
@@ -210,7 +210,7 @@ func main() {
 			return
 		}
 		if ln, err = net.Listen("tcp", "127.0.0.1:0"); err != nil {
-			fatalBox("ClipDL", "Impossible de démarrer : "+err.Error())
+			fatalBox("KasumiDL", "Impossible de démarrer : "+err.Error())
 			return
 		}
 	}
@@ -250,7 +250,7 @@ func main() {
 
 func newApp() *App {
 	base, _ := os.UserCacheDir() // %LOCALAPPDATA% sous Windows
-	dataDir := filepath.Join(base, "ClipDL")
+	dataDir := filepath.Join(base, "KasumiDL")
 	if d := os.Getenv("CLIPDL_DATA"); d != "" {
 		dataDir = d
 	}
@@ -263,7 +263,7 @@ func newApp() *App {
 	home, _ := os.UserHomeDir()
 	a := &App{
 		cfg: Config{
-			OutDir: filepath.Join(home, "Downloads", "ClipDL"),
+			OutDir: filepath.Join(home, "Downloads", "KasumiDL"),
 			Watch:  true,
 			Gif:    true,
 			Sort:   "type", SortRoot: "windows", SortSite: true,
@@ -317,7 +317,7 @@ func (a *App) loadConfig() {
 	}
 	if a.cfg.OutDir == "" {
 		home, _ := os.UserHomeDir()
-		a.cfg.OutDir = filepath.Join(home, "Downloads", "ClipDL")
+		a.cfg.OutDir = filepath.Join(home, "Downloads", "KasumiDL")
 	}
 	if !validBrowser(a.cfg.Cookies) {
 		a.cfg.Cookies = ""
@@ -743,7 +743,7 @@ func (a *App) finish(j *Job, files []string, errMsg string) {
 		}
 		trayNotify(head, title)
 	case "error":
-		trayNotify("Échec du téléchargement", title+"\nOuvre ClipDL pour voir le détail.")
+		trayNotify("Échec du téléchargement", title+"\nOuvre KasumiDL pour voir le détail.")
 	}
 }
 
@@ -865,10 +865,10 @@ func humanizeError(m string) string {
 	case has("requested format is not available", "no supported javascript runtime", "challenge"):
 		return "YouTube n'a donné aucun format téléchargeable.\n" +
 			"Si l'installation du « module YouTube » est en cours (en haut à droite), attends qu'elle finisse puis Réessayer. " +
-			"Sinon relance ClipDL : yt-dlp se mettra à jour."
+			"Sinon relance KasumiDL : yt-dlp se mettra à jour."
 	case has("confirm you") && has("bot"):
 		return "YouTube demande de prouver que tu n'es pas un robot.\n" +
-			"Astuce : télécharge la vidéo avec l'extension ClipDL (elle transmet ta connexion YouTube), puis Réessayer."
+			"Astuce : télécharge la vidéo avec l'extension KasumiDL (elle transmet ta connexion YouTube), puis Réessayer."
 	case has("unsupported url"):
 		return "Aucune vidéo ni GIF trouvé sur cette page."
 	case has("no video"):
@@ -908,7 +908,7 @@ func (a *App) setupRoutine() {
 		err := download(context.Background(), ytdlpURL, a.ytdlp, nil, func(p float64) { a.setSetup(func(s *Setup) { s.Pct = p }) })
 		if err != nil {
 			a.setSetup(func(s *Setup) {
-				s.Fatal = "Impossible de télécharger yt-dlp (" + err.Error() + "). Vérifie ta connexion puis relance ClipDL."
+				s.Fatal = "Impossible de télécharger yt-dlp (" + err.Error() + "). Vérifie ta connexion puis relance KasumiDL."
 			})
 			return
 		}
@@ -1485,7 +1485,7 @@ func (a *App) maybeTellBackground() {
 	}
 	a.mu.Unlock()
 	if tell {
-		trayNotify("ClipDL reste actif ici", "Il continue d'attraper les liens copiés. Clic sur l'icône pour le rouvrir, clic droit → Quitter pour le fermer.")
+		trayNotify("KasumiDL reste actif ici", "Il continue d'attraper les liens copiés. Clic sur l'icône pour le rouvrir, clic droit → Quitter pour le fermer.")
 	}
 }
 

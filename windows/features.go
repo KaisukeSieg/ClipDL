@@ -313,7 +313,7 @@ func (a *App) writeExtension() (string, error) {
 func (a *App) installExtension() {
 	dir, err := a.writeExtension()
 	if err != nil {
-		infoBox("ClipDL", "Impossible de préparer l'extension : "+err.Error())
+		infoBox("KasumiDL", "Impossible de préparer l'extension : "+err.Error())
 		return
 	}
 	setClipboardText(dir)
@@ -322,12 +322,12 @@ func (a *App) installExtension() {
 	a.mu.Unlock()
 	_ = shellOpen(dir)
 	browser := openExtensionsPage()
-	infoBox("Installer l'extension ClipDL",
+	infoBox("Installer l'extension KasumiDL",
 		"Dans la page des extensions de "+browser+" qui vient de s'ouvrir :\n\n"+
 			"1. Active le « Mode développeur » (interrupteur en haut à droite,\n    ou en bas à gauche sur Edge).\n"+
 			"2. Clique sur « Charger l'extension non empaquetée ».\n"+
 			"3. Colle le chemin du dossier (il est déjà copié : Ctrl+V)\n    puis clique sur « Sélectionner un dossier ».\n\n"+
 			"Dossier : "+dir+"\n\n"+
-			"Astuce : épingle l'icône ClipDL (pièce de puzzle → punaise).\n"+
-			"Si tu es connecté à Pixiv dans ce navigateur, ClipDL récupérera ta session tout seul.")
+			"Astuce : épingle l'icône KasumiDL (pièce de puzzle → punaise).\n"+
+			"Si tu es connecté à Pixiv dans ce navigateur, KasumiDL récupérera ta session tout seul.")
 }

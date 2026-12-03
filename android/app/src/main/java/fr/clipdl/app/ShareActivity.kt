@@ -31,14 +31,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 
-/** "Partager -> ClipDL" : lance le telechargement tout de suite (ou propose le format). */
+/** "Partager -> KasumiDL" : lance le telechargement tout de suite (ou propose le format). */
 class ShareActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val text = listOfNotNull(intent.getStringExtra(Intent.EXTRA_TEXT), intent.getStringExtra(Intent.EXTRA_SUBJECT)).joinToString(" ")
         val url = Sites.extractUrls(text).firstOrNull()
         if (url == null) {
-            Toast.makeText(this, "ClipDL : aucun lien trouvé", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "KasumiDL : aucun lien trouvé", Toast.LENGTH_SHORT).show()
             finish(); return
         }
         if (!Prefs(this).askFormat) { go(url, Fmt.AUTO); return }
@@ -48,7 +48,7 @@ class ShareActivity : ComponentActivity() {
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
                         .background(Ui.panel).clickable(enabled = false) {}.padding(20.dp),
                 ) {
-                    Text("Télécharger avec ClipDL", color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                    Text("Télécharger avec KasumiDL", color = Ui.text, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
                     Text(Sites.label(url) + " · " + url, color = Ui.muted, fontSize = 12.sp, maxLines = 1)
                     Spacer(Modifier.height(14.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -69,7 +69,7 @@ class ShareActivity : ComponentActivity() {
 
     private fun go(url: String, fmt: Fmt) {
         val added = DownloadService.enqueue(this, url, fmt)
-        Toast.makeText(this, if (added) "ClipDL : téléchargement lancé ↓" else "ClipDL : déjà dans la liste", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, if (added) "KasumiDL : téléchargement lancé ↓" else "KasumiDL : déjà dans la liste", Toast.LENGTH_SHORT).show()
         finish()
     }
 }
