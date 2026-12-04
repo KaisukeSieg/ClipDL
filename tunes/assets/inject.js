@@ -134,6 +134,31 @@
     if (b) { b.click(); return true; }
     return false;
   }
+  // Volume en douceur : on glisse du niveau actuel vers la cible en ~180 ms au lieu de sauter d'un coup.
+  let rampRaf = 0;
+  function getVol() {
+    const mp = document.getElementById("movie_player"), v = video();
+    try { if (mp && mp.getVolume) return mp.isMuted() ? 0 : mp.getVolume(); } catch (e) {}
+    return v ? (v.muted ? 0 : v.volume * 100) : 100;
+  }
+  function setVol(vol) {
+    const mp = document.getElementById("movie_player"), v = video();
+    try { if (mp && mp.setVolume) { mp.setVolume(vol); if (vol > 0 && mp.isMuted()) mp.unMute(); } else if (v) { v.volume = vol / 100; v.muted = false; } } catch (e) {}
+    const sl = $("ytmusic-player-bar #volume-slider");
+    if (sl) { try { sl.value = vol; } catch (e) {} }
+  }
+  function rampVolume(target) {
+    cancelAnimationFrame(rampRaf);
+    const from = getVol(), t0 = performance.now(), dur = 180;
+    if (Math.abs(target - from) < 1) { setVol(target); setTimeout(() => tick(true), 200); return; }
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      setVol(Math.round(from + (target - from) * e));
+      if (k < 1) rampRaf = requestAnimationFrame(step);
+      else setTimeout(() => tick(true), 120);
+    };
+    rampRaf = requestAnimationFrame(step);
+  }
   function cmd(name, arg) {
     const v = video();
     switch (name) {
@@ -151,14 +176,7 @@
         if (b) b.click();
         break;
       }
-      case "volume": {
-        const mp = document.getElementById("movie_player");
-        const vol = Math.max(0, Math.min(100, Math.round(arg)));
-        try { if (mp && mp.setVolume) { mp.setVolume(vol); if (vol > 0 && mp.isMuted()) mp.unMute(); } else if (v) { v.volume = vol / 100; v.muted = false; } } catch (e) {}
-        const sl = $("ytmusic-player-bar #volume-slider");
-        if (sl) { try { sl.value = vol; } catch (e) {} }
-        break;
-      }
+      case "volume": rampVolume(Math.max(0, Math.min(100, Math.round(arg)))); return;
       case "mute": {
         const mp = document.getElementById("movie_player");
         try { if (mp && mp.isMuted) { mp.isMuted() ? mp.unMute() : mp.mute(); } else if (v) v.muted = !v.muted; } catch (e) {}

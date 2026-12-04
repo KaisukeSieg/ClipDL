@@ -132,10 +132,21 @@ fn now_ms() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
 }
 
+static TRAY_GEN: AtomicU64 = AtomicU64::new(0);
+
+// Fondu de sortie (dans la page, fenêtre transparente) puis on cache vraiment la fenêtre.
 fn hide_tray(w: &WebviewWindow) {
     if w.is_visible().unwrap_or(false) {
-        let _ = w.hide();
         TRAY_HIDDEN_AT.store(now_ms(), Ordering::Relaxed);
+        let gen = TRAY_GEN.fetch_add(1, Ordering::SeqCst) + 1;
+        let _ = w.eval("window.__hide && window.__hide()");
+        let w2 = w.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(150));
+            if TRAY_GEN.load(Ordering::SeqCst) == gen {
+                let _ = w2.hide();
+            }
+        });
     }
 }
 
@@ -224,6 +235,8 @@ fn open_tray(app: &AppHandle, st: &St, anchor: Option<(f64, f64)>) {
     let _ = w.set_size(LogicalSize::new(TRAY_W, if expanded { TRAY_H_QUEUE } else { TRAY_H }));
     let anchor = anchor.or_else(|| TRAY_ANCHOR.lock().ok().and_then(|a| *a));
     place_tray(&w, anchor);
+    TRAY_GEN.fetch_add(1, Ordering::SeqCst); // annule une fermeture en cours
+    let _ = w.eval("window.__show && window.__show()");
     let _ = w.show();
     let _ = w.set_focus();
 }

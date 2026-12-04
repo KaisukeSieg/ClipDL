@@ -71,6 +71,15 @@ body{font:13px/1.35 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;col
 .sleep button{border:0;background:rgba(255,255,255,.07);color:var(--text);border-radius:7px;padding:5px 0;font:600 12px system-ui;cursor:pointer}
 .sleep button:hover{background:color-mix(in srgb,var(--acc) 35%,transparent)}
 .sleep button.x{grid-column:1/-1;color:#fca5a5}
+/* apparition / disparition douces (la fenêtre est transparente) */
+.card{transform-origin:50% 100%;will-change:transform,opacity}
+.card.in{animation:trayIn .38s cubic-bezier(.22,1,.36,1) both}
+.card.out{animation:trayOut .15s ease-in both}
+@keyframes trayIn{0%{opacity:0;transform:translateY(16px) scale(.96)}60%{opacity:1}100%{opacity:1;transform:none}}
+@keyframes trayOut{to{opacity:0;transform:translateY(10px) scale(.98)}}
+.card.in>*{animation:trayKid .45s cubic-bezier(.22,1,.36,1) both;animation-delay:.06s}
+@keyframes trayKid{from{opacity:0;transform:translateY(6px)}}
+@media (prefers-reduced-motion:reduce){.card.in,.card.out,.card.in>*{animation-duration:.01ms!important}}
 </style>
 </head>
 <body>
@@ -111,6 +120,9 @@ body{font:13px/1.35 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;col
 </div>
 <script>
 const $ = s => document.querySelector(s);
+// appelées par l'appli quand la vue s'ouvre / se ferme
+window.__show = () => { const c = $(".card"); c.classList.remove("in", "out"); void c.offsetWidth; c.classList.add("in"); };
+window.__hide = () => { const c = $(".card"); c.classList.remove("in"); c.classList.add("out"); };
 const post = (p, b) => fetch(p, {method:"POST", headers:{"X-Kasumi":"1","Content-Type":"application/json"}, body:JSON.stringify(b||{})});
 const cmd = (c, arg) => post("/api/cmd", {cmd:c, arg});
 const mmss = s => { s = Math.max(0, Math.floor(s||0)); return String(Math.floor(s/60)).padStart(2,"0") + ":" + String(s%60).padStart(2,"0"); };
@@ -149,9 +161,17 @@ const showVol = on => { clearTimeout(volT); if(on) $("#volpop").hidden = false; 
 $(".vol").addEventListener("mouseenter", () => showVol(true));
 $(".vol").addEventListener("mouseleave", () => showVol(false));
 $("#vol").onclick = () => { if(T) T.muted = !T.muted; draw(); cmd("mute"); };
-$(".vol").addEventListener("wheel", e => { e.preventDefault(); if(!T) return; T.volume = Math.max(0, Math.min(100, (T.volume||0) + (e.deltaY < 0 ? 5 : -5))); T.muted = false; draw(); cmd("volume", T.volume); }, {passive:false});
-$("#volr").oninput = e => { if(T){ T.volume = Number(e.target.value); T.muted = false; } draw(); };
-$("#volr").onchange = e => cmd("volume", Number(e.target.value));
+$(".vol").addEventListener("wheel", e => { e.preventDefault(); if(!T) return; T.volume = Math.max(0, Math.min(100, (T.volume||0) + (e.deltaY < 0 ? 5 : -5))); T.muted = false; draw(); sendVol(T.volume); }, {passive:false});
+// Le son suit le curseur pendant qu'on le fait glisser (envoi ~25 fois par seconde, la page lisse le reste).
+let volLast = 0, volPend = null, volSendT = 0;
+function sendVol(v){
+  volPend = v; clearTimeout(volSendT);
+  const wait = 40 - (Date.now() - volLast);
+  const flush = () => { if(volPend == null) return; volLast = Date.now(); cmd("volume", volPend); volPend = null; };
+  if(wait <= 0) flush(); else volSendT = setTimeout(flush, wait);
+}
+$("#volr").oninput = e => { const v = Number(e.target.value); if(T){ T.volume = v; T.muted = false; } draw(); sendVol(v); };
+$("#volr").onchange = e => sendVol(Number(e.target.value));
 
 // ---------------------------------------------------------------- couleur dominante de la pochette
 function accentFrom(url){
