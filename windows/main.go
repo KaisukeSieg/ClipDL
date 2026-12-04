@@ -36,7 +36,7 @@ var assets embed.FS
 var themeIDs = []string{"plage", "duo"}
 
 const (
-	appVersion = "4.0.2"
+	appVersion = "4.1.0"
 	fixedPort  = 47391
 	ytdlpURL   = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe"
 	ffmpegURL  = "https://github.com/yt-dlp/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip"
@@ -1094,6 +1094,7 @@ func (a *App) quit() {
 	}
 	a.mu.Unlock()
 	trayRemove()
+	hostQuit() // ferme aussi les fenetres Tauri
 	os.Exit(0)
 }
 
@@ -1688,6 +1689,13 @@ func (a *App) routes() http.Handler {
 			a.addURLs([]string{h})
 		}
 		a.notify()
+		return nil, nil
+	})
+	post("/api/closewin", func(b map[string]any) (any, error) {
+		label, _ := b["label"].(string)
+		if strings.HasPrefix(label, "done-") || label == "mini" {
+			closeWindow(label)
+		}
 		return nil, nil
 	})
 	post("/api/mini", func(map[string]any) (any, error) {

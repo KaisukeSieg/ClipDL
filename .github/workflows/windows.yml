@@ -10,10 +10,56 @@ permissions:
   contents: write
 
 jobs:
+  # Fenêtres natives (Tauri / Rust) : compilées sur une vraie machine Windows
+  window:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: windows/window
+      - name: Compiler KasumiDL-Window.exe (Tauri)
+        working-directory: windows/window
+        shell: bash
+        run: |
+          set -o pipefail
+          cargo build --release --locked 2>&1 | tee "$RUNNER_TEMP/cargo.log" || cargo build --release 2>&1 | tee "$RUNNER_TEMP/cargo.log"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kasumidl-window
+          path: windows/window/target/release/kasumidl-window.exe
+      - name: Journal d'erreur (branche builds/windows-log)
+        if: failure()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/log"
+          grep -E "^error|error\[" -A14 "$RUNNER_TEMP/cargo.log" | head -400 > "$RUNNER_TEMP/log/errors.txt" || true
+          tail -150 "$RUNNER_TEMP/cargo.log" > "$RUNNER_TEMP/log/tail.txt" || true
+          .github/scripts/publish-build.sh windows-log "$RUNNER_TEMP/log"
+
   build:
+    needs: window
+    if: always()
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Recuperer les fenetres Tauri
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: kasumidl-window
+          path: windows/setup/payload
+      - name: Renommer KasumiDL-Window.exe
+        run: |
+          if [ -f windows/setup/payload/kasumidl-window.exe ]; then
+            mv windows/setup/payload/kasumidl-window.exe windows/setup/payload/KasumiDL-Window.exe
+            echo "fenetres Tauri incluses"
+          else
+            echo "::warning::fenetres Tauri absentes : l'installateur utilisera le navigateur"
+          fi
       - uses: actions/setup-go@v5
         with:
           go-version-file: windows/go.mod

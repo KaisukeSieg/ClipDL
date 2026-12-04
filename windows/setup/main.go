@@ -6,7 +6,7 @@
 package main
 
 import (
-	_ "embed"
+	"embed"
 	"encoding/base64"
 	"errors"
 	"os"
@@ -22,12 +22,17 @@ import (
 //go:embed payload/ClipDL.exe
 var payload []byte
 
+// Fenêtres natives Tauri (compilées par GitHub Actions ; absentes d'une compilation locale)
+//
+//go:embed payload
+var payloadFS embed.FS
+
 //go:embed app.ico
 var appIcon []byte
 
 const (
 	appName    = "ClipDL"
-	appVersion = "4.0.2"
+	appVersion = "4.1.0"
 	uninstKey  = `Software\Microsoft\Windows\CurrentVersion\Uninstall\ClipDL`
 	runKey     = `Software\Microsoft\Windows\CurrentVersion\Run`
 	title      = "Installation de KasumiDL"
@@ -169,6 +174,9 @@ func install(dir, appExe string) error {
 	}
 	if err := writeFileRetry(appExe, payload); err != nil {
 		return errors.New("impossible d'écrire ClipDL.exe (" + err.Error() + ")")
+	}
+	if win, err := payloadFS.ReadFile("payload/KasumiDL-Window.exe"); err == nil && len(win) > 0 {
+		_ = writeFileRetry(filepath.Join(dir, "KasumiDL-Window.exe"), win)
 	}
 	// copie de l'installateur = desinstalleur
 	uninst := filepath.Join(dir, "uninstall.exe")
@@ -312,6 +320,7 @@ func runUninstall(quiet bool) {
 
 	dir := installDir()
 	_ = os.Remove(filepath.Join(dir, "ClipDL.exe"))
+	_ = os.Remove(filepath.Join(dir, "KasumiDL-Window.exe"))
 	if !quiet {
 		box("KasumiDL a été désinstallé.", mbOK|mbIconInfo)
 	}
@@ -329,9 +338,11 @@ func runUninstall(quiet bool) {
 
 func killApp() {
 	// /T : ferme aussi yt-dlp/ffmpeg lances par ClipDL
-	cmd := exec.Command("taskkill", "/IM", "ClipDL.exe", "/T", "/F")
-	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: createNoWin}
-	_ = cmd.Run()
+	for _, im := range []string{"ClipDL.exe", "KasumiDL-Window.exe"} {
+		cmd := exec.Command("taskkill", "/IM", im, "/T", "/F")
+		cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: createNoWin}
+		_ = cmd.Run()
+	}
 	time.Sleep(400 * time.Millisecond)
 }
 

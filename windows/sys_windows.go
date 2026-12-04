@@ -145,7 +145,93 @@ func pickFolder(initial string) (string, error) {
 
 func openAppWindow(u string) { openAppWindowSize(u, 940, 720) }
 
+// ------------------------------------------------------------------ fenetres natives (Tauri)
+
+// KasumiDL-Window.exe (Tauri / WebView2), installe a cote de KasumiDL. "" s'il manque.
+func hostExe() string {
+	if os.Getenv("KASUMIDL_NO_TAURI") != "" {
+		return ""
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		return ""
+	}
+	p := filepath.Join(filepath.Dir(exe), "KasumiDL-Window.exe")
+	if _, err := os.Stat(p); err != nil {
+		return ""
+	}
+	return p
+}
+
+var hostBroken bool // WebView2 absent ou fenetre Tauri en echec : on repasse par le navigateur
+
+// Lance KasumiDL-Window.exe sans attendre. Si elle echoue tout de suite (WebView2 absent…),
+// fallback() est appele et on repasse par le navigateur pour la suite.
+func runHost(fallback func(), args ...string) bool {
+	h := hostExe()
+	if h == "" || hostBroken {
+		return false
+	}
+	cmd := exec.Command(h, args...)
+	if cmd.Start() != nil {
+		hostBroken = true
+		return false
+	}
+	go func() {
+		done := make(chan error, 1)
+		go func() { done <- cmd.Wait() }()
+		select {
+		case err := <-done: // demande transmise a la fenetre deja ouverte (0) ou echec
+			if err != nil {
+				hostBroken = true
+				if fallback != nil {
+					fallback()
+				}
+			}
+		case <-time.After(3 * time.Second): // premiere instance : la fenetre est ouverte
+		}
+	}()
+	return true
+}
+
+func hostLabel(u string) (string, bool) {
+	switch {
+	case strings.Contains(u, "/mini"):
+		return "mini", true
+	case strings.Contains(u, "/done?id="):
+		return "done-" + u[strings.Index(u, "/done?id=")+9:], true
+	}
+	return "main", false
+}
+
+func hostQuit() {
+	if h := hostExe(); h != "" {
+		_ = exec.Command(h, "--quit").Start()
+	}
+}
+
+func closeWindow(label string) {
+	if h := hostExe(); h != "" {
+		_ = exec.Command(h, "--close", label).Start()
+	}
+}
+
 func openAppWindowSize(u string, w, h int) {
+	label, ontop := hostLabel(u)
+	args := []string{"--label", label, "--url", u, "--w", strconv.Itoa(w), "--h", strconv.Itoa(h)}
+	if ontop {
+		args = append(args, "--ontop")
+	}
+	if label != "main" {
+		args = append(args, "--title", map[bool]string{true: "KasumiDL mini", false: "Terminé · KasumiDL"}[label == "mini"])
+	}
+	if runHost(func() { openEdgeWindow(u, w, h) }, args...) {
+		return
+	}
+	openEdgeWindow(u, w, h)
+}
+
+func openEdgeWindow(u string, w, h int) {
 	var cands []string
 	for _, env := range []string{"ProgramFiles(x86)", "ProgramFiles", "LocalAppData"} {
 		if base := os.Getenv(env); base != "" {
@@ -337,6 +423,9 @@ func enumFindWindow(h, _ uintptr) uintptr {
 
 // Remet au premier plan la fenetre ClipDL deja ouverte. false s'il n'y en a pas.
 func focusAppWindow() bool {
+	if hostExe() != "" && !hostBroken {
+		return false // la fenetre Tauri se ramene d'elle-meme au premier plan via openAppWindow
+	}
 	findMu.Lock()
 	defer findMu.Unlock()
 	findFound = 0
@@ -403,6 +492,9 @@ func keepOnTop(prefix string) bool {
 
 func openMiniWindow(host string) {
 	openAppWindowSize("http://"+host+"/mini", 380, 300)
+	if hostExe() != "" && !hostBroken {
+		return // Tauri la garde deja au premier plan
+	}
 	go func() {
 		for i := 0; i < 40 && !keepOnTop("KasumiDL mini"); i++ {
 			time.Sleep(250 * time.Millisecond)
@@ -412,6 +504,9 @@ func openMiniWindow(host string) {
 
 func openDoneWindow(host string, id int) {
 	openAppWindowSize(fmt.Sprintf("http://%s/done?id=%d", host, id), 460, 270)
+	if hostExe() != "" && !hostBroken {
+		return
+	}
 	go func() {
 		for i := 0; i < 40 && !keepOnTop("Terminé · "); i++ {
 			time.Sleep(250 * time.Millisecond)

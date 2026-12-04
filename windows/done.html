@@ -40,11 +40,13 @@ const id = Number(new URLSearchParams(location.search).get("id"));
 const api = (p, b) => fetch(p, {method:"POST", headers:{"X-ClipDL":"1","Content-Type":"application/json"}, body:JSON.stringify(b||{})});
 const size = n => n >= 1073741824 ? (n/1073741824).toFixed(2).replace(".",",")+" Go" : n >= 1048576 ? (n/1048576).toFixed(1).replace(".",",")+" Mo" : Math.max(0,Math.round(n/1024))+" Ko";
 const speed = n => n > 0 ? size(n) + "/s" : "";
-let closeT = setTimeout(() => window.close(), 30000);
-document.addEventListener("mousemove", () => { clearTimeout(closeT); closeT = setTimeout(() => window.close(), 60000); });
-$("#close").onclick = () => window.close();
-$("#open").onclick = () => api("/api/action", {id, action:"open"}).then(() => setTimeout(() => window.close(), 300));
-$("#reveal").onclick = () => api("/api/action", {id, action:"reveal"}).then(() => setTimeout(() => window.close(), 300));
+// fenetre Tauri : window.close() n'a pas d'effet, on demande au moteur de la fermer
+const closeMe = () => { window.close(); setTimeout(() => api("/api/closewin", {label: "done-" + id}), 150); };
+let closeT = setTimeout(closeMe, 30000);
+document.addEventListener("mousemove", () => { clearTimeout(closeT); closeT = setTimeout(closeMe, 60000); });
+$("#close").onclick = closeMe;
+$("#open").onclick = () => api("/api/action", {id, action:"open"}).then(() => setTimeout(closeMe, 300));
+$("#reveal").onclick = () => api("/api/action", {id, action:"reveal"}).then(() => setTimeout(closeMe, 300));
 $("#verify").onclick = () => { $("#sha").textContent = "Calcul de l'empreinte…"; api("/api/action", {id, action:"verify"}); };
 function render(S){
   const j = S.jobs.find(x => x.id === id);

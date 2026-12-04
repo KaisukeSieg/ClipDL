@@ -35,6 +35,8 @@ func trayRemove()                {}
 func setHotkey(bool)             {}
 func openMiniWindow(h string)    { openAppWindow("http://" + h + "/mini") }
 func openDoneWindow(string, int) {}
+func hostQuit()                  {}
+func closeWindow(string)         {}
 func powerAction(what string)    { fmt.Fprintln(os.Stderr, "power:", what) }
 func setNotifySound(bool)        {}
 
