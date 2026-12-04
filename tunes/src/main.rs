@@ -7,6 +7,7 @@
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod buddy;
 mod discord;
 mod extras;
 mod hub;
@@ -112,6 +113,7 @@ pub fn open_local(app: &AppHandle, label: &str, path: &str, size: (f64, f64), ti
         Err(_) => return,
     };
     let _ = WebviewWindowBuilder::new(app, label, WebviewUrl::External(url))
+        .additional_browser_args(buddy::BROWSER_ARGS)
         .title(title)
         .inner_size(size.0, size.1)
         .min_inner_size(300.0, 120.0)
@@ -197,6 +199,7 @@ fn open_tray(app: &AppHandle, st: &St, anchor: Option<(f64, f64)>) {
                 Err(_) => return,
             };
             let w = match WebviewWindowBuilder::new(app, "tray", WebviewUrl::External(url))
+                .additional_browser_args(buddy::BROWSER_ARGS)
                 .title("KasumiTunes")
                 .inner_size(TRAY_W, TRAY_H)
                 .decorations(false)
@@ -261,7 +264,20 @@ fn tray_expand(app: &AppHandle, st: &St, on: bool) {
 
 pub fn command(app: &AppHandle, st: &St, cmd: &str, arg: Option<f64>) {
     match cmd {
-        "toggle" | "play" | "pause" | "next" | "prev" | "like" | "dislike" | "mute" => page_call(app, "cmd", &json!(cmd)),
+        "toggle" | "play" | "pause" | "next" | "prev" | "like" | "dislike" | "mute" => {
+            page_call(app, "cmd", &json!(cmd));
+            if cmd == "next" || cmd == "prev" {
+                buddy::scene(app, st, if cmd == "next" { "tunes.next" } else { "tunes.prev" }, json!({}), 1500);
+            }
+        }
+        "buddy-test" => buddy::test(app, st, arg.unwrap_or(0.0)),
+        "buddy-folder" => {
+            if let Ok(g) = st.lock() {
+                let d = g.data_dir.join("chibis");
+                let _ = std::fs::create_dir_all(&d);
+                let _ = std::process::Command::new("explorer").arg(d).spawn();
+            }
+        }
         "seek" | "volume" | "queue-play" => {
             if let Some(t) = arg {
                 eval_main(app, &format!("window.__kt && window.__kt.cmd({}, {})", json!(cmd), t));
@@ -284,6 +300,8 @@ pub fn command(app: &AppHandle, st: &St, cmd: &str, arg: Option<f64>) {
             let nv = if cmd == "vol+" { (v + 10.0).min(100.0) } else { (v - 10.0).max(0.0) };
             eval_main(app, &format!("window.__kt && window.__kt.cmd('volume', {})", nv));
             toast(app, &format!("Volume {} %", nv.round()));
+            let id = if nv >= 100.0 { "tunes.volmax" } else if cmd == "vol+" { "tunes.volup" } else { "tunes.voldown" };
+            buddy::scene(app, st, id, json!({ "v": nv.round() }), 1200);
         }
         "sleep" => extras::sleep_cmd(app, st, arg.unwrap_or(0.0)),
         "history" => hub::open(app, "stats"),
@@ -336,8 +354,10 @@ fn send_kasumidl(app: &AppHandle, t: &Track) {
             let v: Value = r.into_json().unwrap_or(Value::Null);
             if v["added"].as_i64().unwrap_or(0) > 0 {
                 toast(app, &format!("Envoyé à KasumiDL ⬇  {}", t.title));
+                buddy::scene_app(app, "tunes.sentdl", json!({ "title": t.title }), 1500);
             } else {
                 toast(app, "Déjà téléchargé dans KasumiDL.");
+                buddy::scene_app(app, "tunes.already", json!({ "title": t.title }), 1500);
             }
         }
         Err(_) => {
@@ -374,6 +394,10 @@ fn load_lyrics(app: &AppHandle, st: &St, t: Track, force: bool) {
             g.lyrics = ly.clone();
         }
         page_call(&app, "lyrics", &serde_json::to_value(&ly).unwrap_or(Value::Null));
+        if force {
+            let id = if ly.status == "ok" || ly.status == "plain" { "tunes.lyrics" } else { "tunes.nolyrics" };
+            buddy::scene(&app, &st, id, json!({ "title": t.title }), 2000);
+        }
     });
 }
 
@@ -432,6 +456,7 @@ pub fn apply_settings(app: &AppHandle, st: &St) {
         let _ = if s.autostart { al.enable() } else { al.disable() };
     }
     discord::refresh();
+    buddy::sync(app, st);
     if s.lyrics {
         load_lyrics(app, st, t, false);
     }
@@ -504,6 +529,7 @@ fn create_main(app: &AppHandle, st: &St, hidden_start: bool) -> tauri::Result<()
     let script = format!("window.__KT_BOOT = {};\n{}", boot, INJECT);
     let st_load = st.clone();
     let win = WebviewWindowBuilder::new(app, "main", WebviewUrl::External("https://music.youtube.com/".parse().expect("url")))
+        .additional_browser_args(buddy::BROWSER_ARGS)
         .title("KasumiTunes")
         .theme(Some(tauri::Theme::Dark)) // barre de titre sombre
         .inner_size(1240.0, 820.0)
@@ -652,6 +678,11 @@ fn main() {
                 }
             });
             updater::start_loop(handle.clone(), st.clone());
+            let (h4, s4) = (handle.clone(), st.clone());
+            std::thread::spawn(move || {
+                std::thread::sleep(std::time::Duration::from_secs(4));
+                buddy::scene(&h4, &s4, "tunes.hello", json!({}), 3_600_000);
+            });
             Ok(())
         })
         .run(tauri::generate_context!())

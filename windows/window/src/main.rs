@@ -14,7 +14,27 @@
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use tauri::{AppHandle, Manager, Url, WebviewUrl, WebviewWindowBuilder};
+use tauri::{AppHandle, Manager, PhysicalPosition, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+
+// Mêmes options pour toutes les fenêtres (WebView2 l'exige) : celles de Tauri par défaut
+// + le son autorisé sans clic (petits bruitages des compagnons).
+const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required";
+
+const BUDDY_W: f64 = 460.0;
+const BUDDY_H: f64 = 360.0;
+
+// Place la fenêtre des compagnons dans le coin, juste au-dessus de la barre des tâches.
+fn place_buddy(w: &WebviewWindow, corner: &str) {
+    let mon = w.primary_monitor().ok().flatten().or_else(|| w.current_monitor().ok().flatten());
+    let Some(m) = mon else { return };
+    let scale = m.scale_factor();
+    let (mx, my, mw, mh) = (m.position().x as f64, m.position().y as f64, m.size().width as f64, m.size().height as f64);
+    let (bw, bh) = (BUDDY_W * scale, BUDDY_H * scale);
+    let taskbar = 48.0 * scale;
+    let x = if corner == "bl" { mx + 8.0 * scale } else { mx + mw - bw - 8.0 * scale };
+    let y = my + mh - taskbar - bh;
+    let _ = w.set_position(PhysicalPosition::new(x.round() as i32, y.round() as i32));
+}
 
 #[derive(Debug, Clone)]
 struct Req {
@@ -26,6 +46,8 @@ struct Req {
     ontop: bool,
     close: Option<String>,
     quit: bool,
+    buddy: bool,        // fenêtre transparente des compagnons (clics qui passent au travers)
+    corner: String,     // br | bl
 }
 
 fn parse(args: &[String]) -> Req {
@@ -38,6 +60,8 @@ fn parse(args: &[String]) -> Req {
         ontop: false,
         close: None,
         quit: false,
+        buddy: false,
+        corner: "br".to_string(),
     };
     let mut i = 1; // args[0] = le programme
     while i < args.len() {
@@ -75,6 +99,13 @@ fn parse(args: &[String]) -> Req {
                 r.close = next;
                 i += 1;
             }
+            "--corner" => {
+                if let Some(v) = next {
+                    r.corner = v;
+                }
+                i += 1;
+            }
+            "--buddy" => r.buddy = true,
             "--ontop" => r.ontop = true,
             "--quit" => r.quit = true,
             _ => {}
@@ -105,6 +136,36 @@ fn handle(app: &AppHandle, r: &Req) -> bool {
         }
         return false;
     }
+    if r.buddy {
+        if let Some(w) = app.get_webview_window("buddy") {
+            place_buddy(&w, &r.corner);
+            return true;
+        }
+        let url = match r.url.as_deref().and_then(local_url) {
+            Some(u) => u,
+            None => return false,
+        };
+        let built = WebviewWindowBuilder::new(app, "buddy", WebviewUrl::External(url))
+            .title("KasumiDL · compagnons")
+            .inner_size(BUDDY_W, BUDDY_H)
+            .decorations(false)
+            .transparent(true)
+            .shadow(false)
+            .resizable(false)
+            .skip_taskbar(true)
+            .always_on_top(true)
+            .focused(false)
+            .additional_browser_args(BROWSER_ARGS)
+            .build();
+        return match built {
+            Ok(w) => {
+                let _ = w.set_ignore_cursor_events(true); // les clics passent au travers
+                place_buddy(&w, &r.corner);
+                true
+            }
+            Err(_) => false,
+        };
+    }
     if let Some(w) = app.get_webview_window(&r.label) {
         let _ = w.unminimize();
         let _ = w.show();
@@ -121,6 +182,7 @@ fn handle(app: &AppHandle, r: &Req) -> bool {
         .min_inner_size(320.0, 200.0)
         .always_on_top(r.ontop)
         .disable_drag_drop_handler() // laisse la page recevoir les liens glissés
+        .additional_browser_args(BROWSER_ARGS)
         .focused(true);
     if r.label == "main" {
         b = b.center();

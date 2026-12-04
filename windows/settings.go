@@ -53,6 +53,11 @@ func defaultConfig() Config {
 		BgDim:         50,
 		Blur:          14,
 		Motion:        true,
+		Buddy:         true,
+		BuddySfx:      "melange",
+		BuddySound:    true,
+		BuddyVolume:   60,
+		BuddyCorner:   "br",
 		Connections:   8,
 		Capture:       true,
 		CaptureMinMB:  1,
@@ -97,6 +102,9 @@ func sanitizeConfig(c *Config) {
 	}
 	pick(&c.Sort, "type", "site")
 	pick(&c.SortRoot, "windows", "clipdl")
+	pick(&c.BuddySfx, "melange", "manga", "comics", "none")
+	pick(&c.BuddyCorner, "br", "bl")
+	clamp(&c.BuddyVolume, 0, 100)
 	pick(&c.DefaultFormat, "auto", "mp4", "mkv", "gif", "mp3")
 	pick(&c.Mp3Quality, "best", "320", "192", "128")
 	pick(&c.NameTmpl, "author", "title", "date")
@@ -147,7 +155,7 @@ func sanitizeConfig(c *Config) {
 
 // Réglages qu'on ne modifie pas via /api/config (comptes, thèmes perso, état interne…).
 var protectedKeys = map[string]bool{
-	"outDir": true, "pixivSession": true, "customThemes": true, "lastUpdate": true, "toldBack": true, "audioOnly": true,
+	"outDir": true, "pixivSession": true, "doneTotal": true, "themeV": true, "customThemes": true, "lastUpdate": true, "toldBack": true, "audioOnly": true,
 }
 
 // Applique les réglages envoyés par l'interface : seules les clés connues et autorisées sont prises.

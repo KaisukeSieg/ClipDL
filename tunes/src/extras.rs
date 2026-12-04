@@ -29,6 +29,10 @@ pub fn sleep_cmd(app: &AppHandle, st: &St, minutes: f64) {
             g.sleep_end_track = true;
         }
     }
+    if minutes != 0.0 {
+        let text = if minutes > 0.0 { format!("arrêt dans {} min", minutes.round()) } else { "à la fin du morceau".to_string() };
+        crate::buddy::scene(app, st, "tunes.sleep", json!({ "text": text }), 0);
+    }
     let msg = if minutes > 0.0 {
         format!("Minuteur : arrêt dans {} min 🌙", minutes.round())
     } else if minutes < 0.0 {
@@ -55,6 +59,11 @@ pub fn sleep_loop(app: AppHandle, st: St) {
         if due {
             page_call(&app, "cmd", &json!("pause"));
             toast(&app, "Bonne nuit 🌙 La musique est en pause.");
+            crate::buddy::scene(&app, &st, "tunes.slept", json!({}), 0);
+        } else if let Ok(g) = st.lock() {
+            let left = sleep_left(&g);
+            drop(g);
+            crate::buddy::sleep_tick(&app, &st, left);
         }
     });
 }
@@ -128,7 +137,10 @@ pub fn on_state(app: &AppHandle, st: &St, prev: &Track, t: &Track, changed: bool
     if pause {
         page_call(app, "cmd", &json!("pause"));
         toast(app, "Bonne nuit 🌙 La musique est en pause.");
+        crate::buddy::scene(app, st, "tunes.slept", json!({}), 0);
     }
+    let hist_len = if record { st.lock().ok().map(|g| g.history.len()) } else { None };
+    crate::buddy::on_state(app, st, prev, t, changed, hist_len);
 
     // progression dans l'icône de la barre des tâches
     if let Some(w) = app.get_webview_window("main") {

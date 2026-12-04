@@ -13,6 +13,8 @@ const TRAY: &str = include_str!("../assets/tray.html");
 const OBS: &str = include_str!("../assets/obs.html");
 const SETTINGS: &str = include_str!("../assets/settings.html");
 const HISTORY: &str = include_str!("../assets/history.html");
+const BUDDY: &str = include_str!("../assets/buddy.html");
+const BUDDY_BASE: &[u8] = include_bytes!("../assets/buddy-base.png");
 use crate::theme::{CANAPE, CANAPE_T, PLAGE, PLAGE_T, SIESTE, SIESTE_T};
 pub const ICON: &[u8] = include_bytes!("../icons/128x128@2x.png");
 
@@ -93,6 +95,17 @@ fn handle(app: AppHandle, st: St, mut req: Request) {
             "/obs" => html(req, OBS),
             "/settings" => html(req, SETTINGS),
             "/history" => html(req, HISTORY),
+            "/buddy" => html(req, BUDDY),
+            "/buddy/base.png" => respond(req, 200, "image/png", BUDDY_BASE.to_vec(), &[]),
+            p if p.starts_with("/buddy/pose/") => {
+                let name = p["/buddy/pose/".len()..].trim_end_matches(".png").to_string();
+                let okname = (3..=40).contains(&name.len()) && name.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-');
+                let file = if okname { st.lock().ok().map(|g| g.data_dir.join("chibis").join(format!("{}.png", name))) } else { None };
+                match file.and_then(|f| std::fs::read(f).ok()) {
+                    Some(b) => respond(req, 200, "image/png", b, &[]),
+                    None => respond(req, 404, "text/plain", b"introuvable".to_vec(), &[]),
+                }
+            }
             "/api/history" => {
                 let v = match st.lock() {
                     Ok(g) => json!({ "history": g.history, "enabled": g.settings.history }),
@@ -276,6 +289,13 @@ pub(crate) fn update_settings(st: &St, b: &Value) -> Result<(), String> {
     }
     let mut next: Settings = serde_json::from_value(cur).map_err(|_| "réglage invalide".to_string())?;
     next.dim = next.dim.min(100);
+    next.buddy_volume = next.buddy_volume.min(100);
+    if !["melange", "manga", "comics", "none"].contains(&next.buddy_sfx.as_str()) {
+        next.buddy_sfx = "melange".into();
+    }
+    if next.buddy_corner != "bl" {
+        next.buddy_corner = "br".into();
+    }
     next.discord_id = next.discord_id.trim().chars().filter(|c| c.is_ascii_digit()).collect();
     let known = theme::BUILTIN.iter().any(|t| t.id == next.theme) || next.custom_themes.iter().any(|c| c.id == next.theme);
     if !known {

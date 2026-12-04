@@ -602,3 +602,26 @@ func diskFree(path string) (int64, error) {
 	}
 	return int64(free), nil
 }
+
+// ------------------------------------------------------------------ compagnons
+
+// openBuddyWindow ouvre la fenêtre transparente des compagnons (coin bas droite « br » ou bas gauche « bl »).
+func openBuddyWindow(host, corner string) bool {
+	u := fmt.Sprintf("http://%s/buddy?app=dl&corner=%s", host, corner)
+	return runHost(nil, "--label", "buddy", "--url", u, "--buddy", "--corner", corner)
+}
+
+var pSHQueryUserNotificationState = syscall.NewLazyDLL("shell32.dll").NewProc("SHQueryUserNotificationState")
+
+// fullscreenBusy : un jeu ou une présentation en plein écran (ou l'écran verrouillé) : on ne dérange pas.
+func fullscreenBusy() bool {
+	var st int32
+	if r, _, _ := pSHQueryUserNotificationState.Call(uintptr(unsafe.Pointer(&st))); r != 0 {
+		return false
+	}
+	switch st {
+	case 1, 2, 3, 4: // pas présent (verrouillé), occupé (plein écran), Direct3D plein écran, présentation
+		return true
+	}
+	return false
+}

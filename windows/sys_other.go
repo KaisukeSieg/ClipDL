@@ -71,3 +71,9 @@ func diskFree(path string) (int64, error) {
 	}
 	return int64(st.Bavail) * int64(st.Bsize), nil
 }
+
+func openBuddyWindow(string, string) bool { return false }
+
+func fullscreenBusy() bool { return false }
+
+func hostExe() string { return "" }

@@ -81,6 +81,7 @@ pub fn start_loop(app: AppHandle, st: St) {
                 if !v.is_empty() && v != told {
                     told = v.clone();
                     toast(&app, &format!("KasumiTunes {} est disponible ✨ (Paramètres ou lecteur compact)", v));
+                    crate::buddy::scene(&app, &st, "tunes.update", serde_json::json!({ "version": v }), 0);
                 }
             }
             std::thread::sleep(Duration::from_secs(6 * 3600));

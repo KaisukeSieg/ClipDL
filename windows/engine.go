@@ -922,6 +922,7 @@ func (a *App) verifyFile(ctx context.Context, j *Job, file, want string) error {
 		}
 	})
 	if !ok {
+		go a.buddyEmit("dl.verifybad", map[string]any{"name": filepath.Base(file)}, 0)
 		return errors.New("fichier abîmé : l'empreinte SHA-256 ne correspond pas. Re-télécharge-le avec ↻")
 	}
 	return nil

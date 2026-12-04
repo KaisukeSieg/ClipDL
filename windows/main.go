@@ -36,7 +36,7 @@ var assets embed.FS
 var themeIDs = []string{"bureau", "plage", "duo"}
 
 const (
-	appVersion = "5.2.0"
+	appVersion = "5.3.0"
 	fixedPort  = 47391
 	ytdlpURL   = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe"
 	ffmpegURL  = "https://github.com/yt-dlp/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip"
@@ -49,20 +49,27 @@ const (
 // ------------------------------------------------------------------ types
 
 type Config struct {
-	OutDir       string        `json:"outDir"`
-	Watch        bool          `json:"watch"`
-	AudioOnly    bool          `json:"audioOnly"`
-	Cookies      string        `json:"cookies"`
-	Gif          bool          `json:"gif"`
-	PixivSession string        `json:"pixivSession"`
-	Sort         string        `json:"sort"`         // type | site
-	SortRoot     string        `json:"sortRoot"`     // windows (Images/Videos/Musique) | clipdl
-	SortSite     bool          `json:"sortSite"`     // sous-dossier par site
-	Background   bool          `json:"background"`   // reste dans la zone de notification quand on ferme la fenetre
-	ToldBack     bool          `json:"toldBack"`     // astuce "ClipDL reste actif" deja montree
-	NotifyDetect bool          `json:"notifyDetect"` // petite notif quand un lien est detecte
-	Theme        string        `json:"theme"`
-	ThemeV       int           `json:"themeV"` // 2 = le fond « Soirée téléchargements » a été proposé
+	OutDir       string `json:"outDir"`
+	Watch        bool   `json:"watch"`
+	AudioOnly    bool   `json:"audioOnly"`
+	Cookies      string `json:"cookies"`
+	Gif          bool   `json:"gif"`
+	PixivSession string `json:"pixivSession"`
+	Sort         string `json:"sort"`         // type | site
+	SortRoot     string `json:"sortRoot"`     // windows (Images/Videos/Musique) | clipdl
+	SortSite     bool   `json:"sortSite"`     // sous-dossier par site
+	Background   bool   `json:"background"`   // reste dans la zone de notification quand on ferme la fenetre
+	ToldBack     bool   `json:"toldBack"`     // astuce "ClipDL reste actif" deja montree
+	NotifyDetect bool   `json:"notifyDetect"` // petite notif quand un lien est detecte
+	Theme        string `json:"theme"`
+	ThemeV       int    `json:"themeV"`
+	// 5.3 : compagnons chibis
+	Buddy        bool          `json:"buddy"`
+	BuddySfx     string        `json:"buddySfx"` // melange | manga | comics | none
+	BuddySound   bool          `json:"buddySound"`
+	BuddyVolume  int           `json:"buddyVolume"`
+	BuddyCorner  string        `json:"buddyCorner"` // br | bl
+	DoneTotal    int           `json:"doneTotal"`   // 2 = le fond « Soirée téléchargements » a été proposé
 	CustomThemes []CustomTheme `json:"customThemes"`
 	LastUpdate   int64         `json:"lastUpdate"`
 
@@ -209,9 +216,10 @@ type Job struct {
 	Choices  []ModelFile  `json:"choices,omitempty"` // modele : fichiers proposes
 	Note     string       `json:"note"`
 
-	req      *FileReq
-	pausing  bool
-	choosing bool
+	req                             *FileReq
+	pausing                         bool
+	choosing                        bool
+	buddyStart, buddyFast, buddyBig bool // scènes des compagnons déjà jouées pour ce téléchargement
 
 	opts     jobOpts
 	cmd      *exec.Cmd
@@ -278,6 +286,7 @@ type App struct {
 	hostMu     sync.Mutex
 	hosts      map[string]int
 	afterDone  string // "" | sleep | shutdown (une fois, quand tout est fini)
+	buddy      buddyHub
 	powerAt    time.Time
 	powerWhat  string
 	mdirs      *ModelDirs
@@ -370,6 +379,7 @@ func main() {
 		go func() { _, _ = a.writeExtension() }() // extension deja installee : on la tient a jour
 	}
 
+	go a.buddyLoop()
 	if os.Getenv("CLIPDL_NOWINDOW") == "" && !startupLaunch && !protoLaunch {
 		go func() {
 			wait := 150 * time.Millisecond
@@ -405,6 +415,7 @@ func newApp() *App {
 		histSave: make(chan struct{}, 1),
 		seen:     map[string]bool{},
 		clients:  map[chan []byte]struct{}{},
+		buddy:    buddyHub{subs: map[chan []byte]struct{}{}, last: map[string]time.Time{}},
 		dataDir:  dataDir,
 		binDir:   binDir,
 		ytdlp:    ytdlp,
@@ -737,6 +748,13 @@ func (a *App) addJobsOpt(urls []string, ao addOpts) int {
 	a.notify()
 	if added > 0 {
 		a.saveQueue()
+		if ao.Queue == "night" {
+			name := ao.Name
+			if name == "" && len(urls) > 0 {
+				name = siteLabel(urls[0])
+			}
+			go a.buddyEmit("dl.night", map[string]any{"name": name}, 5*time.Second)
+		}
 	}
 	return added
 }
@@ -1041,10 +1059,13 @@ func (a *App) finish(j *Job, files []string, errMsg string) {
 		quiet = true
 	}
 	kind := j.Kind
-	showDone := status == "done" && kind != "" && a.cfg.DoneWindow
+	showDone := status == "done" && kind != "" && a.cfg.DoneWindow && !a.buddyActiveLocked()
 	a.mu.Unlock()
 	a.notify()
 	a.saveHistory() // historique + file d'attente
+	if status == "done" || status == "error" {
+		go a.buddyFinished(j, status)
+	}
 	if showDone {
 		openDoneWindow(a.host, j.ID)
 	}
@@ -1435,6 +1456,7 @@ func (a *App) watchClipboard() {
 		}
 		if len(urls) > 0 && !watch {
 			a.clipHint = urls[0]
+			go a.buddyEmit("dl.link", map[string]any{"site": siteLabel(urls[0])}, 8*time.Second)
 		}
 		a.mu.Unlock()
 		if len(urls) == 0 {
@@ -1512,6 +1534,7 @@ func (a *App) routes() http.Handler {
 	})
 	mux.HandleFunc("/api/ping", func(w http.ResponseWriter, r *http.Request) { _, _ = io.WriteString(w, "clipdl") })
 	mux.HandleFunc("/api/events", a.handleEvents)
+	a.buddyRoutes(mux)
 	mux.HandleFunc("/api/thumb", handleThumb)
 
 	post := func(p string, h func(body map[string]any) (any, error)) {
@@ -1698,7 +1721,37 @@ func (a *App) routes() http.Handler {
 		return a.maintenance(act)
 	})
 	post("/api/config", func(b map[string]any) (any, error) {
-		return nil, a.applyConfig(b)
+		err := a.applyConfig(b)
+		if _, ok := b["buddy"]; ok {
+			go a.buddySync()
+		} else if _, ok := b["buddyCorner"]; ok {
+			go a.buddySync()
+		}
+		return nil, err
+	})
+	post("/api/buddy/test", func(b map[string]any) (any, error) {
+		id, _ := b["id"].(string)
+		if !strings.HasPrefix(id, "dl.") {
+			id = "dl.done"
+		}
+		a.mu.Lock()
+		on, open := a.cfg.Buddy, a.buddy.open || os.Getenv("CLIPDL_BUDDY_TEST") != ""
+		delete(a.buddy.last, id)
+		a.mu.Unlock()
+		if !on {
+			return nil, errors.New("active d'abord les compagnons")
+		}
+		if !open {
+			go a.buddySync()
+			time.Sleep(1500 * time.Millisecond)
+		}
+		a.buddyEmit(id, map[string]any{"name": "Kasumi & Béa.mp4", "count": 12, "err": "Ce post ne contient pas de vidéo.", "site": "X",
+			"speed": "24,0 Mo/s", "size": "3,20 Go", "free": "4,2 Go", "version": appVersion, "dest": "ComfyUI › loras"}, 0)
+		return nil, nil
+	})
+	post("/api/buddy/folder", func(map[string]any) (any, error) {
+		_ = os.MkdirAll(a.chibiDir(), 0o755)
+		return nil, shellOpen(a.chibiDir())
 	})
 	post("/api/hint", func(b map[string]any) (any, error) {
 		a.mu.Lock()

@@ -65,6 +65,12 @@ pub struct Settings {
     // 1.4 : version des thèmes vus (pour proposer une seule fois le nouveau thème par défaut)
     #[serde(default)] // absent des anciens réglages : 0 (et non la valeur par défaut des nouveaux)
     pub theme_v: u32,
+    // 1.5 : compagnons chibis
+    pub buddy: bool,
+    pub buddy_sfx: String, // melange | manga | comics | none
+    pub buddy_sound: bool,
+    pub buddy_volume: u32,
+    pub buddy_corner: String, // br | bl
 }
 
 impl Default for Settings {
@@ -89,6 +95,11 @@ impl Default for Settings {
             taskbar_progress: true,
             history: true,
             theme_v: 2,
+            buddy: true,
+            buddy_sfx: "melange".into(),
+            buddy_sound: false,
+            buddy_volume: 50,
+            buddy_corner: "br".into(),
         }
     }
 }

@@ -114,6 +114,10 @@ func (a *App) checkUpdate(manual bool) error {
 	already := a.upd != nil && a.upd.Version == best
 	if !already {
 		a.upd = &UpdateInfo{Version: best, Notes: notes, Page: page, State: "available", url: bestURL}
+		if a.buddy.lastUpd != best {
+			a.buddy.lastUpd = best
+			go a.buddyEmit("dl.update", map[string]any{"version": best}, time.Hour)
+		}
 	}
 	a.mu.Unlock()
 	a.notify()

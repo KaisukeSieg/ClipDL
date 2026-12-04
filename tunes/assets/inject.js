@@ -931,6 +931,23 @@
       swRow("taskbar_progress", "Progression dans la barre des tâches", "L'icône se remplit au fil du morceau (jaune en pause)."),
       swRow("mini_on_top", "Lecteur compact toujours visible", "Reste au-dessus des autres fenêtres."),
     ]));
+    const seg = (k, opts) => { const box = el("div", { class: "kh-seg" }); for (const [v, l] of opts) box.appendChild(el("button", { class: D.settings[k] === v ? "on" : "", text: l, onclick: () => hubSet(k, v) })); return box; };
+    const bvol = el("input", { type: "range", min: "0", max: "100", step: "5", class: "kh-range" }); bvol.value = D.settings.buddy_volume ?? 50;
+    const bval = el("span", { style: "width:46px;text-align:right;color:#b9a8b6", text: (D.settings.buddy_volume ?? 50) + " %" });
+    bvol.addEventListener("input", () => (bval.textContent = bvol.value + " %"));
+    bvol.addEventListener("change", () => hubSet("buddy_volume", Number(bvol.value)));
+    const tests = el("div", { style: "display:flex;gap:6px;flex-wrap:wrap" });
+    ["J'aime", "Pause", "Morceau", "Volume à fond", "Dodo"].forEach((l, i) => tests.appendChild(el("button", { class: "kh-btn", text: l, onclick: () => { hubCmd("buddy-test", i); toast("Regarde en bas de l'écran 👀"); } })));
+    const brows = [swRow("buddy", "Béatrix et Kasumi au coin de l'écran", "Elles réagissent à la musique en chibi : lecture, pause, suivant, j'aime, volume, paroles, minuteur… Les clics passent au travers, et elles se cachent pendant les jeux en plein écran.")];
+    if (D.settings.buddy) {
+      brows.push(setRow("Onomatopées", "Le gros mot qui jaillit à côté d'elles.", seg("buddy_sfx", [["melange", "Mélange"], ["manga", "Manga"], ["comics", "Comics"], ["none", "Aucune"]])));
+      brows.push(swRow("buddy_sound", "Petits bruitages", "Pop, whoosh, carillon… par-dessus ta musique, donc désactivés au départ."));
+      if (D.settings.buddy_sound) brows.push(setRow("Volume des bruitages", "", [bvol, bval]));
+      brows.push(setRow("Coin de l'écran", "", seg("buddy_corner", [["br", "En bas à droite"], ["bl", "En bas à gauche"]])));
+      brows.push(setRow("Essayer", "", tests));
+      brows.push(setRow("Vos poses", "Dépose ici les images faites avec le PDF de prompts (tunes-kasumi-01.png, tunes-beatrix-02.png…). Tant qu'une pose manque, l'image duo de l'icône la remplace.", el("button", { class: "kh-btn", text: "Ouvrir le dossier", onclick: () => hubCmd("buddy-folder") })));
+    }
+    B.appendChild(sec("Compagnons", brows));
     B.appendChild(sec("Raccourcis clavier", [
       swRow("media_keys", "Touches média du clavier", "Lecture/Pause, Suivant, Précédent, même fenêtre cachée."),
       swRow("hotkeys", "Raccourcis globaux Ctrl + Alt", "Marchent partout, même en jeu.", keys),

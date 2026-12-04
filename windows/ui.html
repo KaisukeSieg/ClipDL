@@ -688,6 +688,7 @@ html.themefade body::before{animation:bgIn .7s ease both}
         <section data-pane="models"><p class="sdesc">Colle un lien Hugging Face ou Civitai : les fichiers vont directement dans ComfyUI ou LM Studio, vérifiés.</p><div data-rows="models"></div></section>
         <section data-pane="night"><p class="sdesc">La file de nuit (bouton 🌙) télécharge pendant la plage horaire choisie, puis se met en pause jusqu'à la nuit suivante.</p><div data-rows="night"></div></section>
         <section data-pane="notifs"><p class="sdesc">Petites bulles près de l'horloge. Jamais quand la fenêtre KasumiDL est déjà devant toi.</p><div data-rows="notifs"></div></section>
+        <section data-pane="buddy"><p class="sdesc">Béatrix et Kasumi en chibi qui te préviennent, avec onomatopées manga ou comics et petits bruitages.</p><div data-rows="buddy"></div></section>
         <section data-pane="look">
           <p class="sdesc">L'ambiance de KasumiDL.</p>
           <div class="themes" id="themeList"></div>
@@ -1014,12 +1015,14 @@ const PANES = [
   {id:"accounts",  ic:"🔑", name:"Comptes & navigateur"},
   {id:"models",    ic:"🤖", name:"Modèles IA"},
   {id:"notifs",    ic:"🔔", name:"Notifications"},
+  {id:"buddy",     ic:"🦊", name:"Compagnons"},
   {id:"look",      ic:"🎨", name:"Apparence"},
   {id:"history",   ic:"🕘", name:"Historique"},
   {id:"updates",   ic:"✨", name:"Mises à jour"},
   {id:"advanced",  ic:"🛠️", name:"Avancé"},
   {id:"about",     ic:"💜", name:"À propos"},
 ];
+const buddyTest = id => api("/api/buddy/test",{id}).then(()=>toast("Regarde en bas de l'écran 👀")).catch(e=>toast(e.message));
 const maint = (action, ok) => api("/api/maint",{action}).then(()=>{ if(ok) toast(ok); }).catch(e=>toast(e.message));
 const ROWS = {
   general: [
@@ -1101,6 +1104,17 @@ const ROWS = {
     {k:"notifyDone", t:"sw", l:"Téléchargement terminé", d:"Avec le titre de la vidéo. Clic sur la bulle pour ouvrir KasumiDL."},
     {k:"notifyError", t:"sw", l:"Échec d'un téléchargement", d:"Pour ne pas rater un lien qui n'a pas marché."},
     {k:"notifySound", t:"sw", l:"Son de notification", d:"Désactivé : bulles silencieuses (le mode Ne pas déranger de Windows est toujours respecté)."},
+  ],
+  buddy: [
+    {k:"buddy", t:"sw", l:"Béatrix et Kasumi au coin de l'écran", d:"Elles apparaissent en chibi pour chaque moment important : lien repéré, téléchargement lancé, terminé, échec, file de nuit, mise à jour… Les clics passent au travers, et elles restent cachées pendant les jeux en plein écran."},
+    {k:"buddySfx", t:"seg", l:"Onomatopées", d:"Le gros mot qui jaillit à côté d'elles.", opts:[["melange","Mélange"],["manga","Manga"],["comics","Comics"],["none","Aucune"]], show:()=>S.cfg.buddy},
+    {k:"buddySound", t:"sw", l:"Petits bruitages", d:"Pop, whoosh, carillon… Coupés automatiquement quand KasumiTunes joue de la musique.", show:()=>S.cfg.buddy},
+    {k:"buddyVolume", t:"range", l:"Volume des bruitages", min:0, max:100, step:5, fmt:v=>v+" %", show:()=>S.cfg.buddy && S.cfg.buddySound},
+    {k:"buddyCorner", t:"seg", l:"Coin de l'écran", opts:[["br","En bas à droite"],["bl","En bas à gauche"]], show:()=>S.cfg.buddy},
+    {t:"custom", l:"Essayer", d:()=>"Joue une scène tout de suite.", show:()=>S.cfg.buddy,
+      btns:[["Terminé",()=>buddyTest("dl.done")],["Échec",()=>buddyTest("dl.error")],["Lien",()=>buddyTest("dl.link")],["Nuit",()=>buddyTest("dl.night")],["Tout fini",()=>buddyTest("dl.alldone")]]},
+    {t:"custom", l:"Vos poses", d:()=>"Dépose ici les images générées avec le PDF de prompts (noms <b>dl-kasumi-01.png</b>, <b>dl-beatrix-02.png</b>…). Tant qu'une pose manque, l'image duo de l'icône la remplace.", show:()=>S.cfg.buddy,
+      btns:[["Ouvrir le dossier des chibis",()=>api("/api/buddy/folder").catch(e=>toast(e.message))]]},
   ],
   look: [
     {k:"uiScale", t:"seg", l:"Taille de l'interface", opts:[[90,"90 %"],[100,"100 %"],[110,"110 %"],[125,"125 %"]]},
