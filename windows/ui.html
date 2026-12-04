@@ -116,7 +116,7 @@ select{font:inherit;font-size:12.5px;color:var(--text);background:var(--panel2);
 .pdot.ok{background:var(--ok)} .pdot.wait{background:#fbbf24}
 .modal{position:fixed;inset:0;background:#05040acc;display:grid;place-items:center;z-index:10;backdrop-filter:blur(3px)}
 .modal[hidden]{display:none}
-.card{width:min(560px,92vw);background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px 20px 20px;box-shadow:0 20px 60px #0008}
+.card{width:min(560px,calc(92vw / var(--z,1)));background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px 20px 20px;box-shadow:0 20px 60px #0008}
 .mhead{display:flex;align-items:center;gap:10px;margin-bottom:12px;font-size:15px}
 .mhead .icon{margin-left:auto}
 .pxstate{font-size:13px;padding:9px 12px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);margin-bottom:12px}
@@ -142,12 +142,12 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:5px;padd
 html.photo{--bgimg:url(/themes/plage.jpg);--a1:#ff5f6d;--a2:#ffb347;--ok:#2dd4bf;--panel:rgba(16,14,30,.60);--panel2:rgba(40,34,64,.62);--line:rgba(255,255,255,.12);--muted:#b9b3cc;background:#0a0d1c}
 html.photo body{background:transparent}
 html.photo body::before{content:"";position:fixed;inset:0;z-index:-1;
-  background:linear-gradient(180deg,rgba(6,10,26,.62) 0%,rgba(6,10,26,.30) 14%,rgba(8,10,24,.55) 32%,rgba(10,8,20,.86) 66%,rgba(10,8,20,.94) 100%),var(--bgimg) center 22%/cover no-repeat}
+  background:linear-gradient(180deg,rgba(6,10,26,calc(.62*var(--dimk,1))) 0%,rgba(6,10,26,calc(.30*var(--dimk,1))) 14%,rgba(8,10,24,calc(.55*var(--dimk,1))) 32%,rgba(10,8,20,calc(.86*var(--dimk,1))) 66%,rgba(10,8,20,calc(.94*var(--dimk,1))) 100%),var(--bgimg) center 22%/cover no-repeat}
 html.photo h1,html.photo .subt{text-shadow:0 1px 6px #000c}
 html.photo .subt{color:#e4def2}
 html.photo .item,html.photo .add input,html.photo .pill,html.photo select,
-html.photo .hint,html.photo .upd,html.photo .card{backdrop-filter:blur(14px) saturate(1.15)}
-html.photo footer{background:rgba(8,8,20,.72);backdrop-filter:blur(16px);border-top-color:rgba(255,255,255,.10)}
+html.photo .hint,html.photo .upd,html.photo .card{backdrop-filter:blur(var(--blur,14px)) saturate(1.15)}
+html.photo footer{background:rgba(8,8,20,.72);backdrop-filter:blur(var(--blur,16px));border-top-color:rgba(255,255,255,.10)}
 html.photo .logo{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25)}
 html.photo .subt span{color:#ffb347}
 html.photo .tip{color:#d6d1e6;text-shadow:0 1px 3px #0008}
@@ -167,6 +167,67 @@ html.photo .empty h2{text-shadow:0 1px 4px #000a}
 .toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%) translateY(20px);opacity:0;background:#331b2b;border:1px solid #5a3049;
   padding:9px 15px;border-radius:11px;font-size:13px;transition:.25s;pointer-events:none;max-width:80%}
 .toast.show{opacity:1;transform:translateX(-50%)}
+/* ---------- parametres ---------- */
+.settings{width:min(940px,calc(96vw / var(--z,1)));height:min(680px,calc(92vh / var(--z,1)));padding:0;display:grid;grid-template-columns:214px 1fr;overflow:hidden}
+.settings nav{background:rgba(0,0,0,.20);border-right:1px solid var(--line);padding:14px 10px;display:flex;flex-direction:column;gap:2px;overflow:auto}
+.settings nav .nh{display:flex;align-items:center;gap:10px;padding:4px 8px 14px;font-weight:650;font-size:14.5px}
+.settings nav .nh img{width:30px;height:30px}
+.settings nav .nh small{display:block;font-weight:400;font-size:11px;color:var(--muted)}
+.settings nav button{background:transparent;border:0;text-align:left;padding:8px 10px;border-radius:9px;display:flex;gap:10px;align-items:center;font-size:13.5px;color:#e2d2ca}
+.settings nav button:hover{background:var(--panel2)}
+.settings nav button.on{background:var(--panel2);color:#fff;box-shadow:inset 3px 0 0 var(--a2)}
+.settings nav .ni{width:20px;text-align:center;flex:none}
+.spane{display:flex;flex-direction:column;min-width:0;min-height:0}
+.shead{display:flex;align-items:center;gap:10px;padding:16px 22px 6px;font-size:17px}
+.shead .icon{margin-left:auto}
+.sbody{flex:1;overflow:auto;padding:0 22px 22px}
+.sbody::-webkit-scrollbar{width:10px}.sbody::-webkit-scrollbar-thumb{background:var(--line);border-radius:10px;border:3px solid transparent;background-clip:padding-box}
+.sdesc{color:var(--muted);font-size:12.5px;margin:0 0 6px}
+.srow{display:flex;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid var(--line)}
+.srow:last-child{border-bottom:0}
+.srow .lab{flex:1;min-width:0}
+.srow .lab b{font-weight:560;font-size:13.5px;display:block}
+.srow .lab small{display:block;color:var(--muted);font-size:12px;margin-top:2px;line-height:1.45}
+.srow .lab .warn{color:#fbbf24}
+.srow.col{flex-direction:column;align-items:stretch;gap:0}
+.srow.off{opacity:.45;pointer-events:none}
+.srow .ctl{flex:none;display:flex;align-items:center;gap:8px}
+.srow .val{font-size:12.5px;color:var(--muted);min-width:42px;text-align:right}
+.seg{display:flex;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:10px;padding:2px;flex:none}
+.seg button{border:0;background:transparent;padding:5px 10px;border-radius:8px;font-size:12.5px;color:var(--muted)}
+.seg button:hover{background:var(--panel2);color:var(--text)}
+.seg button.on{background:var(--grad);color:#fff;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.chips button{font-size:12.5px;padding:5px 12px;border-radius:999px;color:var(--muted)}
+.chips button.on{border-color:var(--a2);color:#fff;background:linear-gradient(135deg,color-mix(in srgb,var(--a1) 30%,transparent),color-mix(in srgb,var(--a2) 30%,transparent))}
+.chips button.on::before{content:"✓ "}
+.shd{margin:20px 0 0;font-size:11.5px;text-transform:uppercase;letter-spacing:.9px;color:var(--a2);font-weight:700}
+.srow input.txt{width:280px;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:10px;color:var(--text);padding:7px 10px;font:inherit;font-size:13px;user-select:text;outline:none}
+.srow input.txt:focus{border-color:var(--a2)}
+.srow input[type=range]{accent-color:var(--a2);width:170px}
+.srow .sw{cursor:pointer}
+.sbtns{display:flex;gap:8px;flex-wrap:wrap}
+.sbtns button{font-size:12.5px;padding:6px 12px}
+button.danger{color:#fecaca;border-color:#7f1d1d}
+button.danger:hover{background:#3a1519}
+.about{display:flex;gap:16px;align-items:center;padding:8px 0 14px}
+.about img{width:84px;height:84px;border-radius:22px;background:rgba(255,255,255,.08);border:1px solid var(--line)}
+.about h3{margin:0;font-size:19px}
+.about p{margin:3px 0 0;color:var(--muted);font-size:13px}
+.comp{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13px;margin:4px 0 6px}
+.comp span:nth-child(odd){color:var(--muted)}
+.filter{margin:12px 20px -4px;display:flex;align-items:center;gap:10px}
+.filter input{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:10px;color:var(--text);padding:7px 12px;font:inherit;font-size:13px;outline:none;user-select:text}
+.filter input:focus{border-color:var(--a2)}
+.filter span{font-size:12px;color:var(--muted)}
+html.photo .filter input{backdrop-filter:blur(var(--blur,14px))}
+.sub .when{color:var(--muted);flex:none}
+/* liste compacte / animations / taille */
+body.compact .item{padding:6px 8px;gap:10px;border-radius:12px}
+body.compact .thumb{width:40px;height:40px;border-radius:9px}
+body.compact .title{font-size:13px}
+body.compact #list{gap:5px}
+html.nomotion *,html.nomotion *::before,html.nomotion *::after{animation:none!important;transition:none!important}
 .dropzone{position:fixed;inset:10px;border:2px dashed #f07a1e;border-radius:18px;background:#b3214f22;display:none;place-items:center;font-size:16px;font-weight:600;z-index:5}
 body.drag .dropzone{display:grid}
 </style>
@@ -191,6 +252,7 @@ body.drag .dropzone{display:grid}
 <div class="tip" id="tip"></div>
 <div id="hintbox"></div>
 
+<div class="filter" id="filterBox" hidden><input id="filter" placeholder="Rechercher dans la liste (titre, auteur, site…)" spellcheck="false"><span id="filterN"></span></div>
 <div id="list"></div>
 
 <footer>
@@ -200,62 +262,67 @@ body.drag .dropzone{display:grid}
     <button id="pick">Changer…</button>
     <button id="opendir">Ouvrir</button>
   </div>
-  <label class="toggle" id="t-watch"><span class="sw"></span>Auto (liens copiés)</label>
-  <label class="toggle" id="t-gif" title="Les courtes vidéos sans son (GIF de X, Reddit, Tenor…) et les animations Pixiv sont enregistrées en vrai .gif"><span class="sw"></span>GIF en .gif</label>
-  <label class="toggle" id="t-audio"><span class="sw"></span>MP3</label>
-  <label class="toggle" id="t-bg" title="Fermer la fenêtre ne quitte pas KasumiDL : il reste près de l'horloge et continue d'attraper les liens copiés."><span class="sw"></span>Rester actif en arrière-plan</label>
-  <label class="toggle" id="t-notif" title="Petite notification silencieuse quand un lien ou une vidéo copiés sont détectés"><span class="sw"></span>Notif de détection</label>
-  <label class="toggle" id="t-startup" hidden title="KasumiDL se lance tout seul à l'ouverture de ta session et reste près de l'horloge pour attraper les liens que tu copies."><span class="sw"></span>Lancer au démarrage</label>
-  <label class="toggle" style="cursor:default" title="Pour les posts qui demandent d'être connecté (surtout Instagram). Firefox marche le mieux.">Cookies
-    <select id="cookies">
-      <option value="">Aucun</option><option value="firefox">Firefox</option><option value="chrome">Chrome</option>
-      <option value="edge">Edge</option><option value="brave">Brave</option><option value="opera">Opera</option><option value="vivaldi">Vivaldi</option>
-    </select>
-  </label>
-  <button id="themeOpen" class="chip" title="Changer l'ambiance de KasumiDL">🎨 Thèmes</button>
-  <button id="sortOpen" class="chip" title="Où et comment ranger les fichiers">📂 Rangement</button>
+  <label class="toggle" id="t-watch" title="Les liens copiés (X, Insta, TikTok, Pixiv…) se téléchargent tout seuls"><span class="sw"></span>Auto (liens copiés)</label>
   <button id="pixivOpen" class="chip" title="Connexion à ton compte Pixiv (R-18, réservé aux abonnés…)"><span class="pdot" id="pdot"></span>Pixiv</button>
-  <button id="extBtn" class="chip" title="Installer l'extension pour Chrome / Edge / Brave">Extension navigateur</button>
-  <button id="clear" class="right" hidden>Vider les terminés</button>
+  <button id="setOpen" class="chip" title="Paramètres (Ctrl + ,)">⚙️ Paramètres</button>
+  <button id="clear" class="right" hidden title="Retire les téléchargements terminés de la liste (les fichiers restent)">Vider la liste</button>
 </footer>
 
-<div class="modal" id="themeModal" hidden>
-  <div class="card">
-    <div class="mhead"><b>Thème de KasumiDL</b><button class="icon" id="themeClose" title="Fermer">✕</button></div>
-    <div class="themes" id="themeList"></div>
-    <p class="mtext" style="margin:12px 0 0">Le <b>+</b> transforme n'importe quelle image en thème (jpg, png, webp, gif). Les couleurs des boutons sont tirées de l'image.</p>
-  </div>
-</div>
-<div class="modal" id="sortModal" hidden>
-  <div class="card">
-    <div class="mhead"><b>Rangement des fichiers</b><button class="icon" id="sortClose" title="Fermer">✕</button></div>
-    <label class="opt"><input type="radio" name="sort" value="type"><div><b>Par type de fichier</b> (recommandé)<br>
-      <span class="mtext">Les GIF vont dans un dossier GIF, les MP4 dans MP4, les MP3 dans MP3…</span></div></label>
-    <div class="subopts" id="typeOpts">
-      <label class="opt"><input type="radio" name="root" value="windows"><div>Dans tes dossiers Windows <span class="mtext">(Images, Vidéos, Musique)</span></div></label>
-      <label class="opt"><input type="radio" name="root" value="clipdl"><div>Dans le dossier ClipDL <span class="mtext" id="clipdlDir"></span></div></label>
-      <label class="opt"><input type="checkbox" id="sortSite"><div>Un sous-dossier par site <span class="mtext">(X, Pixiv, TikTok…)</span></div></label>
-    </div>
-    <label class="opt"><input type="radio" name="sort" value="site"><div><b>Par site</b> <span class="mtext">(tout dans le dossier ClipDL, rangé par site)</span></div></label>
-    <div class="preview" id="sortPreview"></div>
-    <div class="btns" id="rootBtns"><button data-root="images">Ouvrir Images</button><button data-root="videos">Ouvrir Vidéos</button><button data-root="music">Ouvrir Musique</button></div>
-  </div>
-</div>
-<div class="modal" id="pixivModal" hidden>
-  <div class="card">
-    <div class="mhead"><span class="badge b-Pixiv">Pixiv</span><b>Connexion à Pixiv</b><button class="icon" id="pxClose" title="Fermer">✕</button></div>
-    <div id="pxState" class="pxstate"></div>
-    <div id="pxLogged">
-      <p class="mtext">Les œuvres R-18 et réservées aux abonnés seront téléchargées avec ton compte.</p>
-      <button id="pxLogout">Se déconnecter</button>
-    </div>
-    <div id="pxLogin">
-      <div class="step"><span class="n">1</span><div><b>Automatique (recommandé)</b><br>
-        Installe l'extension KasumiDL, puis connecte-toi sur pixiv.net dans ton navigateur : KasumiDL récupère ta session tout seul.
-        <div class="btns"><button id="pxSite">Se connecter sur pixiv.net</button><button id="pxExt">Installer l'extension</button></div></div></div>
-      <div class="step"><span class="n">2</span><div><b>Manuel</b><br>
-        Sur pixiv.net (connecté) : <kbd>F12</kbd> → onglet <i>Application</i> → <i>Cookies</i> → <i>https://www.pixiv.net</i> → copie la valeur de <b>PHPSESSID</b>.
-        <div class="btns"><input id="pxSess" placeholder="Colle ici ton PHPSESSID (ex. 12345678_AbCd…)" spellcheck="false"><button class="primary" id="pxSave">Valider</button></div></div></div>
+<div class="modal" id="setModal" hidden>
+  <div class="card settings">
+    <nav id="setNav"><div class="nh"><img src="/icon.png" alt=""><div>Paramètres<small>KasumiDL</small></div></div></nav>
+    <div class="spane">
+      <div class="shead"><b id="setTitle"></b><button class="icon" id="setClose" title="Fermer (Échap)">✕</button></div>
+      <div class="sbody" id="setBody">
+        <section data-pane="general"><p class="sdesc">Comment KasumiDL attrape tes liens et se comporte avec Windows.</p><div data-rows="general"></div></section>
+        <section data-pane="downloads"><p class="sdesc">Ce qui se passe quand un lien arrive.</p><div data-rows="downloads"></div></section>
+        <section data-pane="formats"><p class="sdesc">Qualité des vidéos, des MP3 et des GIF.</p><div data-rows="formats"></div></section>
+        <section data-pane="sorting">
+          <p class="sdesc">Où vont les fichiers et comment ils sont rangés.</p>
+          <div data-rows="sorting"></div>
+          <div class="shd">Rangement</div>
+          <label class="opt"><input type="radio" name="sort" value="type"><div><b>Par type de fichier</b> (recommandé)<br>
+            <span class="mtext">Les GIF vont dans un dossier GIF, les MP4 dans MP4, les MP3 dans MP3…</span></div></label>
+          <div class="subopts" id="typeOpts">
+            <label class="opt"><input type="radio" name="root" value="windows"><div>Dans tes dossiers Windows <span class="mtext">(Images, Vidéos, Musique)</span></div></label>
+            <label class="opt"><input type="radio" name="root" value="clipdl"><div>Dans le dossier KasumiDL <span class="mtext" id="clipdlDir"></span></div></label>
+            <label class="opt"><input type="checkbox" id="sortSite"><div>Un sous-dossier par site <span class="mtext">(X, Pixiv, TikTok…)</span></div></label>
+          </div>
+          <label class="opt"><input type="radio" name="sort" value="site"><div><b>Par site</b> <span class="mtext">(tout dans le dossier KasumiDL, rangé par site)</span></div></label>
+          <div class="preview" id="sortPreview"></div>
+          <div class="btns" id="rootBtns"><button data-root="images">Ouvrir Images</button><button data-root="videos">Ouvrir Vidéos</button><button data-root="music">Ouvrir Musique</button></div>
+        </section>
+        <section data-pane="accounts">
+          <p class="sdesc">Pour les posts privés, R-18 ou réservés aux abonnés.</p>
+          <div class="shd" style="margin-top:8px"><span class="badge b-Pixiv" style="letter-spacing:0">Pixiv</span></div>
+          <div id="pxState" class="pxstate" style="margin-top:10px"></div>
+          <div id="pxLogged">
+            <p class="mtext">Les œuvres R-18 et réservées aux abonnés seront téléchargées avec ton compte.</p>
+            <button id="pxLogout">Se déconnecter</button>
+          </div>
+          <div id="pxLogin">
+            <div class="step"><span class="n">1</span><div><b>Automatique (recommandé)</b><br>
+              Installe l'extension KasumiDL, puis connecte-toi sur pixiv.net dans ton navigateur : KasumiDL récupère ta session tout seul.
+              <div class="btns"><button id="pxSite">Se connecter sur pixiv.net</button><button id="pxExt">Installer l'extension</button></div></div></div>
+            <div class="step"><span class="n">2</span><div><b>Manuel</b><br>
+              Sur pixiv.net (connecté) : <kbd>F12</kbd> → onglet <i>Application</i> → <i>Cookies</i> → <i>https://www.pixiv.net</i> → copie la valeur de <b>PHPSESSID</b>.
+              <div class="btns"><input id="pxSess" placeholder="Colle ici ton PHPSESSID (ex. 12345678_AbCd…)" spellcheck="false"><button class="primary" id="pxSave">Valider</button></div></div></div>
+          </div>
+          <div class="shd">Navigateur</div>
+          <div data-rows="accounts"></div>
+        </section>
+        <section data-pane="notifs"><p class="sdesc">Petites bulles près de l'horloge. Jamais quand la fenêtre KasumiDL est déjà devant toi.</p><div data-rows="notifs"></div></section>
+        <section data-pane="look">
+          <p class="sdesc">L'ambiance de KasumiDL.</p>
+          <div class="themes" id="themeList"></div>
+          <p class="mtext" style="margin:10px 0 0">Le <b>+</b> transforme n'importe quelle image en thème (jpg, png, webp, gif). Les couleurs des boutons sont tirées de l'image.</p>
+          <div data-rows="look"></div>
+        </section>
+        <section data-pane="history"><p class="sdesc">La liste des téléchargements, d'une session à l'autre.</p><div data-rows="history"></div></section>
+        <section data-pane="updates"><p class="sdesc">KasumiDL et son moteur de téléchargement (yt-dlp).</p><div data-rows="updates"></div></section>
+        <section data-pane="advanced"><p class="sdesc">Pour les cas particuliers. Les réglages par défaut conviennent à presque tout le monde.</p><div data-rows="advanced"></div></section>
+        <section data-pane="about"><div id="aboutBox"></div><div data-rows="about"></div></section>
+      </div>
     </div>
   </div>
 </div>
@@ -287,10 +354,10 @@ function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("sh
 
 function addText(text, fromInput){
   if(!text || !text.trim()) return;
-  api("/api/add",{text, format: fromInput ? $("#fmt").value : "auto"}).then(r=>{
+  api("/api/add",{text, format: fromInput ? $("#fmt").value : "auto", explicit: !!fromInput}).then(r=>{
     if(!r.found){ toast("Aucun lien trouvé."); if(fromInput){ const i=$("#url"); i.classList.remove("shake"); void i.offsetWidth; i.classList.add("shake"); } return; }
     if(fromInput) $("#url").value="";
-    if(!r.added) toast("Déjà dans la liste.");
+    if(!r.added) toast(S && S.cfg.skipDupes ? "Déjà téléchargé — clique sur ↻ dans la liste pour le refaire." : "Déjà en cours.");
   }).catch(e=>toast(e.message));
 }
 $("#go").onclick = () => addText($("#url").value, true);
@@ -311,22 +378,17 @@ $("#opendir").onclick = () => {
   if(S && S.cfg.sort === "type" && S.cfg.sortRoot === "windows"){ $("#sortOpen").click(); return; }
   api("/api/opendir").catch(e=>toast(e.message));
 };
-$("#clear").onclick = () => api("/api/clear");
-$("#t-watch").onclick = e => { e.preventDefault(); api("/api/config",{watch:!S.cfg.watch}); };
-$("#t-audio").onclick = e => { e.preventDefault(); if(S.setup.ffmpeg!=="ok") return toast("Le MP3 a besoin de ffmpeg (installation en cours ?)"); api("/api/config",{audioOnly:!S.cfg.audioOnly}); };
-$("#t-startup").onclick = e => { e.preventDefault(); api("/api/config",{startup:!S.startup}).then(()=>toast(!S.startup ? "KasumiDL se lancera à l'ouverture de ta session." : "Démarrage automatique désactivé.")).catch(err=>toast(err.message)); };
+$("#clear").onclick = () => {
+  if(S.cfg.keepHistory && !confirm("Retirer les téléchargements terminés de la liste et de l'historique ?\nTes fichiers ne sont pas supprimés.")) return;
+  api("/api/clear");
+};
+$("#t-watch").onclick = e => { e.preventDefault(); set("watch", !S.cfg.watch); };
 $("#quit").onclick = () => { if(confirm("Quitter KasumiDL ?\nLes liens copiés ne seront plus téléchargés automatiquement.")) api("/api/quit").then(()=>setTimeout(()=>window.close(),300)); };
-$("#t-gif").onclick = e => { e.preventDefault(); api("/api/config",{gif:!S.cfg.gif}); };
-$("#t-bg").onclick = e => { e.preventDefault(); api("/api/config",{background:!S.cfg.background}); };
-$("#t-notif").onclick = e => { e.preventDefault(); api("/api/config",{notifyDetect:!S.cfg.notifyDetect}); };
 // la fenetre previent ClipDL quand elle est au premier plan (pas de notification inutile)
 let lastFocus = null;
 function reportFocus(){ const f = document.hasFocus() && !document.hidden; if(f!==lastFocus){ lastFocus=f; api("/api/focus",{focused:f}).catch(()=>{}); } }
 addEventListener("focus", reportFocus); addEventListener("blur", reportFocus); document.addEventListener("visibilitychange", reportFocus);
 setInterval(reportFocus, 3000);
-$("#themeOpen").onclick = () => { $("#themeModal").hidden = false; };
-$("#themeClose").onclick = () => $("#themeModal").hidden = true;
-$("#themeModal").onclick = e => { if(e.target.id==="themeModal") $("#themeModal").hidden = true; };
 const BUILTIN = [
   {id:"plage", name:"Rendez-vous à la plage", sub:"Lagon, soleil et corail", img:"/themes/plage.jpg", thumb:"/themes/plage_thumb.jpg", a1:"#ff5f6d", a2:"#ffb347"},
   {id:"duo", name:"Duo Béatrix & Kasumi", sub:"Sobre, aux couleurs des persos"},
@@ -364,15 +426,12 @@ function renderThemes(){
   add.onclick = () => { toast("Choisis une image…"); api("/api/theme",{action:"add"}).catch(e=>toast(e.message)); };
   L.appendChild(add);
 }
-$("#sortOpen").onclick = () => { $("#sortModal").hidden = false; renderSort(); };
-$("#sortClose").onclick = () => $("#sortModal").hidden = true;
-$("#sortModal").onclick = e => { if(e.target.id==="sortModal") $("#sortModal").hidden = true; };
 document.querySelectorAll('input[name=sort]').forEach(r => r.onchange = () => api("/api/config",{sort:r.value}));
 document.querySelectorAll('input[name=root]').forEach(r => r.onchange = () => api("/api/config",{sortRoot:r.value}));
 $("#sortSite").onchange = e => api("/api/config",{sortSite:e.target.checked});
 document.querySelectorAll("#rootBtns button").forEach(b => b.onclick = () => api("/api/openroot",{cat:b.dataset.root}).catch(e=>toast(e.message)));
 function renderSort(){
-  if(!S || $("#sortModal").hidden) return;
+  if(!S || !paneShown("sorting")) return;
   const c = S.cfg, R = S.roots || {};
   document.querySelectorAll('input[name=sort]').forEach(r => r.checked = r.value === c.sort);
   document.querySelectorAll('input[name=root]').forEach(r => r.checked = r.value === c.sortRoot);
@@ -388,12 +447,10 @@ function renderSort(){
     : [`${esc(c.outDir)}${sep}<b>Pixiv</b>${sep}artiste - Kasumi danse [123].gif`, `${esc(c.outDir)}${sep}<b>TikTok</b>${sep}kasumi_art - vidéo [456].mp4`];
   $("#sortPreview").innerHTML = "Exemples :<br>" + ex.join("<br>");
 }
-$("#extBtn").onclick = () => { api("/api/extension"); toast("Suis les instructions qui s'affichent…"); };
-$("#pixivOpen").onclick = () => { $("#pixivModal").hidden = false; renderPixiv(); };
-$("#pxClose").onclick = () => $("#pixivModal").hidden = true;
-$("#pixivModal").onclick = e => { if(e.target.id==="pixivModal") $("#pixivModal").hidden = true; };
+function installExt(){ api("/api/extension"); toast("Suis les instructions qui s'affichent…"); }
+$("#pixivOpen").onclick = () => openSettings("accounts");
 $("#pxSite").onclick = () => api("/api/pixiv",{action:"openlogin"});
-$("#pxExt").onclick = () => $("#extBtn").click();
+$("#pxExt").onclick = installExt;
 $("#pxLogout").onclick = () => api("/api/pixiv",{action:"logout"});
 $("#pxSave").onclick = () => { const v=$("#pxSess").value.trim(); if(!v) return toast("Colle d'abord ton PHPSESSID.");
   api("/api/pixiv",{action:"set",session:v}).then(()=>{ $("#pxSess").value=""; }).catch(e=>toast(e.message)); };
@@ -403,7 +460,7 @@ function renderPixiv(){
   const p = S.pixiv || {};
   $("#pdot").className = "pdot" + (p.connected ? " ok" : p.checking ? " wait" : "");
   $("#pixivOpen").title = p.connected ? `Pixiv : connecté${p.name?" ("+p.name+")":""}` : "Pixiv : non connecté";
-  if($("#pixivModal").hidden) return;
+  if(!paneShown("accounts")) return;
   const st = $("#pxState");
   st.className = "pxstate" + (p.connected ? " ok" : p.err ? " err" : "");
   st.textContent = p.connected ? `Connecté${p.name ? " en tant que " + p.name : ""}${p.premium ? " · Premium ✨" : ""} ✓`
@@ -411,8 +468,234 @@ function renderPixiv(){
   $("#pxLogged").hidden = !p.connected;
   $("#pxLogin").hidden = !!p.connected;
 }
-$("#cookies").onchange = e => api("/api/config",{cookies:e.target.value});
 function act(id, action){ api("/api/action",{id,action}).catch(e=>toast(e.message)); }
+
+// ---------------------------------------------------------------- parametres
+const PANES = [
+  {id:"general",   ic:"⚙️", name:"Général"},
+  {id:"downloads", ic:"⬇️", name:"Téléchargements"},
+  {id:"formats",   ic:"🎞️", name:"Qualité & formats"},
+  {id:"sorting",   ic:"📂", name:"Dossiers & rangement"},
+  {id:"accounts",  ic:"🔑", name:"Comptes & navigateur"},
+  {id:"notifs",    ic:"🔔", name:"Notifications"},
+  {id:"look",      ic:"🎨", name:"Apparence"},
+  {id:"history",   ic:"🕘", name:"Historique"},
+  {id:"updates",   ic:"✨", name:"Mises à jour"},
+  {id:"advanced",  ic:"🛠️", name:"Avancé"},
+  {id:"about",     ic:"💜", name:"À propos"},
+];
+const maint = (action, ok) => api("/api/maint",{action}).then(()=>{ if(ok) toast(ok); }).catch(e=>toast(e.message));
+const ROWS = {
+  general: [
+    {k:"watch", t:"sw", l:"Télécharger automatiquement les liens copiés", d:"Copie un lien n'importe où : il part tout seul. Désactivé, KasumiDL te le propose juste dans la fenêtre."},
+    {k:"startup", t:"sw", l:"Lancer au démarrage de Windows", d:"KasumiDL s'ouvre discrètement près de l'horloge à chaque session.", show:()=>S.canStartup, get:()=>S.startup,
+      after:v=>toast(v ? "KasumiDL se lancera à l'ouverture de ta session." : "Démarrage automatique désactivé.")},
+    {k:"background", t:"sw", l:"Rester actif quand je ferme la fenêtre", d:"Fermer la fenêtre ne quitte pas KasumiDL : il continue d'attraper les liens copiés. Pour quitter : clic droit sur l'icône près de l'horloge."},
+    {k:"hotkey", t:"sw", l:"Raccourci Ctrl + Alt + D", d:"Télécharge le lien que tu viens de copier, même s'il vient d'un site non surveillé (YouTube, Reddit…).", warn:()=>S.hotkeyErr},
+    {k:"watchSites", t:"chips", l:"Sites surveillés dans le presse-papiers", d:"Les liens de ces sites partent tout seuls quand tu les copies. Les autres : colle-les dans la fenêtre ou utilise Ctrl + Alt + D.",
+      opts:()=>(S.watchGroups||[]).map(g=>[g.id,g.label]), dep:"watch"},
+  ],
+  downloads: [
+    {k:"defaultFormat", t:"seg", l:"Format par défaut", d:"Pour les liens copiés, l'extension et Ctrl + Alt + D. « Auto » garde la vidéo telle quelle et transforme les courtes vidéos muettes en GIF.",
+      opts:[["auto","Auto"],["mp4","MP4"],["mkv","MKV"],["gif","GIF"],["mp3","MP3"]]},
+    {k:"parallel", t:"seg", l:"Téléchargements en même temps", d:"Plus = plus rapide pour une série de liens, mais la connexion est partagée.", opts:[[1,"1"],[2,"2"],[3,"3"],[4,"4"],[5,"5"]]},
+    {k:"rateLimit", t:"sel", l:"Limite de vitesse", d:"Pour ne pas saturer la connexion pendant une partie, un stream ou un appel.",
+      opts:[[0,"Aucune"],[1,"1 Mo/s"],[2,"2 Mo/s"],[5,"5 Mo/s"],[10,"10 Mo/s"],[20,"20 Mo/s"],[50,"50 Mo/s"]]},
+    {k:"playlistMax", t:"sel", l:"Playlists, albums et fils", d:"Nombre maximum d'éléments pris dans un lien qui en contient plusieurs.",
+      opts:[[10,"Les 10 premiers"],[30,"Les 30 premiers"],[100,"Les 100 premiers"],[0,"Tout"]]},
+    {k:"skipDupes", t:"sw", l:"Ignorer les liens déjà téléchargés", d:"Évite les doublons, même d'une session à l'autre. Le bouton ↻ d'un élément permet quand même de le refaire."},
+    {k:"nameTmpl", t:"sel", l:"Nom des fichiers", d:"Pour les vidéos des sites classiques (X, TikTok, YouTube…). Pixiv et les GIF gardent leur propre nom.",
+      opts:[["author","Auteur - Titre [id]"],["title","Titre [id]"],["date","Date - Auteur - Titre [id]"]]},
+  ],
+  formats: [
+    {k:"maxHeight", t:"sel", l:"Qualité vidéo maximale", d:"KasumiDL prend la meilleure qualité disponible sans dépasser ce choix. Plus bas = fichiers plus légers.",
+      opts:[[0,"La meilleure"],[2160,"4K (2160p)"],[1440,"1440p"],[1080,"1080p"],[720,"720p"],[480,"480p"]]},
+    {k:"embedSubs", t:"sw", l:"Sous-titres intégrés", d:"Ajoute les sous-titres français et anglais dans la vidéo quand il y en a (MP4 / MKV)."},
+    {k:"embedMeta", t:"sw", l:"Infos dans les fichiers", d:"Titre, auteur et date enregistrés dans le fichier (visibles dans l'explorateur et les lecteurs)."},
+    {t:"head", l:"Musique"},
+    {k:"mp3Quality", t:"seg", l:"Qualité des MP3", d:"« Max » = la meilleure qualité variable (recommandé).", opts:[["best","Max"],["320","320k"],["192","192k"],["128","128k"]]},
+    {k:"mp3Cover", t:"sw", l:"Pochette dans les MP3", d:"La miniature de la vidéo devient la pochette du morceau."},
+    {t:"head", l:"GIF"},
+    {k:"gif", t:"sw", l:"Courtes vidéos muettes en vrai .gif", d:"Les « GIF » de X, Reddit, Tenor… et les animations Pixiv sont enregistrés en .gif (format Auto)."},
+    {k:"gifMaxSec", t:"seg", l:"Durée max d'un GIF automatique", d:"Au-delà, la vidéo reste en MP4.", opts:[[10,"10 s"],[20,"20 s"],[30,"30 s"],[60,"1 min"],[120,"2 min"]], dep:"gif"},
+    {k:"gifWidth", t:"seg", l:"Largeur max des GIF", d:"Plus petit = fichier beaucoup plus léger (Discord limite la taille des fichiers).", opts:[[480,"480 px"],[640,"640 px"],[960,"960 px"],[0,"D'origine"]]},
+    {k:"gifFps", t:"seg", l:"Fluidité des GIF", d:"Images par seconde au maximum. Les animations Pixiv gardent leur rythme exact.", opts:[[15,"15"],[24,"24"],[30,"30"]], get:()=>S.cfg.gifFps||30},
+  ],
+  sorting: [
+    {t:"custom", l:"Dossier KasumiDL", d:()=>esc(S.cfg.outDir), btns:[["Changer…",()=>api("/api/pickdir").catch(e=>toast(e.message))],["Ouvrir",()=>api("/api/opendir").catch(e=>toast(e.message))]],
+      dd:"Utilisé pour le rangement « par site » ou « dans le dossier KasumiDL »."},
+  ],
+  accounts: [
+    {k:"cookies", t:"sel", l:"Cookies du navigateur", d:"Pour les posts qui demandent d'être connecté (surtout Instagram). Firefox marche le mieux ; avec Chrome/Edge, préfère l'extension.",
+      opts:[["","Aucun"],["firefox","Firefox"],["chrome","Chrome"],["edge","Edge"],["brave","Brave"],["opera","Opera"],["vivaldi","Vivaldi"]]},
+    {t:"custom", l:"Extension navigateur", d:"Un bouton « Télécharger » sur les vidéos, le clic droit, et ta connexion aux sites utilisée automatiquement (Chrome, Edge, Brave).",
+      btns:[["Installer l'extension", installExt]]},
+  ],
+  notifs: [
+    {k:"notifyDetect", t:"sw", l:"Lien détecté", d:"Quand un lien copié part en téléchargement."},
+    {k:"notifyDone", t:"sw", l:"Téléchargement terminé", d:"Avec le titre de la vidéo. Clic sur la bulle pour ouvrir KasumiDL."},
+    {k:"notifyError", t:"sw", l:"Échec d'un téléchargement", d:"Pour ne pas rater un lien qui n'a pas marché."},
+    {k:"notifySound", t:"sw", l:"Son de notification", d:"Désactivé : bulles silencieuses (le mode Ne pas déranger de Windows est toujours respecté)."},
+  ],
+  look: [
+    {k:"uiScale", t:"seg", l:"Taille de l'interface", opts:[[90,"90 %"],[100,"100 %"],[110,"110 %"],[125,"125 %"]]},
+    {k:"bgDim", t:"range", l:"Assombrir l'image de fond", d:"Plus sombre = texte plus lisible. Plus clair = l'illustration ressort.", min:0, max:100, step:5, fmt:v=>v+" %", photo:true},
+    {k:"blur", t:"range", l:"Flou des panneaux", d:"L'effet verre dépoli derrière les cartes.", min:0, max:30, step:2, fmt:v=>v ? v+" px" : "Aucun", photo:true},
+    {k:"compact", t:"sw", l:"Liste compacte", d:"Plus d'éléments visibles d'un coup."},
+    {k:"motion", t:"sw", l:"Animations", d:"Petites animations d'apparition et de transition."},
+  ],
+  history: [
+    {k:"keepHistory", t:"sw", l:"Garder l'historique entre les sessions", d:"Les téléchargements terminés restent dans la liste après un redémarrage (300 derniers), avec la recherche."},
+    {t:"custom", l:"Historique", d:()=>{ const n=S.jobs.filter(j=>j.status==="done").length; return n ? `${n} téléchargement${n>1?"s":""} terminé${n>1?"s":""} dans la liste.` : "Rien pour l'instant."; },
+      btns:[["Vider l'historique",()=>{ if(confirm("Vider tout l'historique ?\nTes fichiers ne sont pas supprimés.")) maint("clearHistory","Historique vidé."); },"danger"]]},
+  ],
+  updates: [
+    {t:"custom", l:()=>"KasumiDL " + S.version, d:()=> S.update ? `La version ${esc(S.update.version)} est disponible.` : "Clique pour vérifier s'il y a une nouvelle version.",
+      btns:()=> S.update && S.update.state==="available" ? [["Mettre à jour",()=>api("/api/update",{action:"install"}),"primary"]]
+        : [["Rechercher maintenant",()=>{ toast("Recherche…"); api("/api/update",{action:"check"}).then(()=>toast(S.update ? "Mise à jour disponible ✨" : "KasumiDL est à jour ✓")).catch(e=>toast("Impossible de vérifier : "+e.message)); }]]},
+    {k:"autoCheck", t:"sw", l:"Vérifier automatiquement", d:"Au démarrage puis toutes les 6 heures."},
+    {k:"autoInstall", t:"sw", l:"Installer automatiquement", d:"Dès qu'aucun téléchargement n'est en cours. KasumiDL redémarre tout seul en quelques secondes.", dep:"autoCheck"},
+    {t:"custom", l:()=>"yt-dlp " + (S.setup.version||"?"), d:"Le moteur de téléchargement. Il est mis à jour tout seul chaque jour ; mets-le à jour à la main si un site ne marche plus.",
+      btns:[["Mettre à jour yt-dlp",()=>{ toast("Mise à jour de yt-dlp…"); maint("ytdlp","yt-dlp est à jour ✓"); }]]},
+    {t:"custom", l:"Nouveautés et journal", d:"Le détail de chaque version, et le journal des mises à jour en cas de souci.",
+      btns:[["Page des versions",()=>maint("releases")],["Journal",()=>maint("log")]]},
+  ],
+  advanced: [
+    {k:"proxy", t:"text", l:"Proxy", d:"Utilisé pour les téléchargements yt-dlp. Ex. http://127.0.0.1:8080 ou socks5://127.0.0.1:1080. Vide = aucun.", ph:"Aucun"},
+    {k:"extraArgs", t:"text", l:"Options yt-dlp supplémentaires", d:"Pour les connaisseurs. Ex. --embed-chapters ou --sponsorblock-remove sponsor. Une option invalide fera échouer les téléchargements.", ph:"Aucune"},
+    {t:"custom", l:"Dossier des données", d:"Réglages, historique, thèmes perso, yt-dlp, ffmpeg…", btns:[["Ouvrir",()=>maint("datadir")]]},
+    {t:"custom", l:"Réparer les composants", d:"Retélécharge yt-dlp, ffmpeg et le module YouTube, puis redémarre KasumiDL. À tenter si plus rien ne se télécharge.",
+      btns:[["Réparer",()=>{ if(confirm("Retélécharger les composants et redémarrer KasumiDL ?")) maint("repair","Redémarrage…"); }]]},
+    {t:"custom", l:"Redémarrer KasumiDL", d:"Les téléchargements en cours sont interrompus.", btns:[["Redémarrer",()=>maint("restart","Redémarrage…")]]},
+    {t:"custom", l:"Réinitialiser les paramètres", d:"Remet tous les réglages par défaut. Ton compte Pixiv, tes thèmes perso et ton dossier sont conservés.",
+      btns:[["Réinitialiser",()=>{ if(confirm("Remettre tous les paramètres par défaut ?")) maint("reset","Paramètres réinitialisés."); },"danger"]]},
+  ],
+  about: [
+    {t:"custom", l:"Code source", d:"KasumiDL est open source, sur GitHub.", btns:[["Ouvrir GitHub",()=>maint("github")]]},
+  ],
+};
+let curPane = "general", syncers = [], builtPane = "";
+const paneShown = id => !$("#setModal").hidden && curPane === id;
+function set(k, v){
+  S.cfg[k] = v; syncSettings(); applyLook(); renderFooter();
+  return api("/api/config",{[k]:v}).catch(e=>toast(e.message));
+}
+function openSettings(pane){
+  if(pane) curPane = pane;
+  $("#setModal").hidden = false; builtPane = ""; render();
+}
+$("#setOpen").onclick = () => openSettings();
+$("#setClose").onclick = () => $("#setModal").hidden = true;
+$("#setModal").onclick = e => { if(e.target.id==="setModal") $("#setModal").hidden = true; };
+document.addEventListener("keydown", e => {
+  if(e.key === "Escape" && !$("#setModal").hidden){ $("#setModal").hidden = true; }
+  if(e.key === "," && e.ctrlKey){ e.preventDefault(); openSettings(); }
+});
+function buildNav(){
+  const nav = $("#setNav");
+  nav.querySelectorAll("button").forEach(b=>b.remove());
+  for(const P of PANES){
+    const b = document.createElement("button"); b.className = P.id === curPane ? "on" : "";
+    b.innerHTML = `<span class="ni">${P.ic}</span>${esc(P.name)}`;
+    b.onclick = () => { curPane = P.id; builtPane = ""; syncSettings(); $("#setBody").scrollTop = 0; renderSort(); renderPixiv(); };
+    nav.appendChild(b);
+  }
+}
+const val = R => R.get ? R.get() : S.cfg[R.k];
+const txt = x => typeof x === "function" ? x() : (x || "");
+function buildRows(pane){
+  syncers = [];
+  const box = document.querySelector(`[data-rows="${pane}"]`);
+  if(!box) return;
+  box.innerHTML = "";
+  for(const R of ROWS[pane] || []){
+    if(R.t === "head"){ const h = document.createElement("div"); h.className = "shd"; h.textContent = R.l; box.appendChild(h); continue; }
+    const row = document.createElement("div");
+    row.className = "srow" + (R.t === "chips" ? " col" : "");
+    row.innerHTML = `<div class="lab"><b></b><small></small></div><div class="ctl"></div>`;
+    const top = R.t === "chips" ? (()=>{ const w=document.createElement("div"); w.style.cssText="display:flex;align-items:center;gap:16px"; w.append(row.querySelector(".lab")); row.prepend(w); return w; })() : null;
+    const ctl = row.querySelector(".ctl"), lab = row.querySelector(".lab");
+    let sync = () => {};
+    if(R.t === "sw"){
+      const sw = document.createElement("span"); sw.className = "toggle"; sw.innerHTML = `<span class="sw"></span>`;
+      sw.onclick = () => { const v = !val(R); if(R.k === "startup"){ api("/api/config",{startup:v}).then(()=>R.after&&R.after(v)).catch(e=>toast(e.message)); } else { set(R.k, v); R.after && R.after(v); } };
+      ctl.appendChild(sw); sync = () => sw.classList.toggle("on", !!val(R));
+    } else if(R.t === "seg"){
+      const g = document.createElement("div"); g.className = "seg";
+      for(const [v,l] of R.opts){ const b = document.createElement("button"); b.textContent = l; b.dataset.v = v; b.onclick = () => set(R.k, v); g.appendChild(b); }
+      ctl.appendChild(g); sync = () => g.querySelectorAll("button").forEach(b => b.classList.toggle("on", String(val(R)) === b.dataset.v));
+    } else if(R.t === "sel"){
+      const sel = document.createElement("select");
+      for(const [v,l] of R.opts){ const o = document.createElement("option"); o.value = v; o.textContent = l; sel.appendChild(o); }
+      sel.onchange = () => set(R.k, typeof R.opts[0][0] === "number" ? Number(sel.value) : sel.value);
+      ctl.appendChild(sel); sync = () => { if(document.activeElement !== sel) sel.value = String(val(R) ?? ""); };
+    } else if(R.t === "range"){
+      const r = document.createElement("input"); r.type = "range"; r.min = R.min; r.max = R.max; r.step = R.step;
+      const out = document.createElement("span"); out.className = "val";
+      r.oninput = () => { out.textContent = R.fmt(+r.value); S.cfg[R.k] = +r.value; applyLook(); };
+      r.onchange = () => set(R.k, +r.value);
+      ctl.append(r, out); sync = () => { if(document.activeElement !== r){ r.value = val(R); out.textContent = R.fmt(+val(R)); } };
+    } else if(R.t === "text"){
+      const i = document.createElement("input"); i.className = "txt"; i.placeholder = R.ph || ""; i.spellcheck = false;
+      const save = () => { if(i.value.trim() !== (S.cfg[R.k]||"")) set(R.k, i.value.trim()).then(()=>toast("Enregistré ✓")); };
+      i.onchange = save; i.onkeydown = e => { if(e.key === "Enter") i.blur(); };
+      ctl.appendChild(i); sync = () => { if(document.activeElement !== i) i.value = S.cfg[R.k] || ""; };
+    } else if(R.t === "chips"){
+      const c = document.createElement("div"); c.className = "chips"; row.appendChild(c); ctl.remove();
+      sync = () => {
+        const on = new Set(val(R) || []), opts = R.opts();
+        if(c.childElementCount !== opts.length){ c.innerHTML = ""; for(const [id,l] of opts){ const b = document.createElement("button"); b.textContent = l; b.dataset.v = id;
+          b.onclick = () => { const cur = new Set(S.cfg[R.k] || []); cur.has(id) ? cur.delete(id) : cur.add(id); set(R.k, opts.map(o=>o[0]).filter(x=>cur.has(x))); }; c.appendChild(b); } }
+        c.querySelectorAll("button").forEach(b => b.classList.toggle("on", on.has(b.dataset.v)));
+      };
+    } else if(R.t === "custom"){
+      const bw = document.createElement("div"); bw.className = "sbtns"; ctl.appendChild(bw);
+      let sig = "";
+      sync = () => {
+        const list = typeof R.btns === "function" ? R.btns() : (R.btns || []);
+        const s2 = list.map(b=>b[0]).join("|");
+        if(s2 === sig) return; sig = s2; bw.innerHTML = "";
+        for(const [l, fn, cls] of list){ const b = document.createElement("button"); b.textContent = l; if(cls) b.className = cls; if(cls==="primary") b.style.cssText="padding:6px 14px;border-radius:10px"; b.onclick = fn; bw.appendChild(b); }
+      };
+    }
+    const full = () => {
+      lab.querySelector("b").textContent = txt(R.l);
+      const w = R.warn && R.warn();
+      lab.querySelector("small").innerHTML = (R.t === "custom" && R.d ? txt(R.d) : esc(txt(R.d))) + (R.dd ? `<br>${esc(R.dd)}` : "") + (w ? `<br><span class="warn">⚠ ${esc(w)}</span>` : "");
+      row.hidden = R.show ? !R.show() : false;
+      row.classList.toggle("off", !!((R.dep && !S.cfg[R.dep]) || (R.photo && !document.documentElement.classList.contains("photo"))));
+      sync();
+    };
+    syncers.push(full);
+    box.appendChild(row);
+  }
+}
+function renderAbout(){
+  const st = s => s==="ok" ? "installé ✓" : s==="installing" ? "installation…" : "absent";
+  $("#aboutBox").innerHTML = `<div class="about"><img src="/icon.png" alt=""><div><h3>KasumiDL ${esc(S.version)}</h3><p>Béatrix &amp; Kasumi edition · vidéos, GIF, musique et ugoira, d'un simple copier.</p></div></div>
+    <div class="comp"><span>yt-dlp</span><span>${esc(S.setup.version||"?")}</span><span>ffmpeg</span><span>${st(S.setup.ffmpeg)}</span><span>Module YouTube</span><span>${st(S.setup.deno)}</span><span>Données</span><span style="user-select:text">${esc(S.dataDir||"")}</span></div>`;
+}
+function syncSettings(){
+  if(!S || $("#setModal").hidden) return;
+  if(!$("#setNav button")) buildNav();
+  $("#setNav").querySelectorAll("button").forEach((b,i) => b.classList.toggle("on", PANES[i].id === curPane));
+  document.querySelectorAll("#setBody section").forEach(sec => sec.hidden = sec.dataset.pane !== curPane);
+  $("#setTitle").textContent = PANES.find(p=>p.id===curPane).name;
+  if(builtPane !== curPane){ builtPane = curPane; buildRows(curPane); }
+  if(curPane === "about") renderAbout();
+  syncers.forEach(f => f());
+}
+function applyLook(){
+  if(!S) return;
+  const c = S.cfg, r = document.documentElement;
+  r.style.zoom = (c.uiScale || 100) / 100;
+  r.style.setProperty("--z", (c.uiScale || 100) / 100);
+  r.style.setProperty("--dimk", ((c.bgDim ?? 50) / 50).toFixed(2));
+  r.style.setProperty("--blur", (c.blur ?? 14) + "px");
+  r.classList.toggle("nomotion", c.motion === false);
+  document.body.classList.toggle("compact", !!c.compact);
+}
+let lastCmdSeq = null;
 
 // ---------------------------------------------------------------- rendu
 function renderUpdate(){
@@ -444,23 +727,17 @@ function renderPill(){
   p.onclick = () => { toast("Recherche de mise à jour…"); api("/api/update",{action:"check"}).then(()=>{ if(!S.update) toast("KasumiDL est à jour ✓"); }).catch(e=>toast("Impossible de vérifier : "+e.message)); };
 }
 
+let lastDefFmt = null;
 function renderFooter(){
   const auto = S.cfg.sort === "type" && S.cfg.sortRoot === "windows";
   $("#dir").textContent = auto ? "Rangement auto : Images / Vidéos / Musique › ClipDL" : S.cfg.sort === "type" ? S.cfg.outDir + " (par type)" : S.cfg.outDir;
   $("#dir").title = S.cfg.outDir;
   $("#pick").hidden = auto;
   $("#t-watch").classList.toggle("on", S.cfg.watch);
-  $("#t-audio").classList.toggle("on", S.cfg.audioOnly && S.setup.ffmpeg==="ok");
-  $("#t-audio").classList.toggle("disabled", S.setup.ffmpeg!=="ok");
-  if(document.activeElement !== $("#cookies")) $("#cookies").value = S.cfg.cookies || "";
-  $("#t-gif").classList.toggle("on", S.cfg.gif);
-  $("#t-bg").classList.toggle("on", S.cfg.background);
-  $("#t-notif").classList.toggle("on", S.cfg.notifyDetect);
-  $("#t-startup").hidden = !S.canStartup;
-  $("#t-startup").classList.toggle("on", S.startup);
+  if(lastDefFmt !== S.cfg.defaultFormat && document.activeElement !== $("#fmt")){ lastDefFmt = S.cfg.defaultFormat; $("#fmt").value = S.cfg.defaultFormat; }
   $("#clear").hidden = !S.jobs.some(j=>j.status==="done"||j.status==="canceled");
   $("#tip").innerHTML = S.cfg.watch
-    ? "Astuce : <b>copie</b> simplement un lien (X, Insta, TikTok, Pixiv, Giphy, Tenor, lien .gif…) n'importe où, il se télécharge tout seul. Pour les autres sites, colle le lien ci-dessus." + (S.cfg.background ? " Fermer la fenêtre ne quitte pas KasumiDL : il reste près de l'horloge." : "")
+    ? "Astuce : <b>copie</b> simplement un lien (X, Insta, TikTok, Pixiv, Giphy…) n'importe où, il se télécharge tout seul." + (S.cfg.hotkey && !S.hotkeyErr ? " Pour les autres sites (YouTube…) : copie puis <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>D</kbd>." : " Pour les autres sites, colle le lien ci-dessus.")
     : "Mode auto désactivé : les liens copiés te seront proposés ici.";
   const hb=$("#hintbox");
   if(S.clipHint){
@@ -470,6 +747,14 @@ function renderFooter(){
   } else hb.innerHTML="";
 }
 
+function when(t){
+  const d = new Date(t*1000), now = new Date(), hm = d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
+  const day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((day(now) - day(d)) / 86400000);
+  if(diff === 0) return hm;
+  if(diff === 1) return "hier " + hm;
+  return d.toLocaleDateString("fr-FR",{day:"numeric",month:"short"}) + (d.getFullYear()!==now.getFullYear() ? " " + d.getFullYear() : "");
+}
 function stateText(j){
   switch(j.status){
     case "pending": return "En attente";
@@ -489,13 +774,13 @@ function renderJob(j){
   if(!el){
     el = document.createElement("div");
     el.innerHTML = `<div class="thumb"></div><div class="meta"><div class="title"></div>
-      <div class="sub"><span class="badge"></span><span class="who"></span><span class="state"></span></div>
+      <div class="sub"><span class="badge"></span><span class="who"></span><span class="state"></span><span class="when"></span></div>
       <div class="prog"><i></i></div><div class="errmsg"></div></div><div class="acts"></div>`;
     el.addEventListener("dblclick", ()=>{ if(el.dataset.status==="done") act(j.id,"open"); });
     el.addEventListener("click", e=>{ const b=e.target.closest("button[data-a]"); if(b){ e.stopPropagation(); act(j.id,b.dataset.a); } });
     nodes.set(j.id, el);
   }
-  const sig = JSON.stringify([j.status,j.title,j.uploader,j.thumb,j.pct,j.part,j.err,j.phase,j.site,j.format,(j.files||[]).length]);
+  const sig = JSON.stringify([j.status,j.title,j.uploader,j.thumb,j.pct,j.part,j.err,j.phase,j.site,j.format,(j.files||[]).length,j.time]);
   if(el.dataset.sig === sig) return el;
   el.dataset.sig = sig; el.dataset.status = j.status;
   el.className = "item st-" + j.status;
@@ -521,10 +806,12 @@ function renderJob(j){
   pg.classList.toggle("indet", j.status==="running" && (!(j.pct>=0) || (j.phase||"").startsWith("convert")));
   pg.querySelector("i").style.width = j.status==="running" && j.pct>=0 ? j.pct+"%" : (j.status==="pending"?"0":"");
   el.querySelector(".errmsg").textContent = j.status==="error" ? j.err : "";
+  el.querySelector(".when").textContent = j.status==="done" && j.time ? "· " + when(j.time) : "";
+  el.dataset.q = [j.title, j.uploader, j.site, j.url, j.format].join(" ").toLowerCase();
 
   const btn = (a,t) => `<button class="icon" data-a="${a}" title="${t}">${ICONS[{open:"play",reveal:"folder",retry:"retry",cancel:"stop",remove:"trash"}[a]]}</button>`;
   let acts = "";
-  if(j.status==="done") acts = btn("open","Lire") + btn("reveal","Afficher dans le dossier") + btn("remove","Retirer de la liste");
+  if(j.status==="done") acts = btn("open","Lire") + btn("reveal","Afficher dans le dossier") + btn("retry","Re-télécharger") + btn("remove","Retirer de la liste");
   else if(j.status==="running"||j.status==="pending") acts = btn("cancel","Annuler");
   else acts = btn("retry","Réessayer") + btn("remove","Retirer de la liste");
   el.querySelector(".acts").innerHTML = acts;
@@ -534,7 +821,7 @@ function renderJob(j){
 function renderList(){
   const list = $("#list");
   if(!S.jobs.length){
-    nodes.clear();
+    nodes.clear(); $("#filterBox").hidden = true;
     list.innerHTML = `<div class="empty"><div class="big"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#c4889f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></div>
       <h2>Aucune vidéo pour l'instant</h2><p>Copie un lien, colle-le ci-dessus, ou glisse-le dans la fenêtre.</p>
       <div class="logos"><span class="badge b-X">X</span><span class="badge b-Instagram">Instagram</span><span class="badge b-TikTok">TikTok</span><span class="badge b-Pixiv">Pixiv</span><span class="badge b-Giphy">Giphy</span><span class="badge b-other">+ n'importe quel GIF</span></div></div>`;
@@ -546,11 +833,22 @@ function renderList(){
   // plus recent en haut
   const ordered = [...S.jobs].reverse();
   ordered.forEach((j,i)=>{ const el=renderJob(j); if(list.children[i]!==el) list.insertBefore(el, list.children[i]||null); });
+  applyFilter();
 }
+function applyFilter(){
+  const box = $("#filterBox"), many = S && S.jobs.length > 6;
+  box.hidden = !many;
+  const q = many ? $("#filter").value.trim().toLowerCase() : "";
+  let n = 0;
+  for(const el of nodes.values()){ const ok = !q || q.split(/\s+/).every(w => el.dataset.q.includes(w)); el.style.display = ok ? "" : "none"; if(ok) n++; }
+  $("#filterN").textContent = q ? `${n} / ${S.jobs.length}` : `${S.jobs.length} éléments`;
+}
+$("#filter").addEventListener("input", applyFilter);
 
 function render(){
-  renderThemes();
-  renderPill(); renderUpdate(); renderFooter(); renderList(); renderPixiv(); renderSort();
+  renderThemes(); applyLook();
+  renderPill(); renderUpdate(); renderFooter(); renderList(); renderPixiv(); renderSort(); syncSettings();
+  if(S.uiCmd === "settings" && S.uiCmdSeq !== lastCmdSeq){ lastCmdSeq = S.uiCmdSeq; openSettings(); }
   const n = S.jobs.filter(j=>j.status==="running"||j.status==="pending").length;
   document.title = n ? `KasumiDL (${n})` : "KasumiDL";
 }

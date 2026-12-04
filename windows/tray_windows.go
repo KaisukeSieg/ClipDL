@@ -7,6 +7,7 @@ import (
 	"runtime"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"unicode/utf16"
 	"unsafe"
@@ -96,6 +97,8 @@ var (
 	pPostMessageW      = user32.NewProc("PostMessageW")
 	pRegisterWindowMsg = user32.NewProc("RegisterWindowMessageW")
 	pShellNotifyIconW  = shell32.NewProc("Shell_NotifyIconW")
+	pRegisterHotKey    = user32.NewProc("RegisterHotKey")
+	pUnregisterHotKey  = user32.NewProc("UnregisterHotKey")
 )
 
 type wndClassEx struct {
@@ -166,6 +169,11 @@ const (
 	tpmReturnCmd   = 0x100
 	tpmRightButton = 0x2
 	tpmBottomAlign = 0x20
+	wmHotkey       = 0x0312
+	wmSetHotkey    = wmApp + 2
+	modAlt         = 0x1
+	modControl     = 0x2
+	modNoRepeat    = 0x4000
 )
 
 var (
@@ -176,7 +184,38 @@ var (
 	taskbarMsg  uint32
 	trayHicon   uintptr
 	trayBigIcon uintptr
+	trayHwnd    uintptr
+	traySound   atomic.Bool
 )
+
+// Raccourci global Ctrl+Alt+D (doit etre enregistre depuis le fil de la fenetre de notification).
+func registerHotkey(hwnd uintptr, on bool) {
+	pUnregisterHotKey.Call(hwnd, 1)
+	msg := ""
+	if on {
+		if r, _, _ := pRegisterHotKey.Call(hwnd, 1, modControl|modAlt|modNoRepeat, 'D'); r == 0 {
+			msg = "Ctrl+Alt+D est déjà pris par une autre application."
+		}
+	}
+	if a := trayApp; a != nil {
+		a.mu.Lock()
+		a.hotkeyErr = msg
+		a.mu.Unlock()
+		a.notify()
+	}
+}
+
+func setHotkey(on bool) {
+	if trayHwnd != 0 {
+		w := uintptr(0)
+		if on {
+			w = 1
+		}
+		pPostMessageW.Call(trayHwnd, wmSetHotkey, w, 0)
+	}
+}
+
+func setNotifySound(on bool) { traySound.Store(on) }
 
 func setUTF16(dst []uint16, s string) {
 	u := utf16.Encode([]rune(s))
@@ -200,6 +239,13 @@ func runTray(a *App) {
 		0, 0, 0, 0, 0, 0, 0, hInst, 0)
 	if hwnd == 0 {
 		return
+	}
+	trayHwnd = hwnd
+	a.mu.Lock()
+	hk := a.cfg.Hotkey
+	a.mu.Unlock()
+	if hk {
+		registerHotkey(hwnd, true)
 	}
 	tb, _ := syscall.UTF16PtrFromString("TaskbarCreated") // explorer redemarre -> on remet l'icone
 	r, _, _ := pRegisterWindowMsg.Call(uintptr(unsafe.Pointer(tb)))
@@ -240,6 +286,12 @@ func trayWndProc(hwnd, msg, wParam, lParam uintptr) uintptr {
 			showTrayMenu(hwnd)
 		}
 		return 0
+	case wmHotkey:
+		go trayApp.hotkeyFired()
+		return 0
+	case wmSetHotkey:
+		registerHotkey(hwnd, wParam != 0)
+		return 0
 	case taskbarMsg:
 		if taskbarMsg != 0 {
 			trayMu.Lock()
@@ -271,6 +323,7 @@ func showTrayMenu(hwnd uintptr) {
 	}
 	add(1, mfString|mfDefault, "Ouvrir KasumiDL")
 	add(2, mfString, "Ouvrir le dossier des vidéos")
+	add(9, mfString, "Paramètres…")
 	pAppendMenuW.Call(m, mfSeparator, 0, 0)
 	add(3, mfString|chk(watch), "Télécharger automatiquement les liens copiés")
 	add(4, mfString|chk(startup), "Lancer au démarrage de Windows")
@@ -307,6 +360,8 @@ func showTrayMenu(hwnd uintptr) {
 		_ = a.setStartupMode(!startup)
 	case 8:
 		go func() { _ = a.checkUpdate(true) }()
+	case 9:
+		a.openSettings()
 	case 6, 7:
 		a.mu.Lock()
 		if cmd == 6 {
@@ -332,10 +387,14 @@ func trayNotify(title, msg string) {
 	n.uFlags = nifInfo
 	setUTF16(n.szInfoTitle[:], title)
 	setUTF16(n.szInfo[:], msg)
-	n.dwInfoFlags = niifUser | niifLargeIcon | 0x10 | 0x80 // NIIF_NOSOUND | NIIF_RESPECT_QUIET_TIME : discret
+	quiet := uint32(0x10) // NIIF_NOSOUND : discret (sauf si le son est active dans les parametres)
+	if traySound.Load() {
+		quiet = 0
+	}
+	n.dwInfoFlags = niifUser | niifLargeIcon | quiet | 0x80 // NIIF_RESPECT_QUIET_TIME
 	n.hBalloonIcon = trayBigIcon
 	if trayBigIcon == 0 {
-		n.dwInfoFlags = 0x1 | 0x10 // NIIF_INFO | NIIF_NOSOUND
+		n.dwInfoFlags = 0x1 | quiet // NIIF_INFO
 	}
 	pShellNotifyIconW.Call(nimModify, uintptr(unsafe.Pointer(&n)))
 }

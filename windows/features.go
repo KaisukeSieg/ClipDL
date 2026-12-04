@@ -177,8 +177,12 @@ func (a *App) applyFormat(ctx context.Context, j *Job, ff string, files []string
 		out := make([]string, 0, len(files))
 		for _, f := range files { // auto : seules les courtes videos muettes deviennent des GIF
 			if videoExts[strings.ToLower(filepath.Ext(f))] {
-				if mi, ok := probe(ctx, ff, f); ok && !mi.audio && mi.duration > 0 && mi.duration <= 60 {
-					f = a.convertOrKeep(ctx, j, ff, f, ".gif")
+				maxSec := float64(o.GifMaxSec)
+				if maxSec <= 0 {
+					maxSec = 60
+				}
+				if mi, ok := probe(ctx, ff, f); ok && !mi.audio && mi.duration > 0 && mi.duration <= maxSec {
+					f = a.convertOrKeep(ctx, j, ff, f, ".gif", o)
 				}
 			}
 			out = append(out, f)
@@ -201,7 +205,7 @@ func (a *App) applyFormat(ctx context.Context, j *Job, ff string, files []string
 				need = videoExts[ext] || audioExts[ext]
 			}
 			if need {
-				f = a.convertOrKeep(ctx, j, ff, f, target)
+				f = a.convertOrKeep(ctx, j, ff, f, target, o)
 			}
 			out = append(out, f)
 		}
@@ -209,16 +213,16 @@ func (a *App) applyFormat(ctx context.Context, j *Job, ff string, files []string
 	}
 }
 
-func (a *App) convertOrKeep(ctx context.Context, j *Job, ff, f, target string) string {
+func (a *App) convertOrKeep(ctx context.Context, j *Job, ff, f, target string, o jobOpts) string {
 	a.update(j, func() { j.Phase, j.Pct = "convert-"+strings.TrimPrefix(target, "."), -1 })
-	dst, err := convertFile(ctx, ff, f, target)
+	dst, err := convertFile(ctx, ff, f, target, o)
 	if err != nil {
 		return f // on garde l'original si la conversion echoue
 	}
 	return dst
 }
 
-func convertFile(ctx context.Context, ff, src, target string) (string, error) {
+func convertFile(ctx context.Context, ff, src, target string, o jobOpts) (string, error) {
 	srcExt := strings.ToLower(filepath.Ext(src))
 	dst := uniquePath(strings.TrimSuffix(src, filepath.Ext(src)) + target)
 	tmp := dst + ".part"
@@ -232,11 +236,15 @@ func convertFile(ctx context.Context, ff, src, target string) (string, error) {
 	case ".gif":
 		mi, _ := probe(ctx, ff, src)
 		vf := ""
-		if mi.fps > 33 {
-			vf += "fps=30," // au-dela, les navigateurs ralentissent les GIF
+		fps := o.GifFps
+		if fps <= 0 || fps > 30 {
+			fps = 30 // au-dela, les navigateurs ralentissent les GIF
 		}
-		if mi.width > 960 {
-			vf += "scale=960:-1:flags=lanczos,"
+		if mi.fps > float64(fps)+3 {
+			vf += fmt.Sprintf("fps=%d,", fps)
+		}
+		if o.GifWidth > 0 && mi.width > o.GifWidth {
+			vf += fmt.Sprintf("scale=%d:-1:flags=lanczos,", o.GifWidth)
 		}
 		tries = [][]string{{"-an", "-vf", vf + paletteVF, "-loop", "0"}}
 	case ".mp4":
@@ -259,7 +267,11 @@ func convertFile(ctx context.Context, ff, src, target string) (string, error) {
 		if ok && !mi.audio {
 			return "", errors.New("pas de son")
 		}
-		tries = [][]string{{"-vn", "-c:a", "libmp3lame", "-q:a", "0"}}
+		q := []string{"-q:a", "0"}
+		if o.Mp3Quality != "" && o.Mp3Quality != "best" {
+			q = []string{"-b:a", o.Mp3Quality + "k"}
+		}
+		tries = [][]string{append([]string{"-vn", "-c:a", "libmp3lame"}, q...)}
 	default:
 		return "", errors.New("format inconnu")
 	}

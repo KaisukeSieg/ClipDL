@@ -32,6 +32,8 @@ func setStartup(bool) error     { return errors.New("non disponible ici") }
 func runTray(*App)              {}
 func trayNotify(string, string) {}
 func trayRemove()               {}
+func setHotkey(bool)            {}
+func setNotifySound(bool)       {}
 
 func ensureProtocol()            {}
 func setClipboardText(string)    {}

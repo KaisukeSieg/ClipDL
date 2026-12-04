@@ -48,7 +48,13 @@ func newerVersion(a, b string) bool {
 func (a *App) updateLoop() {
 	time.Sleep(15 * time.Second)
 	for {
-		_ = a.checkUpdate(false)
+		a.mu.Lock()
+		auto := a.cfg.AutoCheck
+		a.mu.Unlock()
+		if auto {
+			_ = a.checkUpdate(false)
+			a.maybeAutoInstall()
+		}
 		time.Sleep(6 * time.Hour)
 	}
 }

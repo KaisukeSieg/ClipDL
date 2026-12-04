@@ -36,7 +36,7 @@ var assets embed.FS
 var themeIDs = []string{"plage", "duo"}
 
 const (
-	appVersion = "3.7.1"
+	appVersion = "3.8.0"
 	fixedPort  = 47391
 	ytdlpURL   = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe"
 	ffmpegURL  = "https://github.com/yt-dlp/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip"
@@ -64,6 +64,37 @@ type Config struct {
 	Theme        string        `json:"theme"`
 	CustomThemes []CustomTheme `json:"customThemes"`
 	LastUpdate   int64         `json:"lastUpdate"`
+
+	// v3.8 : section Parametres
+	DefaultFormat string   `json:"defaultFormat"` // auto | mp4 | mkv | gif | mp3 (liens copies, extension)
+	MaxHeight     int      `json:"maxHeight"`     // qualite video max (0 = la meilleure)
+	Mp3Quality    string   `json:"mp3Quality"`    // best | 320 | 192 | 128
+	EmbedSubs     bool     `json:"embedSubs"`     // sous-titres FR/EN integres
+	EmbedMeta     bool     `json:"embedMeta"`     // titre, auteur, date dans le fichier
+	Mp3Cover      bool     `json:"mp3Cover"`      // miniature en pochette des MP3
+	GifMaxSec     int      `json:"gifMaxSec"`     // GIF auto : duree max
+	GifWidth      int      `json:"gifWidth"`      // largeur max des GIF (0 = d'origine)
+	GifFps        int      `json:"gifFps"`        // images/s max des GIF (0 = d'origine)
+	Parallel      int      `json:"parallel"`      // telechargements simultanes
+	RateLimit     int      `json:"rateLimit"`     // Mo/s (0 = illimite)
+	PlaylistMax   int      `json:"playlistMax"`   // elements max d'une playlist / d'un album (0 = tout)
+	NameTmpl      string   `json:"nameTmpl"`      // author | title | date
+	WatchSites    []string `json:"watchSites"`    // sites surveilles dans le presse-papiers
+	Hotkey        bool     `json:"hotkey"`        // Ctrl+Alt+D
+	NotifyDone    bool     `json:"notifyDone"`
+	NotifyError   bool     `json:"notifyError"`
+	NotifySound   bool     `json:"notifySound"`
+	KeepHistory   bool     `json:"keepHistory"`
+	SkipDupes     bool     `json:"skipDupes"`
+	AutoCheck     bool     `json:"autoCheck"`
+	AutoInstall   bool     `json:"autoInstall"`
+	Proxy         string   `json:"proxy"`
+	ExtraArgs     string   `json:"extraArgs"`
+	UIScale       int      `json:"uiScale"`
+	BgDim         int      `json:"bgDim"`
+	Blur          int      `json:"blur"`
+	Compact       bool     `json:"compact"`
+	Motion        bool     `json:"motion"`
 }
 
 type Setup struct {
@@ -84,6 +115,19 @@ type jobOpts struct {
 	Format    string      // auto | mp4 | mkv | gif | mp3
 	Jar       []extCookie // cookies envoyes par l'extension pour ce lien
 	PixivSess string
+
+	MaxHeight   int
+	Mp3Quality  string
+	Subs, Meta  bool
+	Cover       bool
+	GifMaxSec   int
+	GifWidth    int
+	GifFps      int
+	RateLimit   int
+	PlaylistMax int
+	NameTmpl    string
+	Proxy       string
+	Extra       []string
 }
 
 // Cookie tel que renvoye par chrome.cookies.getAll
@@ -123,6 +167,8 @@ type Job struct {
 	Err      string   `json:"err"`
 	Phase    string   `json:"phase"`
 	Format   string   `json:"format"`
+	Time     int64    `json:"time"` // fin du telechargement (unix)
+	Old      bool     `json:"old"`  // vient de l'historique d'une session precedente
 
 	opts     jobOpts
 	cmd      *exec.Cmd
@@ -142,6 +188,13 @@ type State struct {
 	Roots      map[string]string `json:"roots"`
 	Version    string            `json:"version"`
 	Update     *UpdateInfo       `json:"update"`
+
+	WatchGroups []watchGroup `json:"watchGroups"`
+	HotkeyErr   string       `json:"hotkeyErr"`
+	UICmd       string       `json:"uiCmd"`
+	UICmdSeq    int          `json:"uiCmdSeq"`
+	DataDir     string       `json:"dataDir"`
+	MaxWorkers  int          `json:"maxWorkers"`
 }
 
 type App struct {
@@ -161,6 +214,13 @@ type App struct {
 	uiFocused bool // la fenetre ClipDL est au premier plan
 	upd       *UpdateInfo
 	pixiv     PixivState
+	slot      *sync.Cond // telechargements simultanes (cfg.Parallel)
+	running   int
+	histSave  chan struct{}
+	hotkeyErr string
+	uiCmd     string
+	uiCmdSeq  int
+	uiCmdAt   time.Time
 
 	dataDir, binDir, ytdlp string
 	ffmpegDir              string
@@ -178,7 +238,7 @@ type App struct {
 // ------------------------------------------------------------------ main
 
 func main() {
-	startupLaunch, installExt, protoLaunch := false, false, false
+	startupLaunch, installExt, protoLaunch, restartLaunch := false, false, false, false
 	var argURLs []string
 	argFormat := "auto"
 	for _, arg := range os.Args[1:] {
@@ -188,6 +248,9 @@ func main() {
 			startupLaunch = true
 		case arg == "--install-extension":
 			installExt = true
+		case arg == "--restart": // relance demandee par KasumiDL lui-meme : on laisse l'ancien se fermer
+			time.Sleep(1500 * time.Millisecond)
+			restartLaunch = true
 		case strings.HasPrefix(low, "clipdl:"): // lance par l'extension (clipdl://start ou clipdl://add?url=…)
 			protoLaunch = true
 			if u, f := parseProto(arg); u != "" {
@@ -224,9 +287,10 @@ func main() {
 
 	go a.broadcaster()
 	go a.setupRoutine()
-	for i := 0; i < workers; i++ {
+	for i := 0; i < maxWorkers; i++ {
 		go a.worker()
 	}
+	go a.historyWriter()
 	go a.watchClipboard()
 	go a.idleExit()
 	go runTray(a)
@@ -246,8 +310,17 @@ func main() {
 
 	if os.Getenv("CLIPDL_NOWINDOW") == "" && !startupLaunch && !protoLaunch {
 		go func() {
-			time.Sleep(150 * time.Millisecond)
-			openAppWindow("http://" + a.host + "/")
+			wait := 150 * time.Millisecond
+			if restartLaunch {
+				wait = 4 * time.Second // la fenetre deja ouverte se reconnecte toute seule
+			}
+			time.Sleep(wait)
+			a.mu.Lock()
+			connected := len(a.clients) > 0
+			a.mu.Unlock()
+			if !connected {
+				openAppWindow("http://" + a.host + "/")
+			}
 		}()
 	}
 	_ = http.Serve(ln, a.routes())
@@ -265,15 +338,9 @@ func newApp() *App {
 	if p := os.Getenv("CLIPDL_YTDLP"); p != "" {
 		ytdlp = p
 	}
-	home, _ := os.UserHomeDir()
 	a := &App{
-		cfg: Config{
-			OutDir: filepath.Join(home, "Downloads", "KasumiDL"),
-			Watch:  true,
-			Gif:    true,
-			Sort:   "type", SortRoot: "windows", SortSite: true,
-			Background: true, NotifyDetect: true,
-		},
+		cfg:      defaultConfig(),
+		histSave: make(chan struct{}, 1),
 		seen:     map[string]bool{},
 		clients:  map[chan []byte]struct{}{},
 		dataDir:  dataDir,
@@ -289,7 +356,10 @@ func newApp() *App {
 		lastSeen: time.Now(),
 		setup:    Setup{Pct: -1, FFmpeg: "missing", Msg: "Démarrage…"},
 	}
+	a.slot = sync.NewCond(&a.mu)
 	a.loadConfig()
+	a.loadHistory()
+	setNotifySound(a.cfg.NotifySound)
 	return a
 }
 
@@ -320,13 +390,10 @@ func (a *App) loadConfig() {
 	if err == nil {
 		_ = json.Unmarshal(b, &a.cfg)
 	}
-	if a.cfg.OutDir == "" {
-		home, _ := os.UserHomeDir()
-		a.cfg.OutDir = filepath.Join(home, "Downloads", "KasumiDL")
+	if err == nil && !strings.Contains(string(b), `"watchSites"`) {
+		a.cfg.WatchSites = defaultWatchSites() // config d'avant la v3.8
 	}
-	if !validBrowser(a.cfg.Cookies) {
-		a.cfg.Cookies = ""
-	}
+	sanitizeConfig(&a.cfg)
 	if !a.themeOK(a.cfg.Theme) {
 		a.cfg.Theme = themeIDs[0]
 	}
@@ -378,8 +445,13 @@ func (a *App) stateJSON() []byte {
 	if jobs == nil {
 		jobs = []*Job{}
 	}
+	cmd := ""
+	if time.Since(a.uiCmdAt) < 6*time.Second {
+		cmd = a.uiCmd
+	}
 	b, _ := json.Marshal(State{Jobs: jobs, Cfg: a.cfg, Setup: a.setup, ClipHint: a.clipHint, Platform: runtime.GOOS,
-		Startup: a.startup, CanStartup: startupSupported(), Pixiv: a.pixiv, Version: appVersion, Roots: a.rootsLocked(), Update: a.upd})
+		Startup: a.startup, CanStartup: startupSupported(), Pixiv: a.pixiv, Version: appVersion, Roots: a.rootsLocked(), Update: a.upd,
+		WatchGroups: watchGroups, HotkeyErr: a.hotkeyErr, UICmd: cmd, UICmdSeq: a.uiCmdSeq, DataDir: a.dataDir, MaxWorkers: maxWorkers})
 	return b
 }
 
@@ -498,15 +570,27 @@ func (a *App) snapshotOpts(format string, jar []extCookie) jobOpts {
 			sess = c.Value
 		}
 	}
-	return jobOpts{OutDir: a.cfg.OutDir, Audio: a.cfg.AudioOnly, Cookies: a.cfg.Cookies, Gif: a.cfg.Gif,
-		Format: format, Jar: jar, PixivSess: sess}
+	c := a.cfg
+	return jobOpts{OutDir: c.OutDir, Cookies: c.Cookies, Gif: c.Gif, Format: format, Jar: jar, PixivSess: sess,
+		MaxHeight: c.MaxHeight, Mp3Quality: c.Mp3Quality, Subs: c.EmbedSubs, Meta: c.EmbedMeta, Cover: c.Mp3Cover,
+		GifMaxSec: c.GifMaxSec, GifWidth: c.GifWidth, GifFps: c.GifFps, RateLimit: c.RateLimit,
+		PlaylistMax: c.PlaylistMax, NameTmpl: c.NameTmpl, Proxy: c.Proxy, Extra: splitArgs(c.ExtraArgs)}
 }
 
+// Liens copies / extension : "auto" suit le format par defaut choisi dans les parametres.
 func (a *App) addURLsWith(urls []string, format string, jar []extCookie) int {
+	return a.addJobs(urls, format, jar, false)
+}
+
+// explicit = format choisi a la main dans la fenetre (on le respecte tel quel).
+func (a *App) addJobs(urls []string, format string, jar []extCookie, explicit bool) int {
 	if !validFormats[format] {
 		format = "auto"
 	}
 	a.mu.Lock()
+	if format == "auto" && !explicit {
+		format = a.cfg.DefaultFormat
+	}
 	added := 0
 	for _, u := range urls {
 		a.seen[u] = true
@@ -515,7 +599,8 @@ func (a *App) addURLsWith(urls []string, format string, jar []extCookie) int {
 		}
 		dup := false
 		for _, j := range a.jobs {
-			if j.URL == u && j.Format == format && (j.Status == "pending" || j.Status == "running" || j.Status == "done") {
+			active := j.Status == "pending" || j.Status == "running"
+			if j.URL == u && (active || (a.cfg.SkipDupes && j.Status == "done" && j.Format == format)) {
 				dup = true
 				break
 			}
@@ -553,6 +638,12 @@ func (a *App) worker() {
 			a.mu.Unlock()
 			continue
 		}
+		a.acquireSlotLocked()      // respecte le nombre de telechargements simultanes
+		if j.Status != "pending" { // annule pendant l'attente
+			a.mu.Unlock()
+			a.releaseSlot()
+			continue
+		}
 		j.Status, j.Pct, j.Part, j.Count, j.Err, j.Files, j.Phase = "running", -1, 0, 0, "", nil, ""
 		ctx, stop := context.WithCancel(context.Background())
 		j.stop = stop
@@ -565,29 +656,60 @@ func (a *App) worker() {
 		}
 		stop()
 		a.finish(j, files, msg)
+		a.releaseSlot()
 	}
 }
 
 func buildArgs(u string, o jobOpts, ffDir string, hasFF bool, cookieFile string) []string {
+	tmpl := nameTemplates[o.NameTmpl]
+	if tmpl == "" {
+		tmpl = outTmpl
+	}
 	args := []string{
 		"--ignore-config", "--newline", "--progress", "--no-simulate",
 		"--progress-template", "download:CLIPDL_PROG %(progress.downloaded_bytes)s %(progress.total_bytes)s %(progress.total_bytes_estimate)s %(progress.fragment_index)s %(progress.fragment_count)s",
 		"--print", "video:CLIPDL_INFO %(id)j %(title)j %(uploader,uploader_id,channel)j %(thumbnail)j",
 		"--print", "after_move:CLIPDL_DONE %(filepath)j",
 		"--paths", "home:" + o.OutDir,
-		"-o", outTmpl,
+		"-o", tmpl,
 		"--windows-filenames", "--trim-filenames", "150", "--no-mtime",
 		"--retries", "5", "--fragment-retries", "5", "-N", "4",
-		"--playlist-end", "30",
-		"-S", "res,fps,vcodec:h264,acodec:aac",
 	}
+	if o.PlaylistMax > 0 {
+		args = append(args, "--playlist-end", strconv.Itoa(o.PlaylistMax))
+	}
+	sortKey := "res,fps,vcodec:h264,acodec:aac"
+	if o.MaxHeight > 0 {
+		sortKey = fmt.Sprintf("res:%d,fps,vcodec:h264,acodec:aac", o.MaxHeight)
+	}
+	args = append(args, "-S", sortKey)
 	if ffDir != "" {
 		args = append(args, "--ffmpeg-location", ffDir)
 	}
+	if o.RateLimit > 0 {
+		args = append(args, "-r", fmt.Sprintf("%dM", o.RateLimit))
+	}
+	if o.Proxy != "" {
+		args = append(args, "--proxy", o.Proxy)
+	}
+	if o.Meta && hasFF {
+		args = append(args, "--embed-metadata")
+	}
 	audio := o.Format == "mp3" || ((o.Format == "auto" || o.Format == "") && o.Audio)
+	video := !audio && o.Format != "gif"
+	if o.Subs && hasFF && video {
+		args = append(args, "--write-subs", "--sub-langs", "fr.*,en.*,-live_chat", "--embed-subs")
+	}
 	switch {
 	case audio && hasFF:
-		args = append(args, "-f", "ba/b", "-x", "--audio-format", "mp3", "--audio-quality", "0")
+		q := "0"
+		if o.Mp3Quality != "" && o.Mp3Quality != "best" {
+			q = o.Mp3Quality + "K"
+		}
+		args = append(args, "-f", "ba/b", "-x", "--audio-format", "mp3", "--audio-quality", q)
+		if o.Cover {
+			args = append(args, "--embed-thumbnail", "--convert-thumbnails", "jpg")
+		}
 	case o.Format == "mkv" && hasFF:
 		args = append(args, "-f", "bv*+ba/b", "--merge-output-format", "mkv", "--remux-video", "mkv")
 	case (o.Format == "mp4" || o.Format == "gif") && hasFF:
@@ -602,6 +724,7 @@ func buildArgs(u string, o jobOpts, ffDir string, hasFF bool, cookieFile string)
 	} else if o.Cookies != "" {
 		args = append(args, "--cookies-from-browser", o.Cookies)
 	}
+	args = append(args, o.Extra...) // arguments avances ajoutes a la main
 	return append(args, "--", u)
 }
 
@@ -743,11 +866,18 @@ func (a *App) finish(j *Job, files []string, errMsg string) {
 		j.Status, j.Err = "error", errMsg
 	default:
 		j.Status, j.Pct = "done", 100
+		j.Time, j.Old = time.Now().Unix(), false
 	}
 	status, title, nFiles, quiet := j.Status, j.Title, len(files), a.uiFocused
+	if (status == "done" && !a.cfg.NotifyDone) || (status == "error" && !a.cfg.NotifyError) {
+		quiet = true
+	}
 	a.mu.Unlock()
 	a.notify()
-	if quiet { // fenetre ouverte : pas besoin de notification
+	if status == "done" {
+		a.saveHistory()
+	}
+	if quiet { // fenetre ouverte (ou notification desactivee)
 		return
 	}
 	if title == "" {
@@ -763,6 +893,16 @@ func (a *App) finish(j *Job, files []string, errMsg string) {
 	case "error":
 		trayNotify("Échec du téléchargement", title+"\nOuvre KasumiDL pour voir le détail.")
 	}
+}
+
+// Ouvre la fenetre directement sur les parametres (menu de l'icone).
+func (a *App) openSettings() {
+	a.mu.Lock()
+	a.uiCmd, a.uiCmdAt = "settings", time.Now()
+	a.uiCmdSeq++
+	a.mu.Unlock()
+	a.notify()
+	a.openWindow()
 }
 
 // Ramene la fenetre existante au premier plan, ou en ouvre une s'il n'y en a pas.
@@ -1094,7 +1234,7 @@ func (a *App) watchClipboard() {
 	if t, ok := clipboardText(); ok {
 		a.mu.Lock()
 		for _, u := range extractURLs(t) {
-			if isWatched(u) {
+			if a.watchedLocked(u) {
 				a.seen[u] = true
 				if a.clipHint == "" {
 					a.clipHint = u // propose le lien deja copie au lancement
@@ -1117,7 +1257,7 @@ func (a *App) watchClipboard() {
 		a.mu.Lock()
 		watch := a.cfg.Watch
 		for _, u := range extractURLs(t) {
-			if isWatched(u) && !a.seen[u] {
+			if a.watchedLocked(u) && !a.seen[u] {
 				urls = append(urls, u)
 			}
 		}
@@ -1215,7 +1355,8 @@ func (a *App) routes() http.Handler {
 			}
 		}
 		urls := extractURLs(s)
-		return map[string]int{"found": len(urls), "added": a.addURLsWith(urls, format, jar)}, nil
+		explicit, _ := b["explicit"].(bool)
+		return map[string]int{"found": len(urls), "added": a.addJobs(urls, format, jar, explicit)}, nil
 	})
 	post("/api/pixiv", func(b map[string]any) (any, error) {
 		switch act, _ := b["action"].(string); act {
@@ -1318,56 +1459,15 @@ func (a *App) routes() http.Handler {
 		a.jobs = keep
 		a.mu.Unlock()
 		a.notify()
+		a.saveHistory()
 		return nil, nil
 	})
+	post("/api/maint", func(b map[string]any) (any, error) {
+		act, _ := b["action"].(string)
+		return a.maintenance(act)
+	})
 	post("/api/config", func(b map[string]any) (any, error) {
-		a.mu.Lock()
-		if v, ok := b["watch"].(bool); ok {
-			a.cfg.Watch = v
-			if v {
-				a.clipHint = ""
-			}
-		}
-		if v, ok := b["startup"].(bool); ok {
-			a.mu.Unlock()
-			err := a.setStartupMode(v)
-			a.mu.Lock()
-			if err != nil {
-				a.mu.Unlock()
-				return nil, err
-			}
-		}
-		if v, ok := b["audioOnly"].(bool); ok {
-			a.cfg.AudioOnly = v
-		}
-		if v, ok := b["gif"].(bool); ok {
-			a.cfg.Gif = v
-		}
-		if v, ok := b["sort"].(string); ok && (v == "type" || v == "site") {
-			a.cfg.Sort = v
-		}
-		if v, ok := b["sortRoot"].(string); ok && (v == "windows" || v == "clipdl") {
-			a.cfg.SortRoot = v
-		}
-		if v, ok := b["sortSite"].(bool); ok {
-			a.cfg.SortSite = v
-		}
-		if v, ok := b["background"].(bool); ok {
-			a.cfg.Background = v
-		}
-		if v, ok := b["notifyDetect"].(bool); ok {
-			a.cfg.NotifyDetect = v
-		}
-		if v, ok := b["theme"].(string); ok && a.themeOK(v) {
-			a.cfg.Theme = v
-		}
-		if v, ok := b["cookies"].(string); ok && validBrowser(v) {
-			a.cfg.Cookies = v
-		}
-		a.saveConfigLocked()
-		a.mu.Unlock()
-		a.notify()
-		return nil, nil
+		return nil, a.applyConfig(b)
 	})
 	post("/api/hint", func(b map[string]any) (any, error) {
 		a.mu.Lock()
@@ -1435,9 +1535,9 @@ func (a *App) action(id int, act string) error {
 		file = j.Files[len(j.Files)-1]
 	}
 	switch act {
-	case "retry":
-		if j.Status == "error" || j.Status == "canceled" {
-			j.Status, j.Err, j.Pct, j.Part, j.canceled = "pending", "", -1, 0, false
+	case "retry": // aussi « re-telecharger » un fichier deja termine
+		if j.Status == "error" || j.Status == "canceled" || j.Status == "done" {
+			j.Status, j.Err, j.Pct, j.Part, j.canceled, j.Files, j.Old = "pending", "", -1, 0, false, nil, false
 			j.opts = a.snapshotOpts(j.Format, j.opts.Jar)
 			a.queue <- j.ID
 		}
@@ -1466,6 +1566,7 @@ func (a *App) action(id int, act string) error {
 				break
 			}
 		}
+		defer a.saveHistory()
 	case "open", "reveal":
 		a.mu.Unlock()
 		if file == "" {
