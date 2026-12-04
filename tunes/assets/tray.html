@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>KasumiTunes</title>
+<style>
+/* Vue « barre des tâches » : s'ouvre au-dessus de l'icône près de l'horloge, se ferme au clic ailleurs. */
+:root{--acc:#1fb5a8;--acc-ink:#07131a;--text:#f3f4f6;--muted:#9aa3ad;--panel:rgba(16,18,22,.94)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:transparent;overflow:hidden}
+body{font:13px/1.35 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;color:var(--text);user-select:none;padding:6px}
+.card{position:relative;height:100%;border-radius:12px;overflow:hidden;background:var(--panel);
+  border:1px solid color-mix(in srgb,var(--acc) 55%,transparent);box-shadow:0 10px 30px rgba(0,0,0,.55);display:flex;flex-direction:column}
+.bg{position:absolute;inset:-40px;background:center/cover no-repeat;filter:blur(30px) saturate(1.35);opacity:.32;transition:background-image .4s}
+.bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,12,16,.15),rgba(10,12,16,.65))}
+.rail{position:absolute;left:9px;top:12px;bottom:12px;width:6px;border-radius:6px;background:var(--acc);box-shadow:0 0 14px color-mix(in srgb,var(--acc) 60%,transparent)}
+.main{position:relative;padding:12px 12px 10px 26px;flex:none}
+.top{display:flex;gap:12px;align-items:flex-start}
+.art{width:66px;height:66px;border-radius:8px;flex:none;background:#20242b center/cover;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+.info{flex:1;min-width:0;padding-top:2px}
+.t{font-weight:700;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.a{color:var(--muted);font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.ly{color:color-mix(in srgb,var(--acc) 70%,#fff);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px;min-height:16px;font-style:italic}
+.tools{display:flex;gap:2px;background:rgba(0,0,0,.35);border-radius:9px;padding:3px;flex:none}
+.ib{width:28px;height:28px;border:0;background:transparent;color:#c9ced6;border-radius:7px;display:grid;place-items:center;cursor:pointer;padding:0}
+.ib:hover{background:rgba(255,255,255,.1);color:#fff}
+.ib.on{color:var(--acc)}
+.ib svg{width:16px;height:16px}
+.prog{display:flex;align-items:center;gap:10px;margin:10px 0 8px}
+.tm{font:11px Consolas,"Cascadia Mono",monospace;color:var(--muted);width:40px;font-variant-numeric:tabular-nums}
+.tm.r{text-align:right}
+.bar{flex:1;height:14px;display:flex;align-items:center;cursor:pointer;position:relative}
+.bar .tr{width:100%;height:4px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden}
+.bar .fl{height:100%;width:0;background:var(--acc);border-radius:4px}
+.bar .kn{position:absolute;top:50%;width:12px;height:12px;border-radius:50%;background:#fff;transform:translate(-50%,-50%) scale(0);transition:transform .15s;box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 45%,transparent)}
+.bar:hover .kn{transform:translate(-50%,-50%) scale(1)}
+.ctl{display:flex;justify-content:center}
+.pill{display:flex;align-items:center;gap:4px;background:rgba(0,0,0,.38);border-radius:14px;padding:4px 8px}
+.cb{width:34px;height:34px;border:0;background:transparent;color:#e6e8eb;border-radius:9px;display:grid;place-items:center;cursor:pointer;padding:0}
+.cb:hover{background:rgba(255,255,255,.1)}
+.cb svg{width:18px;height:18px}
+.cb.on{color:var(--acc)}
+.cb.on svg{fill:color-mix(in srgb,var(--acc) 35%,transparent)}
+.play{width:42px;height:42px;border-radius:50%;background:var(--acc);color:var(--acc-ink);margin:0 2px}
+.play:hover{background:var(--acc);filter:brightness(1.12)}
+.play svg{width:19px;height:19px;fill:currentColor}
+.sep{width:1px;height:20px;background:rgba(255,255,255,.18);margin:0 4px}
+.vol{position:relative}
+.volpop{position:absolute;bottom:42px;left:50%;transform:translateX(-50%);background:rgba(16,18,22,.97);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:8px 10px;display:flex;align-items:center;gap:8px;box-shadow:0 8px 20px rgba(0,0,0,.5);z-index:5}
+.volpop input{width:120px;accent-color:var(--acc)}
+.volpop span{font:11px Consolas,monospace;color:var(--muted);width:30px;text-align:right}
+.queue{position:relative;flex:1;min-height:0;overflow:auto;margin:0 10px 10px 26px;border-top:1px solid rgba(255,255,255,.08);padding-top:6px}
+.queue::-webkit-scrollbar{width:8px}.queue::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:8px}
+.qi{display:flex;align-items:center;gap:10px;padding:5px 6px;border-radius:8px;cursor:pointer}
+.qi:hover{background:rgba(255,255,255,.07)}
+.qi.cur{background:color-mix(in srgb,var(--acc) 18%,transparent)}
+.qi .qa{width:36px;height:36px;border-radius:5px;background:#20242b center/cover;flex:none}
+.qi .qt{flex:1;min-width:0}
+.qi .qt b{display:block;font-weight:600;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qi.cur .qt b{color:var(--acc)}
+.qi .qt span{display:block;color:var(--muted);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qi .qd{font:11px Consolas,monospace;color:var(--muted)}
+.empty{color:var(--muted);font-size:12.5px;padding:14px 4px}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="bg" id="bg"></div>
+  <div class="rail"></div>
+  <div class="main">
+    <div class="top">
+      <div class="art" id="art"></div>
+      <div class="info"><div class="t" id="t">KasumiTunes</div><div class="a" id="a">Lance un morceau</div><div class="ly" id="ly"></div></div>
+      <div class="tools">
+        <button class="ib" id="pin" title="Épingler (rester ouvert)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" x2="12" y1="17" y2="22"/><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/></svg></button>
+        <button class="ib" id="dl" title="Télécharger en MP3 avec KasumiDL"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg></button>
+        <button class="ib" id="back" title="Ouvrir KasumiTunes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
+        <button class="ib" id="set" title="Paramètres"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      </div>
+    </div>
+    <div class="prog"><span class="tm" id="cur">00:00</span><div class="bar" id="bar"><div class="tr"><div class="fl" id="fl"></div></div><div class="kn" id="kn"></div></div><span class="tm r" id="dur">00:00</span></div>
+    <div class="ctl"><div class="pill">
+      <button class="cb" id="like" title="J'aime"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg></button>
+      <button class="cb" id="prev" title="Précédent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" x2="5" y1="19" y2="5"/></svg></button>
+      <button class="cb play" id="play" title="Lecture / Pause"></button>
+      <button class="cb" id="next" title="Suivant"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" x2="19" y1="5" y2="19"/></svg></button>
+      <button class="cb" id="dislike" title="Je n'aime pas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/></svg></button>
+      <div class="sep"></div>
+      <div class="vol"><button class="cb" id="vol" title="Volume (molette pour régler)"></button>
+        <div class="volpop" id="volpop" hidden><input type="range" min="0" max="100" id="volr"><span id="volv"></span></div></div>
+      <button class="cb" id="qbtn" title="File d'attente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15V6"/><path d="M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/><path d="M12 12H3"/><path d="M16 6H3"/><path d="M12 18H3"/></svg></button>
+    </div></div>
+  </div>
+  <div class="queue" id="queue" hidden></div>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const post = (p, b) => fetch(p, {method:"POST", headers:{"X-Kasumi":"1","Content-Type":"application/json"}, body:JSON.stringify(b||{})});
+const cmd = (c, arg) => post("/api/cmd", {cmd:c, arg});
+const mmss = s => { s = Math.max(0, Math.floor(s||0)); return String(Math.floor(s/60)).padStart(2,"0") + ":" + String(s%60).padStart(2,"0"); };
+const SVG = (inner, fill) => `<svg viewBox="0 0 24 24" fill="${fill||"none"}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
+const I = {
+  play: SVG('<polygon points="7 4 20 12 7 20 7 4"/>', "currentColor"),
+  pause: SVG('<rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/>', "currentColor"),
+  vol: SVG('<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>'),
+  vol1: SVG('<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>'),
+  mute: SVG('<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/>'),
+};
+let S = null, T = null, at = 0, lyr = null, lyrKey = "", lastArt = "", qOpen = false, qSig = "";
+
+// ---------------------------------------------------------------- boutons
+$("#prev").onclick = () => cmd("prev");
+$("#next").onclick = () => cmd("next");
+$("#play").onclick = () => { if(T){ T.playing = !T.playing; at = Date.now(); } draw(); cmd("toggle"); };
+$("#like").onclick = () => { if(T) T.liked = T.liked === "LIKE" ? "INDIFFERENT" : "LIKE"; draw(); cmd("like"); };
+$("#dislike").onclick = () => { if(T) T.liked = T.liked === "DISLIKE" ? "INDIFFERENT" : "DISLIKE"; draw(); cmd("dislike"); };
+$("#pin").onclick = () => { if(S) S.pinned = !S.pinned; draw(); cmd("pin"); };
+$("#back").onclick = () => cmd("show");
+$("#set").onclick = () => { cmd("settings"); cmd("hide-tray"); };
+$("#dl").onclick = () => cmd("kasumidl");
+$("#qbtn").onclick = () => { qOpen = !qOpen; cmd("queue", qOpen ? 1 : 0); draw(); };
+$("#bar").onclick = e => { if(!T || !T.duration) return; const r = e.currentTarget.getBoundingClientRect(); const t = (e.clientX - r.left) / r.width * T.duration; T.position = t; at = Date.now(); draw(); cmd("seek", t); };
+// volume : clic = couper / remettre, survol = curseur, molette = régler
+let volT = 0;
+const showVol = on => { clearTimeout(volT); if(on) $("#volpop").hidden = false; else volT = setTimeout(() => $("#volpop").hidden = true, 500); };
+$(".vol").addEventListener("mouseenter", () => showVol(true));
+$(".vol").addEventListener("mouseleave", () => showVol(false));
+$("#vol").onclick = () => { if(T) T.muted = !T.muted; draw(); cmd("mute"); };
+$(".vol").addEventListener("wheel", e => { e.preventDefault(); if(!T) return; T.volume = Math.max(0, Math.min(100, (T.volume||0) + (e.deltaY < 0 ? 5 : -5))); T.muted = false; draw(); cmd("volume", T.volume); }, {passive:false});
+$("#volr").oninput = e => { if(T){ T.volume = Number(e.target.value); T.muted = false; } draw(); };
+$("#volr").onchange = e => cmd("volume", Number(e.target.value));
+
+// ---------------------------------------------------------------- couleur dominante de la pochette
+function accentFrom(url){
+  const img = new Image();
+  img.crossOrigin = "anonymous";
+  img.onload = () => {
+    try{
+      const c = document.createElement("canvas"); c.width = c.height = 32;
+      const x = c.getContext("2d"); x.drawImage(img, 0, 0, 32, 32);
+      const d = x.getImageData(0, 0, 32, 32).data;
+      let best = null, bs = -1;
+      const buckets = {};
+      for(let i = 0; i < d.length; i += 4){
+        const r = d[i], g = d[i+1], b = d[i+2], mx = Math.max(r,g,b), mn = Math.min(r,g,b);
+        const sat = mx ? (mx - mn) / mx : 0, lum = mx / 255;
+        if(sat < .25 || lum < .25) continue;
+        const k = `${r>>5},${g>>5},${b>>5}`;
+        const e = buckets[k] || (buckets[k] = {n:0, r:0, g:0, b:0, s:0});
+        e.n++; e.r += r; e.g += g; e.b += b; e.s += sat * lum;
+      }
+      for(const k in buckets){ const e = buckets[k], score = e.n * (e.s / e.n); if(score > bs){ bs = score; best = e; } }
+      if(!best) return setAcc(null);
+      let r = best.r / best.n, g = best.g / best.n, b = best.b / best.n;
+      const mx = Math.max(r,g,b); const boost = mx < 170 ? 170 / mx : 1; r = Math.min(255, r*boost); g = Math.min(255, g*boost); b = Math.min(255, b*boost);
+      setAcc(`rgb(${r|0},${g|0},${b|0})`);
+    }catch(e){ setAcc(null); }
+  };
+  img.onerror = () => setAcc(null);
+  img.src = url;
+}
+function setAcc(c){ document.documentElement.style.setProperty("--acc", c || (S && S.a1) || "#1fb5a8"); }
+
+// ---------------------------------------------------------------- affichage
+function pos(){ return T ? Math.min(T.duration || 1e9, T.position + (T.playing ? (Date.now() - at) / 1000 : 0)) : 0; }
+function draw(){
+  if(S){ $("#pin").classList.toggle("on", !!S.pinned); $("#dl").hidden = !S.kasumidl; }
+  $("#qbtn").classList.toggle("on", qOpen);
+  $("#queue").hidden = !qOpen;
+  if(!T || !T.title){ $("#play").innerHTML = I.play; return; }
+  $("#t").textContent = T.title; $("#t").title = T.title;
+  $("#a").textContent = T.artist + (T.album ? " · " + T.album : "");
+  $("#play").innerHTML = T.playing ? I.pause : I.play;
+  $("#like").classList.toggle("on", T.liked === "LIKE");
+  $("#dislike").classList.toggle("on", T.liked === "DISLIKE");
+  const v = T.muted ? 0 : (T.volume ?? 100);
+  $("#vol").innerHTML = v === 0 ? I.mute : v < 50 ? I.vol1 : I.vol;
+  if(document.activeElement !== $("#volr")) $("#volr").value = v;
+  $("#volv").textContent = v + "%";
+  const p = pos(), pct = T.duration ? p / T.duration * 100 : 0;
+  $("#fl").style.width = pct + "%"; $("#kn").style.left = pct + "%";
+  $("#cur").textContent = mmss(p); $("#dur").textContent = mmss(T.duration);
+  let line = "";
+  if(lyr && lyr.status === "ok" && lyr.key === T.id){ for(const l of lyr.synced){ if(l.t <= p + 0.25) line = l.text; else break; } }
+  $("#ly").textContent = line ? "♪ " + line : "";
+}
+function drawQueue(){
+  const box = $("#queue"); box.innerHTML = "";
+  const q = (T && T.queue) || [];
+  if(!q.length){ box.innerHTML = '<div class="empty">La file d\'attente est vide (ou ouvre une fois le lecteur dans KasumiTunes).</div>'; return; }
+  q.forEach((it, i) => {
+    const d = document.createElement("div"); d.className = "qi" + (it.current ? " cur" : "");
+    d.innerHTML = '<div class="qa"></div><div class="qt"><b></b><span></span></div><span class="qd"></span>';
+    if(it.art) d.querySelector(".qa").style.backgroundImage = `url("${it.art.replace(/"/g,"")}")`;
+    d.querySelector("b").textContent = it.title; d.querySelector(".qt span").textContent = it.artist; d.querySelector(".qd").textContent = it.dur;
+    d.onclick = () => cmd("queue-play", i);
+    box.appendChild(d);
+  });
+  const cur = box.querySelector(".cur"); if(cur) cur.scrollIntoView({block:"center"});
+}
+async function poll(){
+  try{
+    S = await (await fetch("/api/state")).json();
+    T = S.track; at = Date.now();
+    qOpen = !!S.expanded;
+    if(T.art !== lastArt){ lastArt = T.art; const u = T.art ? `url("${T.art.replace(/"/g,"")}")` : ""; $("#art").style.backgroundImage = u; $("#bg").style.backgroundImage = u; if(T.art) accentFrom(T.art); else setAcc(null); }
+    if(S.lyricsKey && S.lyricsKey !== lyrKey && S.lyricsStatus !== "loading"){ lyrKey = S.lyricsKey; lyr = await (await fetch("/api/lyrics")).json(); }
+    if(T.queue_sig !== qSig){ qSig = T.queue_sig; drawQueue(); }
+    draw();
+  }catch(e){}
+}
+document.addEventListener("keydown", e => { if(e.key === "Escape") cmd("hide-tray"); if(e.key === " "){ e.preventDefault(); $("#play").click(); } });
+poll(); setInterval(poll, 1000); setInterval(draw, 250);
+</script>
+</body>
+</html>

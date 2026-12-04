@@ -9,7 +9,7 @@ use std::thread;
 use tauri::AppHandle;
 use tiny_http::{Header, Method, Request, Response, Server, StatusCode};
 
-const MINI: &str = include_str!("../assets/mini.html");
+const TRAY: &str = include_str!("../assets/tray.html");
 const OBS: &str = include_str!("../assets/obs.html");
 const SETTINGS: &str = include_str!("../assets/settings.html");
 const PLAGE: &[u8] = include_bytes!("../assets/plage.jpg");
@@ -91,7 +91,7 @@ fn handle(app: AppHandle, st: St, mut req: Request) {
 
     if method == Method::Get {
         return match path.as_str() {
-            "/mini" => html(req, MINI),
+            "/tray" | "/mini" => html(req, TRAY),
             "/obs" => html(req, OBS),
             "/settings" => html(req, SETTINGS),
             "/icon.png" => respond(req, 200, "image/png", ICON.to_vec(), &[]),
@@ -206,6 +206,8 @@ fn state_json(st: &St) -> Value {
         "lyricsKey": g.lyrics.key,
         "a1": a1, "a2": a2,
         "obs": g.settings.obs,
+        "pinned": g.tray_pinned,
+        "expanded": g.tray_expanded,
         "kasumidl": g.settings.kasumidl,
         "version": env!("CARGO_PKG_VERSION"),
     })

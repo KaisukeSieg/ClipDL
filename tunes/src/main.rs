@@ -15,12 +15,16 @@ mod theme;
 
 use serde_json::{json, Value};
 use state::{Shared, St, Track};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::webview::PageLoadEvent;
-use tauri::{AppHandle, Listener, Manager, Url, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+use tauri::{
+    AppHandle, Listener, LogicalSize, Manager, PhysicalPosition, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
+    WindowEvent,
+};
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Shortcut, ShortcutState};
 
 pub const PORT: u16 = 13091;
@@ -105,22 +109,157 @@ pub fn open_local(app: &AppHandle, label: &str, path: &str, size: (f64, f64), ti
         .build();
 }
 
+// ------------------------------------------------------------------ vue « barre des tâches » (comme ytmdesktop2)
+
+const TRAY_W: f64 = 440.0;
+const TRAY_H: f64 = 200.0;
+const TRAY_H_QUEUE: f64 = 470.0;
+static TRAY_HIDDEN_AT: AtomicU64 = AtomicU64::new(0);
+static TRAY_ANCHOR: Mutex<Option<(f64, f64)>> = Mutex::new(None);
+
+fn now_ms() -> u64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
+}
+
+fn hide_tray(w: &WebviewWindow) {
+    if w.is_visible().unwrap_or(false) {
+        let _ = w.hide();
+        TRAY_HIDDEN_AT.store(now_ms(), Ordering::Relaxed);
+    }
+}
+
+// Place la vue juste au-dessus de l'icône, dans la zone de l'écran où elle a été cliquée.
+fn place_tray(w: &WebviewWindow, anchor: Option<(f64, f64)>) {
+    let scale = w.scale_factor().unwrap_or(1.0);
+    let size = w.outer_size().map(|s| (s.width as f64, s.height as f64)).unwrap_or((TRAY_W * scale, TRAY_H * scale));
+    let monitors = w.available_monitors().unwrap_or_default();
+    let primary = w.primary_monitor().ok().flatten();
+    let pick = |x: f64, y: f64| {
+        monitors
+            .iter()
+            .find(|m| {
+                let (p, s) = (m.position(), m.size());
+                x >= p.x as f64 && x < p.x as f64 + s.width as f64 && y >= p.y as f64 && y < p.y as f64 + s.height as f64
+            })
+            .cloned()
+    };
+    let mon = anchor.and_then(|(x, y)| pick(x, y)).or(primary).or_else(|| monitors.first().cloned());
+    let (mx, my, mw, mh) = match &mon {
+        Some(m) => (m.position().x as f64, m.position().y as f64, m.size().width as f64, m.size().height as f64),
+        None => (0.0, 0.0, 1920.0, 1080.0),
+    };
+    let gap = 10.0 * scale;
+    let taskbar = 48.0 * scale;
+    let (ax, ay) = anchor.unwrap_or((mx + mw - 120.0 * scale, my + mh - taskbar / 2.0));
+    let x = (ax - size.0 / 2.0).max(mx + gap).min(mx + mw - size.0 - gap);
+    let y = if ay > my + mh / 2.0 {
+        (ay - size.1 - gap).min(my + mh - taskbar - size.1 - gap) // barre des tâches en bas
+    } else {
+        ay + gap // barre des tâches en haut
+    };
+    let _ = w.set_position(PhysicalPosition::new(x.round() as i32, y.round() as i32));
+}
+
+/// Ouvre / ferme la vue (clic sur l'icône près de l'horloge, ou bouton dans la barre de lecture).
+fn open_tray(app: &AppHandle, st: &St, anchor: Option<(f64, f64)>) {
+    if anchor.is_some() {
+        if let Ok(mut a) = TRAY_ANCHOR.lock() {
+            *a = anchor;
+        }
+    }
+    let w = match app.get_webview_window("tray") {
+        Some(w) => w,
+        None => {
+            let url: Url = match format!("http://127.0.0.1:{}/tray", PORT).parse() {
+                Ok(u) => u,
+                Err(_) => return,
+            };
+            let w = match WebviewWindowBuilder::new(app, "tray", WebviewUrl::External(url))
+                .title("KasumiTunes")
+                .inner_size(TRAY_W, TRAY_H)
+                .decorations(false)
+                .transparent(true)
+                .shadow(false)
+                .resizable(false)
+                .skip_taskbar(true)
+                .always_on_top(true)
+                .visible(false)
+                .build()
+            {
+                Ok(w) => w,
+                Err(_) => return,
+            };
+            let (w2, st2) = (w.clone(), st.clone());
+            w.on_window_event(move |e| {
+                if let WindowEvent::Focused(false) = e {
+                    let pinned = st2.lock().map(|g| g.tray_pinned).unwrap_or(false);
+                    if !pinned {
+                        hide_tray(&w2); // clic ailleurs : la vue se referme
+                    }
+                }
+            });
+            w
+        }
+    };
+    if w.is_visible().unwrap_or(false) {
+        hide_tray(&w);
+        return;
+    }
+    // le clic sur l'icône vient de faire perdre le focus (et donc de fermer) : c'était pour fermer
+    if anchor.is_some() && now_ms().saturating_sub(TRAY_HIDDEN_AT.load(Ordering::Relaxed)) < 350 {
+        return;
+    }
+    let expanded = st.lock().map(|g| g.tray_expanded).unwrap_or(false);
+    let _ = w.set_size(LogicalSize::new(TRAY_W, if expanded { TRAY_H_QUEUE } else { TRAY_H }));
+    let anchor = anchor.or_else(|| TRAY_ANCHOR.lock().ok().and_then(|a| *a));
+    place_tray(&w, anchor);
+    let _ = w.show();
+    let _ = w.set_focus();
+}
+
 fn open_mini(app: &AppHandle, st: &St) {
-    let ontop = st.lock().map(|g| g.settings.mini_on_top).unwrap_or(true);
-    open_local(app, "mini", "/mini", (380.0, 168.0), "KasumiTunes mini", ontop);
+    open_tray(app, st, None);
+}
+
+// Affiche / cache la file d'attente (la vue grandit vers le haut).
+fn tray_expand(app: &AppHandle, st: &St, on: bool) {
+    if let Ok(mut g) = st.lock() {
+        g.tray_expanded = on;
+    }
+    if let Some(w) = app.get_webview_window("tray") {
+        let _ = w.set_size(LogicalSize::new(TRAY_W, if on { TRAY_H_QUEUE } else { TRAY_H }));
+        let anchor = TRAY_ANCHOR.lock().ok().and_then(|a| *a);
+        place_tray(&w, anchor);
+    }
 }
 
 // ------------------------------------------------------------------ commandes
 
 pub fn command(app: &AppHandle, st: &St, cmd: &str, arg: Option<f64>) {
     match cmd {
-        "toggle" | "play" | "pause" | "next" | "prev" => page_call(app, "cmd", &json!(cmd)),
-        "seek" => {
+        "toggle" | "play" | "pause" | "next" | "prev" | "like" | "dislike" | "mute" => page_call(app, "cmd", &json!(cmd)),
+        "seek" | "volume" | "queue-play" => {
             if let Some(t) = arg {
-                eval_main(app, &format!("window.__kt && window.__kt.cmd('seek', {})", t));
+                eval_main(app, &format!("window.__kt && window.__kt.cmd({}, {})", json!(cmd), t));
             }
         }
-        "show" => show_main(app),
+        "show" => {
+            if let Some(w) = app.get_webview_window("tray") {
+                hide_tray(&w);
+            }
+            show_main(app)
+        }
+        "pin" => {
+            if let Ok(mut g) = st.lock() {
+                g.tray_pinned = !g.tray_pinned;
+            }
+        }
+        "queue" => tray_expand(app, st, arg.unwrap_or(0.0) > 0.5),
+        "hide-tray" => {
+            if let Some(w) = app.get_webview_window("tray") {
+                hide_tray(&w);
+            }
+        }
         "mini" => open_mini(app, st),
         "settings" => open_local(app, "settings", "/settings", (780.0, 680.0), "KasumiTunes · Paramètres", false),
         "obs" => open_local(app, "obs", "/obs?lyrics=1", (640.0, 190.0), "Aperçu de l'overlay OBS", false),
@@ -193,10 +332,13 @@ fn load_lyrics(app: &AppHandle, st: &St, t: Track, force: bool) {
     });
 }
 
-pub fn on_state(app: &AppHandle, st: &St, t: Track) {
+pub fn on_state(app: &AppHandle, st: &St, mut t: Track) {
     let changed = match st.lock() {
         Ok(mut g) => {
             let changed = g.track.id != t.id || g.track.title != t.title;
+            if t.queue.is_empty() && t.queue_sig == g.track.queue_sig {
+                t.queue = std::mem::take(&mut g.track.queue); // file inchangée : le script ne la renvoie pas
+            }
             g.track = t.clone();
             changed
         }
@@ -231,9 +373,6 @@ pub fn apply_settings(app: &AppHandle, st: &St) {
         for c in [Code::MediaPlayPause, Code::MediaTrackNext, Code::MediaTrackPrevious] {
             let _ = gs.register(Shortcut::new(None, c));
         }
-    }
-    if let Some(w) = app.get_webview_window("mini") {
-        let _ = w.set_always_on_top(s.mini_on_top);
     }
     discord::refresh();
     if s.lyrics {
@@ -352,7 +491,7 @@ fn build_tray(app: &AppHandle, st: &St) -> tauri::Result<()> {
     let next = MenuItem::with_id(app, "next", "⏭  Suivant", true, None::<&str>)?;
     let prev = MenuItem::with_id(app, "prev", "⏮  Précédent", true, None::<&str>)?;
     let sep1 = PredefinedMenuItem::separator(app)?;
-    let mini = MenuItem::with_id(app, "mini", "Mini-lecteur", true, None::<&str>)?;
+    let mini = MenuItem::with_id(app, "mini", "Lecteur compact (barre des tâches)", true, None::<&str>)?;
     let show = MenuItem::with_id(app, "show", "Afficher KasumiTunes", true, None::<&str>)?;
     let dl = MenuItem::with_id(app, "kasumidl", "⬇  Télécharger ce morceau (KasumiDL)", true, None::<&str>)?;
     let sep2 = PredefinedMenuItem::separator(app)?;
@@ -370,8 +509,8 @@ fn build_tray(app: &AppHandle, st: &St) -> tauri::Result<()> {
             other => command(app, &st_menu, other, None),
         })
         .on_tray_icon_event(move |tray, event| {
-            if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = event {
-                open_mini(tray.app_handle(), &st_click);
+            if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, position, .. } = event {
+                open_tray(tray.app_handle(), &st_click, Some((position.x, position.y)));
             }
         });
     if let Some(icon) = app.default_window_icon() {

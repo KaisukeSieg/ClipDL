@@ -64,8 +64,17 @@
     let art = "";
     if (md && md.artwork && md.artwork.length) art = md.artwork[md.artwork.length - 1].src || "";
     if (!art) { const img = $("ytmusic-player-bar .image"); art = img ? img.src || "" : ""; }
+    let liked = "INDIFFERENT";
+    const lk = $("ytmusic-player-bar ytmusic-like-button-renderer");
+    if (lk) liked = lk.getAttribute("like-status") || "INDIFFERENT";
+    let volume = v ? Math.round(v.volume * 100) : 100, muted = !!(v && v.muted);
+    try { if (mp && mp.getVolume) { volume = mp.getVolume(); muted = mp.isMuted(); } } catch (e) {}
+    const q = queue();
     return {
       id,
+      liked, volume, muted,
+      queue: q.sig !== lastQueueSig ? q.items : [],
+      queue_sig: q.sig,
       title: (md && md.title) || "",
       artist: (md && md.artist) || "",
       album: (md && md.album) || "",
@@ -76,16 +85,35 @@
       url: id ? "https://music.youtube.com/watch?v=" + id : "",
     };
   }
+  // file d'attente (liste de lecture à droite du lecteur)
+  let lastQueueSig = "";
+  function queueEls() { return Array.from(document.querySelectorAll("ytmusic-player-queue ytmusic-player-queue-item")); }
+  function queue() {
+    const items = queueEls().slice(0, 80).map((it) => {
+      const t = it.querySelector(".song-title"), a = it.querySelector(".byline"), d = it.querySelector(".duration"), img = it.querySelector("img");
+      return {
+        title: t ? t.textContent.trim() : "",
+        artist: a ? a.textContent.trim() : "",
+        dur: d ? d.textContent.trim() : "",
+        art: img ? img.src || "" : "",
+        current: it.hasAttribute("selected") || ["playing", "paused"].includes(it.getAttribute("play-button-state")),
+      };
+    });
+    let h = 0;
+    for (const ch of items.map((x) => x.title + "\u0001" + x.artist + (x.current ? "*" : "")).join("|")) h = (h * 31 + ch.charCodeAt(0)) | 0;
+    return { items, sig: items.length + ":" + h };
+  }
   let lastKey = "";
   let lastSent = 0;
   function tick(force) {
     const s = state();
     if (!s.title && !s.id) return;
-    const key = JSON.stringify([s.id, s.title, s.artist, s.playing]);
+    const key = JSON.stringify([s.id, s.title, s.artist, s.playing, s.liked, s.volume, s.muted, s.queue_sig]);
     const now = Date.now();
     if (force || key !== lastKey || (s.playing && now - lastSent > 5000)) {
       lastKey = key; lastSent = now;
       send("kt-state", s);
+      lastQueueSig = s.queue_sig;
     }
     syncLyrics(s.position);
   }
@@ -117,6 +145,30 @@
       case "next": if (!clickBar(".next-button")) { const mp = document.getElementById("movie_player"); mp && mp.nextVideo && mp.nextVideo(); } break;
       case "prev": if (!clickBar(".previous-button")) { const mp = document.getElementById("movie_player"); mp && mp.previousVideo && mp.previousVideo(); } break;
       case "seek": if (v && typeof arg === "number") v.currentTime = arg; break;
+      case "like": case "dislike": {
+        const r = $("ytmusic-player-bar ytmusic-like-button-renderer");
+        const b = r && (r.querySelector(name === "like" ? "#button-shape-like button" : "#button-shape-dislike button") || r.querySelector(name === "like" ? ".like" : ".dislike"));
+        if (b) b.click();
+        break;
+      }
+      case "volume": {
+        const mp = document.getElementById("movie_player");
+        const vol = Math.max(0, Math.min(100, Math.round(arg)));
+        try { if (mp && mp.setVolume) { mp.setVolume(vol); if (vol > 0 && mp.isMuted()) mp.unMute(); } else if (v) { v.volume = vol / 100; v.muted = false; } } catch (e) {}
+        const sl = $("ytmusic-player-bar #volume-slider");
+        if (sl) { try { sl.value = vol; } catch (e) {} }
+        break;
+      }
+      case "mute": {
+        const mp = document.getElementById("movie_player");
+        try { if (mp && mp.isMuted) { mp.isMuted() ? mp.unMute() : mp.mute(); } else if (v) v.muted = !v.muted; } catch (e) {}
+        break;
+      }
+      case "queue-play": {
+        const it = queueEls()[Math.round(arg)];
+        if (it) { const b = it.querySelector("ytmusic-play-button-renderer") || it.querySelector(".song-info") || it; b.click(); }
+        break;
+      }
     }
     setTimeout(() => tick(true), 300);
   }
@@ -208,7 +260,7 @@
       box = el("div", { id: "kt-buttons" }, [
         el("button", { id: "kt-lyr-btn", title: "Paroles (KasumiTunes)", text: "🎤", onclick: (e) => { e.stopPropagation(); toggleLyrics(); } }),
         el("button", { id: "kt-dl-btn", title: "Télécharger ce morceau en MP3 avec KasumiDL", text: "⬇", onclick: (e) => { e.stopPropagation(); send("kt-cmd", { cmd: "kasumidl" }); } }),
-        el("button", { id: "kt-mini-btn", title: "Mini-lecteur", text: "▣", onclick: (e) => { e.stopPropagation(); send("kt-cmd", { cmd: "mini" }); } }),
+        el("button", { id: "kt-mini-btn", title: "Lecteur compact (comme depuis l'icône près de l'horloge)", text: "▣", onclick: (e) => { e.stopPropagation(); send("kt-cmd", { cmd: "mini" }); } }),
         el("button", { id: "kt-set-btn", title: "Paramètres KasumiTunes", text: "⚙", onclick: (e) => { e.stopPropagation(); send("kt-cmd", { cmd: "settings" }); } }),
       ]);
       bar.insertBefore(box, bar.firstChild);

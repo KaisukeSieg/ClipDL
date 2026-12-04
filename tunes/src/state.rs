@@ -16,6 +16,21 @@ pub struct Track {
     pub position: f64,
     pub playing: bool,
     pub url: String,
+    pub liked: String, // LIKE | DISLIKE | INDIFFERENT
+    pub volume: f64,   // 0-100
+    pub muted: bool,
+    pub queue: Vec<QueueItem>,
+    pub queue_sig: String,
+}
+
+#[derive(Serialize, Deserialize, Clone, Default, Debug, PartialEq)]
+#[serde(default)]
+pub struct QueueItem {
+    pub title: String,
+    pub artist: String,
+    pub art: String,
+    pub dur: String,
+    pub current: bool,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -82,6 +97,8 @@ pub struct Shared {
     pub lyrics: Lyrics,
     pub data_dir: PathBuf,
     pub update: Option<(String, String)>, // (version, page)
+    pub tray_pinned: bool,
+    pub tray_expanded: bool,
 }
 
 pub type St = Arc<Mutex<Shared>>;
