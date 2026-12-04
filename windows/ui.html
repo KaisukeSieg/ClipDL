@@ -71,6 +71,8 @@ button:disabled{opacity:.45;cursor:default}
 .b-Pixiv{background:#0096fa;color:#fff}
 .b-Giphy{background:linear-gradient(90deg,#00ff99,#00ccff,#9933ff,#ff6666,#fff35c);color:#111}
 .b-Tenor{background:#1a73e8;color:#fff}
+.b-HF{background:#ffd21e;color:#1b1b1b}
+.b-Civitai{background:#1971c2;color:#fff}
 .b-other{background:var(--panel2);color:#d8c5bd;border:1px solid var(--line)}
 .state{flex:none}
 .st-done .state{color:var(--ok)} .st-error .state{color:var(--err)} .st-running .state{color:#ffd2b0}
@@ -90,8 +92,8 @@ button:disabled{opacity:.45;cursor:default}
 .empty p{margin:0;font-size:13px}
 .logos{display:flex;gap:6px;justify-content:center;margin-top:12px}
 
-footer{border-top:1px solid var(--line);background:#160c14;padding:11px 20px 12px;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;font-size:13px}
-.folder{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 340px}
+footer{border-top:1px solid var(--line);background:#160c14;padding:11px 20px 12px;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;font-size:13px}
+.folder{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 160px}
 .folder svg{flex:none;color:var(--muted)}
 .folder .path{color:#dccbc4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
 .folder button{padding:5px 10px;font-size:12.5px}
@@ -228,6 +230,37 @@ body.compact .thumb{width:40px;height:40px;border-radius:9px}
 body.compact .title{font-size:13px}
 body.compact #list{gap:5px}
 html.nomotion *,html.nomotion *::before,html.nomotion *::after{animation:none!important;transition:none!important}
+/* ---------- v4 : fichiers, modeles, details ---------- */
+.nightbtn{padding:0 14px;border-radius:13px;font-size:16px}
+.note{font-size:11.5px;color:#d9b8ff;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thumb.ext{color:#f4ece4;background:linear-gradient(160deg,var(--panel2),rgba(0,0,0,.3));font-size:11.5px;letter-spacing:.3px}
+.picker{margin-top:8px;background:rgba(0,0,0,.22);border:1px solid var(--line);border-radius:11px;padding:6px 8px;cursor:default}
+.picker .files{max-height:190px;overflow:auto;display:flex;flex-direction:column}
+.picker label{display:flex;align-items:center;gap:8px;padding:4px 4px;border-radius:7px;font-size:12.5px;cursor:pointer}
+.picker label:hover{background:var(--panel2)}
+.picker label input{accent-color:var(--a2)}
+.picker label .p{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.picker label .z{color:var(--muted);font-size:11.5px;flex:none;font-variant-numeric:tabular-nums}
+.picker label .d{color:#d9b8ff;font-size:11px;flex:none}
+.picker .pf{display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap}
+.picker .pf .primary{padding:6px 14px;border-radius:9px}
+.picker .pf span{color:var(--muted);font-size:12px}
+.tot{font-size:12.5px;color:#ffd2b0;font-variant-numeric:tabular-nums}
+.power{margin:10px 20px 0;display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#2c1240,#3d1022);border:1px solid #7b3fc4;border-radius:13px;padding:9px 10px 9px 14px;font-size:13.5px}
+.power .t{flex:1}
+.det{width:min(720px,calc(94vw / var(--z,1)))}
+.det .kv{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:6px 0 12px}
+.det .kv div{background:rgba(0,0,0,.22);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.det .kv small{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.6px}
+.det .kv b{font-size:14px;font-variant-numeric:tabular-nums;font-weight:600;word-break:break-all}
+.det h4{margin:12px 0 6px;font-size:12px;color:var(--a2);text-transform:uppercase;letter-spacing:.8px}
+.segmap{position:relative;height:22px;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.segmap i{position:absolute;top:0;bottom:0;background:var(--grad);border-right:2px solid rgba(0,0,0,.55)}
+.segmap i.w{background:transparent;border-right:2px solid rgba(255,255,255,.18)}
+.graph{width:100%;height:120px;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:10px;display:block}
+.det .url{font:12px Consolas,"Cascadia Mono",monospace;color:var(--muted);word-break:break-all;user-select:text}
+.det .sha{font:11.5px Consolas,"Cascadia Mono",monospace;word-break:break-all;user-select:text;color:var(--muted)}
+.det .sha.ok{color:#9fe8df}.det .sha.bad{color:#fecaca}
 .dropzone{position:fixed;inset:10px;border:2px dashed #f07a1e;border-radius:18px;background:#b3214f22;display:none;place-items:center;font-size:16px;font-weight:600;z-index:5}
 body.drag .dropzone{display:grid}
 </style>
@@ -241,6 +274,7 @@ body.drag .dropzone{display:grid}
 </header>
 
 <div id="updbox"></div>
+<div id="powerbox"></div>
 <div class="add">
   <input id="url" placeholder="Colle un lien : vidéo, GIF, Pixiv… de n'importe quel site (plusieurs à la fois, c'est OK)" autocomplete="off" spellcheck="false" autofocus>
   <select id="fmt" title="Format du téléchargement">
@@ -248,6 +282,7 @@ body.drag .dropzone{display:grid}
     <option value="gif">GIF</option><option value="mp3">MP3</option>
   </select>
   <button class="primary" id="go">Télécharger</button>
+  <button class="nightbtn" id="nightGo" title="Ajouter à la file de nuit (téléchargé pendant la plage horaire choisie dans Paramètres › Planification)">🌙</button>
 </div>
 <div class="tip" id="tip"></div>
 <div id="hintbox"></div>
@@ -259,10 +294,14 @@ body.drag .dropzone{display:grid}
   <div class="folder">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
     <span class="path" id="dir"></span>
-    <button id="pick">Changer…</button>
     <button id="opendir">Ouvrir</button>
   </div>
   <label class="toggle" id="t-watch" title="Les liens copiés (X, Insta, TikTok, Pixiv…) se téléchargent tout seuls"><span class="sw"></span>Auto (liens copiés)</label>
+  <span class="tot" id="totSpeed"></span>
+  <select id="afterDone" title="Quand tous les téléchargements sont finis">
+    <option value="">À la fin : rien</option><option value="sleep">À la fin : veille</option><option value="shutdown">À la fin : éteindre</option>
+  </select>
+  <button id="miniBtn" class="chip" title="Mini-fenêtre toujours visible, avec les téléchargements en cours">▣ Mini</button>
   <button id="pixivOpen" class="chip" title="Connexion à ton compte Pixiv (R-18, réservé aux abonnés…)"><span class="pdot" id="pdot"></span>Pixiv</button>
   <button id="setOpen" class="chip" title="Paramètres (Ctrl + ,)">⚙️ Paramètres</button>
   <button id="clear" class="right" hidden title="Retire les téléchargements terminés de la liste (les fichiers restent)">Vider la liste</button>
@@ -311,6 +350,8 @@ body.drag .dropzone{display:grid}
           <div class="shd">Navigateur</div>
           <div data-rows="accounts"></div>
         </section>
+        <section data-pane="models"><p class="sdesc">Colle un lien Hugging Face ou Civitai : les fichiers vont directement dans ComfyUI ou LM Studio, vérifiés.</p><div data-rows="models"></div></section>
+        <section data-pane="night"><p class="sdesc">La file de nuit (bouton 🌙) télécharge pendant la plage horaire choisie, puis se met en pause jusqu'à la nuit suivante.</p><div data-rows="night"></div></section>
         <section data-pane="notifs"><p class="sdesc">Petites bulles près de l'horloge. Jamais quand la fenêtre KasumiDL est déjà devant toi.</p><div data-rows="notifs"></div></section>
         <section data-pane="look">
           <p class="sdesc">L'ambiance de KasumiDL.</p>
@@ -326,6 +367,18 @@ body.drag .dropzone{display:grid}
     </div>
   </div>
 </div>
+<div class="modal" id="detModal" hidden>
+  <div class="card det">
+    <div class="mhead"><b id="detTitle" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></b><button class="icon" id="detClose" title="Fermer (Échap)">✕</button></div>
+    <div class="url" id="detUrl"></div>
+    <div class="kv" id="detKV"></div>
+    <div id="detSegBox"><h4>Connexions</h4><div class="segmap" id="detSeg"></div></div>
+    <div id="detGraphBox"><h4>Vitesse (2 dernières minutes)</h4><svg class="graph" id="detGraph" viewBox="0 0 600 120" preserveAspectRatio="none"></svg></div>
+    <h4>Empreinte SHA-256</h4>
+    <div class="sha" id="detSha"></div>
+    <div class="btns" id="detBtns"></div>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 <div class="dropzone">Lâche le lien ici</div>
 
@@ -338,10 +391,18 @@ const ICONS = {
   retry:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>',
   stop:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
   trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>',
+  pause:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>',
+  moon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>',
+  info:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19h16M7 16V10M12 16V5M17 16v-4"/></svg>',
   check:'<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#120a11" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>',
 };
-const SITES = ["X","Instagram","TikTok","YouTube","Pixiv","Giphy","Tenor"];
-const badgeClass = s => "b-" + (SITES.includes(s) ? s : "other");
+const SITES = ["X","Instagram","TikTok","YouTube","Pixiv","Giphy","Tenor","Civitai"];
+const badgeClass = s => s === "Hugging Face" ? "b-HF" : "b-" + (SITES.includes(s) ? s : "other");
+const fsize = n => n >= 1073741824 ? (n/1073741824).toFixed(2).replace(".",",")+" Go" : n >= 1048576 ? (n/1048576).toFixed(1).replace(".",",")+" Mo" : Math.max(0,Math.round(n/1024))+" Ko";
+const fspeed = n => n > 0 ? fsize(n) + "/s" : "";
+const feta = s => s == null || s < 0 ? "" : s < 60 ? s + " s" : s < 3600 ? Math.round(s/60) + " min" : Math.floor(s/3600) + " h " + String(Math.round(s%3600/60)).padStart(2,"0");
+const fileName = j => ((j.target || (j.files||[])[0] || "").split(/[\\/]/).pop()) || j.title || "";
+const extOf = j => { const m = fileName(j).match(/\.([a-z0-9]{1,5})$/i); return m ? m[1].toUpperCase() : ""; };
 const initials = s => ({X:"𝕏",Instagram:"IG",TikTok:"TT",YouTube:"YT",Pixiv:"P",Giphy:"GIF",Tenor:"GIF"}[s] || (s||"?").slice(0,2).toUpperCase());
 
 let S = null;
@@ -352,15 +413,19 @@ function api(path, body){
 let toastT;
 function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("show"),2600); }
 
-function addText(text, fromInput){
-  if(!text || !text.trim()) return;
-  api("/api/add",{text, format: fromInput ? $("#fmt").value : "auto", explicit: !!fromInput}).then(r=>{
+function addText(text, fromInput, queue){
+  if(!text || !text.trim()){ if(queue) toast("Colle d'abord un lien dans la barre."); return; }
+  api("/api/add",{text, format: fromInput ? $("#fmt").value : "auto", explicit: !!fromInput, queue: queue || ""}).then(r=>{
+    if(r.found && r.added && queue === "night") toast(S.night ? "Ajouté : la file de nuit tourne en ce moment 🌙" : `Ajouté à la file de nuit 🌙 (à partir de ${S.cfg.nightStart})`);
     if(!r.found){ toast("Aucun lien trouvé."); if(fromInput){ const i=$("#url"); i.classList.remove("shake"); void i.offsetWidth; i.classList.add("shake"); } return; }
     if(fromInput) $("#url").value="";
     if(!r.added) toast(S && S.cfg.skipDupes ? "Déjà téléchargé — clique sur ↻ dans la liste pour le refaire." : "Déjà en cours.");
   }).catch(e=>toast(e.message));
 }
 $("#go").onclick = () => addText($("#url").value, true);
+$("#nightGo").onclick = () => addText($("#url").value, true, "night");
+$("#miniBtn").onclick = () => api("/api/mini");
+$("#afterDone").onchange = e => api("/api/power",{afterDone:e.target.value}).then(()=>{ if(e.target.value) toast(e.target.value==="shutdown" ? "Le PC s'éteindra quand tout sera fini (1 min pour annuler)." : "Le PC se mettra en veille quand tout sera fini."); });
 $("#url").addEventListener("keydown", e => { if(e.key==="Enter") addText($("#url").value, true); });
 document.addEventListener("paste", e => {
   if(e.target === $("#url")) return;
@@ -373,7 +438,6 @@ document.addEventListener("dragover", e=>e.preventDefault());
 document.addEventListener("drop", e=>{ e.preventDefault(); dragDepth=0; document.body.classList.remove("drag");
   addText(e.dataTransfer.getData("text/uri-list") || e.dataTransfer.getData("text/plain")); });
 
-$("#pick").onclick = () => api("/api/pickdir").catch(e=>toast(e.message));
 $("#opendir").onclick = () => {
   if(S && S.cfg.sort === "type" && S.cfg.sortRoot === "windows"){ $("#sortOpen").click(); return; }
   api("/api/opendir").catch(e=>toast(e.message));
@@ -474,9 +538,11 @@ function act(id, action){ api("/api/action",{id,action}).catch(e=>toast(e.messag
 const PANES = [
   {id:"general",   ic:"⚙️", name:"Général"},
   {id:"downloads", ic:"⬇️", name:"Téléchargements"},
+  {id:"night",     ic:"🌙", name:"Planification"},
   {id:"formats",   ic:"🎞️", name:"Qualité & formats"},
   {id:"sorting",   ic:"📂", name:"Dossiers & rangement"},
   {id:"accounts",  ic:"🔑", name:"Comptes & navigateur"},
+  {id:"models",    ic:"🤖", name:"Modèles IA"},
   {id:"notifs",    ic:"🔔", name:"Notifications"},
   {id:"look",      ic:"🎨", name:"Apparence"},
   {id:"history",   ic:"🕘", name:"Historique"},
@@ -498,6 +564,9 @@ const ROWS = {
   downloads: [
     {k:"defaultFormat", t:"seg", l:"Format par défaut", d:"Pour les liens copiés, l'extension et Ctrl + Alt + D. « Auto » garde la vidéo telle quelle et transforme les courtes vidéos muettes en GIF.",
       opts:[["auto","Auto"],["mp4","MP4"],["mkv","MKV"],["gif","GIF"],["mp3","MP3"]]},
+    {k:"connections", t:"seg", l:"Connexions par fichier", d:"Le moteur accéléré découpe chaque fichier (archives, programmes, modèles, vidéos directes) en plusieurs morceaux téléchargés en même temps. KasumiDL retient la limite de chaque serveur.",
+      opts:[[1,"1"],[2,"2"],[4,"4"],[8,"8"],[16,"16"],[32,"32"]]},
+    {k:"doneWindow", t:"sw", l:"Petite fenêtre « Terminé »", d:"Pour les fichiers (pas les vidéos copiées) : Ouvrir, Afficher dans le dossier ou Vérifier, d'un clic."},
     {k:"parallel", t:"seg", l:"Téléchargements en même temps", d:"Plus = plus rapide pour une série de liens, mais la connexion est partagée.", opts:[[1,"1"],[2,"2"],[3,"3"],[4,"4"],[5,"5"]]},
     {k:"rateLimit", t:"sel", l:"Limite de vitesse", d:"Pour ne pas saturer la connexion pendant une partie, un stream ou un appel.",
       opts:[[0,"Aucune"],[1,"1 Mo/s"],[2,"2 Mo/s"],[5,"5 Mo/s"],[10,"10 Mo/s"],[20,"20 Mo/s"],[50,"50 Mo/s"]]},
@@ -528,8 +597,34 @@ const ROWS = {
   accounts: [
     {k:"cookies", t:"sel", l:"Cookies du navigateur", d:"Pour les posts qui demandent d'être connecté (surtout Instagram). Firefox marche le mieux ; avec Chrome/Edge, préfère l'extension.",
       opts:[["","Aucun"],["firefox","Firefox"],["chrome","Chrome"],["edge","Edge"],["brave","Brave"],["opera","Opera"],["vivaldi","Vivaldi"]]},
-    {t:"custom", l:"Extension navigateur", d:"Un bouton « Télécharger » sur les vidéos, le clic droit, et ta connexion aux sites utilisée automatiquement (Chrome, Edge, Brave).",
+    {t:"custom", l:"Extension navigateur", d:"Un bouton « Télécharger » sur les vidéos, le clic droit, et ta connexion aux sites utilisée automatiquement (Chrome, Edge, Brave). Après une mise à jour de KasumiDL, redémarre le navigateur pour qu'elle se mette à jour.",
       btns:[["Installer l'extension", installExt]]},
+    {k:"capture", t:"sw", l:"Capturer les téléchargements du navigateur", d:"Ce que tu télécharges dans Chrome / Edge / Brave passe par KasumiDL : plus rapide, reprise après coupure, rangement auto. KasumiDL fermé = le navigateur télécharge normalement."},
+    {k:"captureMinMB", t:"sel", l:"Taille minimum", d:"Les petits fichiers restent au navigateur.", opts:[[0,"Tout"],[1,"1 Mo"],[5,"5 Mo"],[10,"10 Mo"],[50,"50 Mo"]], dep:"capture"},
+    {k:"captureSkip", t:"text", l:"Types laissés au navigateur", d:"Extensions séparées par des espaces. Ex. .pdf .torrent", ph:"Aucun", dep:"capture"},
+  ],
+  night: [
+    {k:"nightStart", t:"time", l:"Début de la plage", d:"La file de nuit démarre à cette heure."},
+    {k:"nightEnd", t:"time", l:"Fin de la plage", d:"Ce qui n'est pas fini est mis en pause et reprend la nuit suivante, là où il s'était arrêté."},
+    {k:"nightRate", t:"sel", l:"Vitesse pendant la plage", d:"Remplace la limite de vitesse habituelle pendant la nuit.",
+      opts:[[0,"Illimitée"],[1,"1 Mo/s"],[2,"2 Mo/s"],[5,"5 Mo/s"],[10,"10 Mo/s"],[20,"20 Mo/s"],[50,"50 Mo/s"]]},
+    {k:"nightAfter", t:"sel", l:"Quand la file de nuit est finie", d:"Avec une minute pour annuler depuis KasumiDL. Pour une seule fois, utilise plutôt « À la fin » en bas de la fenêtre.",
+      opts:[["","Ne rien faire"],["sleep","Mettre le PC en veille"],["shutdown","Éteindre le PC"]]},
+    {t:"custom", l:"Utilisation", d:()=>`Bouton 🌙 à côté de « Télécharger », ou 🌙 sur un élément de la liste. ${S.night ? "<b>La plage est en cours.</b>" : ""}`},
+  ],
+  models: [
+    {t:"custom", l:"Dossier ComfyUI", d:()=> S.modelDirs.comfy ? esc(S.modelDirs.comfy) : "<span class='warn'>Pas trouvé : choisis le dossier « models » de ComfyUI.</span>",
+      btns:()=>[["Choisir…",()=>api("/api/pickdir",{target:"comfyDir"}).catch(e=>toast(e.message))]].concat(S.cfg.comfyDir ? [["Auto",()=>set("comfyDir","")]] : [])},
+    {t:"custom", l:"Dossier LM Studio", d:()=> S.modelDirs.lmstudio ? esc(S.modelDirs.lmstudio) : "<span class='warn'>Pas trouvé : choisis le dossier des modèles de LM Studio.</span>",
+      btns:()=>[["Choisir…",()=>api("/api/pickdir",{target:"lmstudioDir"}).catch(e=>toast(e.message))]].concat(S.cfg.lmstudioDir ? [["Auto",()=>set("lmstudioDir","")]] : [])},
+    {k:"ggufQuant", t:"sel", l:"Quantification GGUF préférée", d:"Cochée d'office quand un dépôt en propose plusieurs. Q4_K_M = bon équilibre taille / qualité.",
+      opts:[["Q4_K_M","Q4_K_M (recommandé)"],["Q4_K_S","Q4_K_S"],["IQ4_XS","IQ4_XS"],["Q3_K_M","Q3_K_M"],["Q5_K_M","Q5_K_M"],["Q6_K","Q6_K"],["Q8_0","Q8_0"],["F16","F16"]]},
+    {k:"verifyHash", t:"sw", l:"Vérifier les fichiers (SHA-256)", d:"Compare chaque fichier téléchargé à l'empreinte publiée par Hugging Face ou Civitai : un fichier abîmé est signalé."},
+    {t:"head", l:"Hugging Face"},
+    {k:"hfToken", t:"text", pw:true, l:"Jeton d'accès", d:"Pour les modèles protégés (Llama, Flux dev…) : huggingface.co › Settings › Access Tokens, type « Read ».", ph:"hf_…"},
+    {k:"hfMirror", t:"sw", l:"Passer par hf-mirror.com", d:"Miroir à utiliser seulement si huggingface.co est lent ou bloqué chez toi."},
+    {t:"head", l:"Civitai"},
+    {k:"civitaiToken", t:"text", pw:true, l:"Clé API", d:"Nécessaire pour certains modèles (connexion obligatoire) : civitai.com › Paramètres › API Keys.", ph:"Aucune"},
   ],
   notifs: [
     {k:"notifyDetect", t:"sw", l:"Lien détecté", d:"Quand un lien copié part en téléchargement."},
@@ -589,6 +684,7 @@ $("#setClose").onclick = () => $("#setModal").hidden = true;
 $("#setModal").onclick = e => { if(e.target.id==="setModal") $("#setModal").hidden = true; };
 document.addEventListener("keydown", e => {
   if(e.key === "Escape" && !$("#setModal").hidden){ $("#setModal").hidden = true; }
+  if(e.key === "Escape" && !$("#detModal").hidden){ $("#detModal").hidden = true; detID = null; }
   if(e.key === "," && e.ctrlKey){ e.preventDefault(); openSettings(); }
 });
 function buildNav(){
@@ -635,8 +731,13 @@ function buildRows(pane){
       r.oninput = () => { out.textContent = R.fmt(+r.value); S.cfg[R.k] = +r.value; applyLook(); };
       r.onchange = () => set(R.k, +r.value);
       ctl.append(r, out); sync = () => { if(document.activeElement !== r){ r.value = val(R); out.textContent = R.fmt(+val(R)); } };
+    } else if(R.t === "time"){
+      const i = document.createElement("input"); i.type = "time"; i.className = "txt"; i.style.width = "110px";
+      i.onchange = () => { if(i.value) set(R.k, i.value).then(()=>toast("Enregistré ✓")); };
+      ctl.appendChild(i); sync = () => { if(document.activeElement !== i) i.value = S.cfg[R.k] || ""; };
     } else if(R.t === "text"){
       const i = document.createElement("input"); i.className = "txt"; i.placeholder = R.ph || ""; i.spellcheck = false;
+      if(R.pw){ i.type = "password"; i.autocomplete = "off"; }
       const save = () => { if(i.value.trim() !== (S.cfg[R.k]||"")) set(R.k, i.value.trim()).then(()=>toast("Enregistré ✓")); };
       i.onchange = save; i.onkeydown = e => { if(e.key === "Enter") i.blur(); };
       ctl.appendChild(i); sync = () => { if(document.activeElement !== i) i.value = S.cfg[R.k] || ""; };
@@ -732,8 +833,9 @@ function renderFooter(){
   const auto = S.cfg.sort === "type" && S.cfg.sortRoot === "windows";
   $("#dir").textContent = auto ? "Rangement auto : Images / Vidéos / Musique › ClipDL" : S.cfg.sort === "type" ? S.cfg.outDir + " (par type)" : S.cfg.outDir;
   $("#dir").title = S.cfg.outDir;
-  $("#pick").hidden = auto;
   $("#t-watch").classList.toggle("on", S.cfg.watch);
+  $("#totSpeed").textContent = S.speed > 0 ? "⬇ " + fspeed(S.speed) : "";
+  if(document.activeElement !== $("#afterDone")) $("#afterDone").value = S.afterDone || "";
   if(lastDefFmt !== S.cfg.defaultFormat && document.activeElement !== $("#fmt")){ lastDefFmt = S.cfg.defaultFormat; $("#fmt").value = S.cfg.defaultFormat; }
   $("#clear").hidden = !S.jobs.some(j=>j.status==="done"||j.status==="canceled");
   $("#tip").innerHTML = S.cfg.watch
@@ -759,9 +861,16 @@ function stateText(j){
   switch(j.status){
     case "pending": return "En attente";
     case "running": if(j.phase === "wait-deno") return "Installation du module YouTube…";
+      if(j.phase === "verify") return `Vérification SHA-256… ${Math.floor(Math.max(0,j.pct))} %`;
+      if(j.phase === "probe" || j.phase === "model") return "Connexion…";
+      if(j.kind && !(j.pct>=0) && !j.done) return "Démarrage…";
+      if(j.kind) return (j.pct>=0 ? Math.floor(j.pct) + " %" : fsize(j.done)) + (j.speed>0 ? " · " + fspeed(j.speed) : "") + (j.eta>0 ? " · " + feta(j.eta) : "") + (j.conns>1 ? ` · ${j.conns} connexions` : "");
       if(j.phase && j.phase.startsWith("convert")) return "Conversion en " + (j.phase.split("-")[1]||"gif").toUpperCase() + "…";
-      return j.pct>=0 ? `${j.pct.toFixed(0)} %${j.part?` · piste ${j.part+1}`:""}` : "Analyse…";
-    case "done": return "Terminé" + (j.files && j.files.length>1 ? ` · ${j.files.length} fichiers` : "");
+      return j.pct>=0 ? `${j.pct.toFixed(0)} %${j.part?` · piste ${j.part+1}`:""}${j.speed>0 ? " · " + fspeed(j.speed) : ""}${j.eta>0 ? " · " + feta(j.eta) : ""}` : "Analyse…";
+    case "done": return "Terminé" + (j.files && j.files.length>1 ? ` · ${j.files.length} fichiers` : "") + (j.kind && j.size > 0 ? " · " + fsize(j.size) : "") + (j.sha === "ok" ? " · vérifié ✓" : j.sha === "bad" ? " · abîmé ✗" : "");
+    case "paused": return "En pause" + (j.size > 0 ? ` · ${fsize(j.done)} / ${fsize(j.size)}` : "");
+    case "scheduled": return "Cette nuit 🌙 (" + S.cfg.nightStart + ")";
+    case "choose": return "Choisis les fichiers";
     case "error": return "Erreur";
     case "canceled": return "Annulé";
   }
@@ -775,22 +884,24 @@ function renderJob(j){
     el = document.createElement("div");
     el.innerHTML = `<div class="thumb"></div><div class="meta"><div class="title"></div>
       <div class="sub"><span class="badge"></span><span class="who"></span><span class="state"></span><span class="when"></span></div>
-      <div class="prog"><i></i></div><div class="errmsg"></div></div><div class="acts"></div>`;
+      <div class="note"></div><div class="prog"><i></i></div><div class="errmsg"></div><div class="pick"></div></div><div class="acts"></div>`;
     el.addEventListener("dblclick", ()=>{ if(el.dataset.status==="done") act(j.id,"open"); });
-    el.addEventListener("click", e=>{ const b=e.target.closest("button[data-a]"); if(b){ e.stopPropagation(); act(j.id,b.dataset.a); } });
+    el.addEventListener("click", e=>{ const b=e.target.closest("button[data-a]"); if(b){ e.stopPropagation(); if(b.dataset.a==="details") openDetails(j.id); else act(j.id,b.dataset.a); } });
     nodes.set(j.id, el);
   }
-  const sig = JSON.stringify([j.status,j.title,j.uploader,j.thumb,j.pct,j.part,j.err,j.phase,j.site,j.format,(j.files||[]).length,j.time]);
+  const sig = JSON.stringify([j.status,j.title,j.uploader,j.thumb,j.pct,j.part,j.err,j.phase,j.site,j.format,(j.files||[]).length,j.time,j.speed,j.eta,j.conns,j.done,j.size,j.queue,j.sha,j.note,(j.choices||[]).length,j.target]);
   if(el.dataset.sig === sig) return el;
   el.dataset.sig = sig; el.dataset.status = j.status;
   el.className = "item st-" + j.status;
-  el.title = j.status==="done" ? "Double-clic pour lire" : j.url;
+  el.title = j.status==="done" ? (j.kind ? "Double-clic pour ouvrir" : "Double-clic pour lire") : j.url;
 
   const th = el.querySelector(".thumb");
-  if(th.dataset.src !== (j.thumb||"")){
-    th.dataset.src = j.thumb||"";
-    th.innerHTML = initials(j.site);
-    th.className = "thumb " + badgeClass(j.site);
+  const thKey = (j.thumb||"") + "|" + (j.kind && !j.thumb ? extOf(j) : "");
+  if(th.dataset.src !== thKey){
+    th.dataset.src = thKey;
+    const ex = j.kind && !j.thumb ? extOf(j) : "";
+    th.innerHTML = ex || (j.kind === "model" ? "IA" : initials(j.site));
+    th.className = "thumb " + (ex || j.kind === "model" ? "ext " : "") + badgeClass(j.site);
     if(j.thumb){ const im=new Image(); im.referrerPolicy="no-referrer"; im.onerror=()=>im.remove(); im.src=j.thumb; th.appendChild(im); }
   }
   let ok = th.querySelector(".ok");
@@ -800,24 +911,123 @@ function renderJob(j){
   el.querySelector(".title").textContent = j.title || j.url;
   const b = el.querySelector(".badge"); b.textContent = j.site; b.className = "badge " + badgeClass(j.site);
   el.querySelector(".who").textContent = j.uploader ? "@"+j.uploader.replace(/^@/,"") : "";
-  el.querySelector(".state").textContent = (j.format && j.format!=="auto" ? "· " + j.format.toUpperCase() + " " : "") + "· " + stateText(j);
+  el.querySelector(".state").textContent = (j.format && j.format!=="auto" && j.format!=="file" ? "· " + j.format.toUpperCase() + " " : "") + "· " + stateText(j);
   const pg = el.querySelector(".prog");
-  pg.style.display = (j.status==="running"||j.status==="pending") ? "" : "none";
+  pg.style.display = (j.status==="running"||j.status==="pending"||(j.status==="paused"&&j.size>0)) ? "" : "none";
   pg.classList.toggle("indet", j.status==="running" && (!(j.pct>=0) || (j.phase||"").startsWith("convert")));
-  pg.querySelector("i").style.width = j.status==="running" && j.pct>=0 ? j.pct+"%" : (j.status==="pending"?"0":"");
+  pg.querySelector("i").style.width = (j.status==="running"||j.status==="paused") && j.pct>=0 ? j.pct+"%" : (j.status==="pending"?"0":"");
   el.querySelector(".errmsg").textContent = j.status==="error" ? j.err : "";
   el.querySelector(".when").textContent = j.status==="done" && j.time ? "· " + when(j.time) : "";
+  el.querySelector(".note").textContent = j.note || "";
+  el.querySelector(".note").style.display = j.note ? "" : "none";
+  const pk = el.querySelector(".pick");
+  if(j.status === "choose") renderPicker(pk, j); else if(pk.firstChild) pk.innerHTML = "";
   el.dataset.q = [j.title, j.uploader, j.site, j.url, j.format].join(" ").toLowerCase();
 
-  const btn = (a,t) => `<button class="icon" data-a="${a}" title="${t}">${ICONS[{open:"play",reveal:"folder",retry:"retry",cancel:"stop",remove:"trash"}[a]]}</button>`;
+  const btn = (a,t) => `<button class="icon" data-a="${a}" title="${t}">${ICONS[{open:"play",reveal:"folder",retry:"retry",cancel:"stop",remove:"trash",pause:"pause",resume:"play",now:"play",night:"moon",details:"info"}[a]]}</button>`;
   let acts = "";
-  if(j.status==="done") acts = btn("open","Lire") + btn("reveal","Afficher dans le dossier") + btn("retry","Re-télécharger") + btn("remove","Retirer de la liste");
-  else if(j.status==="running"||j.status==="pending") acts = btn("cancel","Annuler");
-  else acts = btn("retry","Réessayer") + btn("remove","Retirer de la liste");
+  const det = j.kind || j.hist ? btn("details","Détails (vitesse, connexions…)") : "";
+  if(j.status==="done") acts = btn("open", j.kind ? "Ouvrir" : "Lire") + btn("reveal","Afficher dans le dossier") + det + btn("retry","Re-télécharger") + btn("remove","Retirer de la liste");
+  else if(j.status==="running") acts = det + btn("pause","Pause (reprend où il en était)") + btn("cancel","Annuler");
+  else if(j.status==="pending") acts = btn("night","Plutôt cette nuit") + btn("pause","Pause") + btn("cancel","Annuler");
+  else if(j.status==="paused") acts = btn("resume","Reprendre") + btn("night","Reprendre cette nuit") + btn("cancel","Annuler");
+  else if(j.status==="scheduled") acts = btn("now","Tout de suite") + btn("cancel","Annuler");
+  else if(j.status==="choose") acts = btn("cancel","Annuler");
+  else acts = btn("retry","Réessayer") + btn("night","Réessayer cette nuit") + btn("remove","Retirer de la liste");
   el.querySelector(".acts").innerHTML = acts;
   return el;
 }
 
+// ---------------------------------------------------------------- modeles : choix des fichiers
+const pickSel = new Map(); // id -> {files:Set, dest}
+const DESTS = [["auto","Dossier automatique (recommandé)"],["checkpoints","ComfyUI › checkpoints"],["loras","ComfyUI › loras"],["vae","ComfyUI › vae"],
+  ["diffusion_models","ComfyUI › diffusion_models"],["text_encoders","ComfyUI › text_encoders"],["unet","ComfyUI › unet (GGUF)"],["embeddings","ComfyUI › embeddings"],
+  ["controlnet","ComfyUI › controlnet"],["upscale_models","ComfyUI › upscale_models"],["clip_vision","ComfyUI › clip_vision"],["lmstudio","LM Studio"],["downloads","Dossier KasumiDL › Modèles"]];
+const subName = s => s === "lmstudio" ? "LM Studio" : s === "downloads" ? "KasumiDL" : "ComfyUI › " + s;
+function renderPicker(box, j){
+  let st = pickSel.get(j.id);
+  if(!st){ st = {files: new Set(j.choices.filter(c=>c.sel).map(c=>c.path)), dest: "auto"}; pickSel.set(j.id, st); }
+  if(box.dataset.built === String(j.id)) return;
+  box.dataset.built = String(j.id);
+  box.innerHTML = `<div class="picker"><div class="files"></div><div class="pf"><select class="dst"></select><span class="tot2"></span><button class="primary go">Télécharger</button></div></div>`;
+  const L = box.querySelector(".files"), sel = box.querySelector(".dst");
+  for(const [v,l] of DESTS){ const o=document.createElement("option"); o.value=v; o.textContent=l; sel.appendChild(o); }
+  sel.value = st.dest; sel.onchange = () => { st.dest = sel.value; upd(); };
+  const upd = () => {
+    const pick = j.choices.filter(c=>st.files.has(c.path)), tot = pick.reduce((a,c)=>a+c.size,0);
+    box.querySelector(".tot2").textContent = pick.length ? `${pick.length} fichier${pick.length>1?"s":""} · ${fsize(tot)}` : "Rien de coché";
+    box.querySelector(".go").disabled = !pick.length;
+    L.querySelectorAll(".d").forEach((d,i)=>{ const c=j.choices[i]; d.textContent = st.dest==="auto" ? "→ " + subName(c.sub) : ""; });
+  };
+  j.choices.forEach(c => {
+    const lb = document.createElement("label");
+    lb.innerHTML = `<input type="checkbox"><span class="p"></span><span class="d"></span><span class="z"></span>`;
+    lb.querySelector("input").checked = st.files.has(c.path);
+    lb.querySelector("input").onchange = e => { e.target.checked ? st.files.add(c.path) : st.files.delete(c.path); upd(); };
+    lb.querySelector(".p").textContent = c.path + (c.note ? "  ·  " + c.note : "");
+    lb.querySelector(".p").title = c.path;
+    lb.querySelector(".z").textContent = c.size ? fsize(c.size) : "";
+    L.appendChild(lb);
+  });
+  box.querySelector(".go").onclick = e => { e.stopPropagation(); api("/api/model",{id:j.id, files:[...st.files], dest:st.dest}).then(()=>toast("C'est parti ✓")).catch(err=>toast(err.message)); };
+  box.querySelector(".picker").addEventListener("dblclick", e => e.stopPropagation());
+  upd();
+}
+// ---------------------------------------------------------------- details d'un telechargement
+let detID = null;
+function openDetails(id){ detID = id; $("#detModal").hidden = false; renderDetails(); }
+$("#detClose").onclick = () => { $("#detModal").hidden = true; detID = null; };
+$("#detModal").onclick = e => { if(e.target.id === "detModal"){ $("#detModal").hidden = true; detID = null; } };
+function renderDetails(){
+  if(detID == null || $("#detModal").hidden) return;
+  const j = S.jobs.find(x => x.id === detID);
+  if(!j){ $("#detModal").hidden = true; detID = null; return; }
+  $("#detTitle").textContent = fileName(j) || j.title || j.url;
+  $("#detUrl").textContent = j.url;
+  const run = j.status === "running";
+  const kv = [
+    ["Taille", j.size > 0 ? fsize(j.size) : "inconnue"],
+    ["Téléchargé", j.size > 0 ? `${fsize(j.done)} · ${Math.floor(Math.max(0,j.pct))} %` : fsize(j.done)],
+    [run ? "Vitesse" : "Vitesse moyenne", run ? (fspeed(j.speed) || "—") : (fspeed(j.avgSpeed) || "—")],
+    [run ? "Temps restant" : "Durée", run ? (feta(j.eta) || "—") : (j.took ? feta(j.took) : "—")],
+    ["Connexions", j.kind ? (run ? `${j.conns} actives` : (j.ranges ? "découpage possible" : "une seule")) : "yt-dlp"],
+    ["Reprise", j.kind ? (j.ranges ? "oui ✓" : "non (serveur)") : "oui"],
+  ];
+  $("#detKV").innerHTML = kv.map(([k,v]) => `<div><small>${k}</small><b>${esc(v)}</b></div>`).join("") +
+    `<div style="grid-column:1/-1"><small>Fichier</small><b style="font-size:12.5px;font-weight:500">${esc(j.target || (j.files||[])[0] || "—")}</b></div>`;
+  const segs = j.segMap || [];
+  $("#detSegBox").hidden = !segs.length;
+  $("#detSeg").innerHTML = segs.map(([a,b,p]) => `<i style="left:${a*100}%;width:${Math.max(0,(p-a)*100)}%"></i><i class="w" style="left:${a*100}%;width:${(b-a)*100}%"></i>`).join("");
+  const h = j.hist || [];
+  $("#detGraphBox").hidden = h.length < 2;
+  if(h.length >= 2){
+    const mx = Math.max(...h, 1), n = 120, W = 600, H = 120;
+    const pts = h.map((v,i) => `${(W - (h.length-1-i) * W/(n-1)).toFixed(1)},${(H - 8 - v/mx*(H-22)).toFixed(1)}`);
+    const first = pts[0].split(",")[0];
+    $("#detGraph").innerHTML = `<defs><linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--a2)" stop-opacity=".55"/><stop offset="1" stop-color="var(--a1)" stop-opacity=".05"/></linearGradient></defs>
+      <polygon points="${first},${H} ${pts.join(" ")} ${W},${H}" fill="url(#gg)"/><polyline points="${pts.join(" ")}" fill="none" stroke="var(--a2)" stroke-width="2"/>
+      <text x="8" y="16" fill="#cbb" font-size="12">max ${esc(fspeed(mx))}</text>`;
+  }
+  const sh = $("#detSha");
+  sh.className = "sha" + (j.sha === "ok" ? " ok" : j.sha === "bad" ? " bad" : "");
+  sh.textContent = j.sha === "computing" ? `Calcul… ${Math.floor(Math.max(0,j.pct))} %` : j.sha === "ok" ? "✓ Vérifié : " + j.shaVal : j.sha === "bad" ? "✗ Ne correspond pas à l'empreinte attendue" : j.shaVal || (j.status === "done" ? "Pas encore calculée." : "—");
+  const B = $("#detBtns"); B.innerHTML = "";
+  const mk = (l, fn, cls) => { const b = document.createElement("button"); b.textContent = l; if(cls) b.className = cls; b.onclick = fn; B.appendChild(b); };
+  if(j.status === "done"){
+    mk("Ouvrir", () => act(j.id,"open"), "primary"); mk("Afficher dans le dossier", () => act(j.id,"reveal"));
+    if(!j.shaVal && j.sha !== "computing") mk("Vérifier (SHA-256)", () => act(j.id,"verify"));
+  }
+  if(run) mk("Pause", () => act(j.id,"pause"));
+  if(j.status === "paused") mk("Reprendre", () => act(j.id,"resume"), "primary");
+  B.querySelectorAll(".primary").forEach(b => b.style.cssText = "padding:7px 16px;border-radius:10px");
+}
+function renderPower(){
+  const box = $("#powerbox");
+  if(!S.power){ box.innerHTML = ""; return; }
+  const what = S.power === "shutdown" ? "Extinction du PC" : "Mise en veille";
+  box.innerHTML = `<div class="power"><span style="font-size:20px">🌙</span><div class="t"><b>${what} dans ${S.powerLeft} s</b><br><small style="color:#d9c8f0">Tous les téléchargements sont finis.</small></div><button class="primary" id="powerNo" style="padding:7px 16px;border-radius:10px">Annuler</button></div>`;
+  $("#powerNo").onclick = () => api("/api/power",{cancel:true}).then(()=>toast("Annulé."));
+}
 function renderList(){
   const list = $("#list");
   if(!S.jobs.length){
@@ -847,10 +1057,10 @@ $("#filter").addEventListener("input", applyFilter);
 
 function render(){
   renderThemes(); applyLook();
-  renderPill(); renderUpdate(); renderFooter(); renderList(); renderPixiv(); renderSort(); syncSettings();
+  renderPill(); renderUpdate(); renderPower(); renderFooter(); renderList(); renderPixiv(); renderSort(); syncSettings(); renderDetails();
   if(S.uiCmd === "settings" && S.uiCmdSeq !== lastCmdSeq){ lastCmdSeq = S.uiCmdSeq; openSettings(); }
   const n = S.jobs.filter(j=>j.status==="running"||j.status==="pending").length;
-  document.title = n ? `KasumiDL (${n})` : "KasumiDL";
+  document.title = n ? `KasumiDL (${n})${S.speed > 0 ? " · " + fspeed(S.speed) : ""}` : "KasumiDL";
 }
 
 function connect(){

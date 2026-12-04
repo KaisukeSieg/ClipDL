@@ -16,7 +16,23 @@ var typeOf = map[string]string{
 	".mp3": "music", ".m4a": "music", ".opus": "music", ".flac": "music", ".wav": "music", ".ogg": "music", ".aac": "music",
 }
 
-var catNames = map[string]string{"images": "Images", "videos": "Vidéos", "music": "Musique", "other": "Autres"}
+var catNames = map[string]string{"images": "Images", "videos": "Vidéos", "music": "Musique", "other": "Autres",
+	"archives": "Archives", "programs": "Programmes", "documents": "Documents", "models": "Modèles"}
+
+func init() { // v4 : fichiers du moteur accéléré
+	for cat, exts := range map[string]string{
+		"archives":  ".zip .rar .7z .tar .gz .tgz .bz2 .xz .zst .iso .img",
+		"programs":  ".exe .msi .msix .appx .apk .xapk .dmg .deb .rpm .appimage .jar .bat",
+		"documents": ".pdf .epub .cbz .cbr .doc .docx .xls .xlsx .ppt .pptx .odt .ods .csv .txt .psd .clip .kra .ttf .otf",
+		"models":    ".safetensors .gguf .ckpt .pt .pth .onnx .blend .fbx .obj .glb .vrm .pmx .unitypackage",
+	} {
+		for _, e := range strings.Fields(exts) {
+			if typeOf[e] == "" {
+				typeOf[e] = cat
+			}
+		}
+	}
+}
 
 // Sous-dossier de format : .jpeg -> JPG, .gif -> GIF…
 func formatFolder(ext string) string {

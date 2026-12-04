@@ -26,14 +26,17 @@ func openAppWindow(u string) {
 	}
 }
 
-func startupSupported() bool    { return false }
-func startupEnabled() bool      { return false }
-func setStartup(bool) error     { return errors.New("non disponible ici") }
-func runTray(*App)              {}
-func trayNotify(string, string) {}
-func trayRemove()               {}
-func setHotkey(bool)            {}
-func setNotifySound(bool)       {}
+func startupSupported() bool     { return false }
+func startupEnabled() bool       { return false }
+func setStartup(bool) error      { return errors.New("non disponible ici") }
+func runTray(*App)               {}
+func trayNotify(string, string)  {}
+func trayRemove()                {}
+func setHotkey(bool)             {}
+func openMiniWindow(h string)    { openAppWindow("http://" + h + "/mini") }
+func openDoneWindow(string, int) {}
+func powerAction(what string)    { fmt.Fprintln(os.Stderr, "power:", what) }
+func setNotifySound(bool)        {}
 
 func ensureProtocol()            {}
 func setClipboardText(string)    {}

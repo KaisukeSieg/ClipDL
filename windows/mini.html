@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>KasumiDL mini</title>
+<link rel="icon" href="/icon.png">
+<style>
+:root{--bg:#120a11;--panel:#1d1119;--panel2:#2a1826;--line:#3b2333;--text:#f4ece4;--muted:#a8909f;--ok:#1fb5a8;--err:#f87171;--grad:linear-gradient(135deg,#b3214f,#f07a1e)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{font:13px/1.4 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;background:radial-gradient(400px 200px at 0% 0%,#b3214f30,transparent 70%),var(--bg);color:var(--text);display:flex;flex-direction:column;user-select:none;overflow:hidden}
+header{display:flex;align-items:center;gap:9px;padding:10px 12px 8px}
+header img{width:26px;height:26px}
+header b{font-size:14px}
+.tot{margin-left:auto;font-size:12px;color:#ffd2b0;font-variant-numeric:tabular-nums}
+button{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:3px 8px;cursor:pointer}
+button:hover{background:#35202f}
+#list{flex:1;overflow:auto;padding:0 10px 10px;display:flex;flex-direction:column;gap:6px}
+.j{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:7px 9px}
+.t{display:flex;gap:6px;align-items:center}
+.t span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:560}
+.t button{padding:1px 7px;font-size:12px}
+.s{font-size:11.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.bar{height:4px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:5px}
+.bar i{display:block;height:100%;background:var(--grad);transition:width .4s}
+.empty{margin:auto;text-align:center;color:var(--muted);font-size:12.5px;padding:20px}
+.drop{position:fixed;inset:6px;border:2px dashed #f07a1e;border-radius:14px;background:#b3214f22;display:none;place-items:center;font-weight:600}
+body.drag .drop{display:grid}
+</style>
+</head>
+<body>
+<header><img src="/icon.png" alt=""><b>KasumiDL</b><span class="tot" id="tot"></span><button id="open" title="Ouvrir la grande fenêtre">⤢</button></header>
+<div id="list"></div>
+<div class="drop">Lâche le lien ici</div>
+<script>
+const $ = s => document.querySelector(s);
+const api = (p, b) => fetch(p, {method:"POST", headers:{"X-ClipDL":"1","Content-Type":"application/json"}, body:JSON.stringify(b||{})});
+const size = n => n >= 1073741824 ? (n/1073741824).toFixed(2).replace(".",",")+" Go" : n >= 1048576 ? (n/1048576).toFixed(1).replace(".",",")+" Mo" : Math.max(0,Math.round(n/1024))+" Ko";
+const speed = n => n > 0 ? size(n) + "/s" : "";
+const eta = s => s < 0 || s == null ? "" : s < 60 ? s + " s" : s < 3600 ? Math.round(s/60) + " min" : Math.floor(s/3600) + " h " + Math.round(s%3600/60) + " min";
+const ST = {pending:"En attente", paused:"En pause", scheduled:"Cette nuit 🌙", choose:"Choisis les fichiers dans KasumiDL"};
+$("#open").onclick = () => api("/api/open");
+document.addEventListener("paste", e => { const t = e.clipboardData.getData("text"); if(t) api("/api/add", {text:t}); });
+let dd = 0;
+document.addEventListener("dragenter", e => { e.preventDefault(); dd++; document.body.classList.add("drag"); });
+document.addEventListener("dragleave", () => { if(--dd <= 0){ dd = 0; document.body.classList.remove("drag"); } });
+document.addEventListener("dragover", e => e.preventDefault());
+document.addEventListener("drop", e => { e.preventDefault(); dd = 0; document.body.classList.remove("drag");
+  api("/api/add", {text: e.dataTransfer.getData("text/uri-list") || e.dataTransfer.getData("text/plain")}); });
+function render(S){
+  const act = S.jobs.filter(j => ["running","pending","paused","scheduled","choose"].includes(j.status));
+  $("#tot").textContent = S.speed > 0 ? "⬇ " + speed(S.speed) : "";
+  document.title = "KasumiDL mini" + (act.length ? " · " + act.length : "");
+  const L = $("#list");
+  if(!act.length){ L.innerHTML = `<div class="empty">Rien en cours.<br>Copie ou glisse un lien ici.</div>`; return; }
+  L.innerHTML = "";
+  for(const j of act.slice(-12).reverse()){
+    const d = document.createElement("div"); d.className = "j";
+    let st = ST[j.status] || "";
+    if(j.status === "running"){
+      st = (j.pct >= 0 ? Math.floor(j.pct) + " %" : "…") + (j.speed > 0 ? " · " + speed(j.speed) : "") + (j.eta > 0 ? " · " + eta(j.eta) : "") + (j.conns > 1 ? " · " + j.conns + " connexions" : "");
+      if(j.phase === "verify") st = "Vérification… " + Math.floor(j.pct) + " %";
+    }
+    const btn = j.status === "running" || j.status === "pending" ? `<button data-a="pause" title="Pause">⏸</button>` : j.status === "paused" || j.status === "scheduled" ? `<button data-a="resume" title="Reprendre">▶</button>` : "";
+    d.innerHTML = `<div class="t"><span></span>${btn}</div><div class="s"></div>` + (j.status === "running" || j.status === "paused" ? `<div class="bar"><i style="width:${Math.max(0,j.pct)}%"></i></div>` : "");
+    d.querySelector(".t span").textContent = j.title || j.url;
+    d.querySelector(".s").textContent = st;
+    const b = d.querySelector("button[data-a]");
+    if(b) b.onclick = () => api("/api/action", {id:j.id, action: b.dataset.a === "resume" && j.status === "scheduled" ? "now" : b.dataset.a});
+    L.appendChild(d);
+  }
+}
+const es = new EventSource("/api/events");
+es.onmessage = e => render(JSON.parse(e.data));
+es.onerror = () => { $("#list").innerHTML = `<div class="empty">KasumiDL est fermé.</div>`; };
+</script>
+</body>
+</html>

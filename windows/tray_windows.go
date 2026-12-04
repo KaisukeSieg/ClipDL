@@ -324,6 +324,7 @@ func showTrayMenu(hwnd uintptr) {
 	add(1, mfString|mfDefault, "Ouvrir KasumiDL")
 	add(2, mfString, "Ouvrir le dossier des vidéos")
 	add(9, mfString, "Paramètres…")
+	add(10, mfString, "Mini-fenêtre (toujours visible)")
 	pAppendMenuW.Call(m, mfSeparator, 0, 0)
 	add(3, mfString|chk(watch), "Télécharger automatiquement les liens copiés")
 	add(4, mfString|chk(startup), "Lancer au démarrage de Windows")
@@ -362,6 +363,8 @@ func showTrayMenu(hwnd uintptr) {
 		go func() { _ = a.checkUpdate(true) }()
 	case 9:
 		a.openSettings()
+	case 10:
+		openMiniWindow(a.host)
 	case 6, 7:
 		a.mu.Lock()
 		if cmd == 6 {

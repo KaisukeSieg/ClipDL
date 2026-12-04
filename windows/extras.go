@@ -55,6 +55,31 @@ func (a *App) process(ctx context.Context, j *Job, o jobOpts, ffDir string, hasF
 	var files []string
 	var msg string
 
+	if j.Kind == "model" && j.req == nil {
+		return a.runModel(ctx, j, o)
+	}
+	if j.req == nil && pixivID(u) == "" && giphyID(u) == "" && (fileExt(u) != "" || videoExts[mediaExt(u)]) {
+		a.update(j, func() { j.Kind, j.req = "file", &FileReq{URL: u} })
+	}
+	if j.req != nil { // fichier : moteur accelere (archives, programmes, documents, videos directes…)
+		f, err := a.runFile(ctx, j, o, j.req)
+		if err != nil {
+			if a.isPausing(j) || a.isCanceled(j) {
+				return nil, ""
+			}
+			if err == errHTML && j.Kind == "file" && j.Format != "file" {
+				a.update(j, func() { j.Kind, j.req = "", nil }) // finalement une page : on laisse yt-dlp essayer
+				return a.process(ctx, j, o, ffDir, hasFF)
+			}
+			return nil, "Téléchargement impossible : " + err.Error()
+		}
+		files = []string{f}
+		if j.Format != "file" && ff != "" { // ex. lien direct .mp4 : GIF auto, MP3…
+			files = a.applyFormat(ctx, j, ff, files, o)
+		}
+		return files, ""
+	}
+
 	switch {
 	case pixivID(u) != "":
 		files, msg = a.runPixiv(ctx, j, o, ff)
@@ -84,6 +109,9 @@ func (a *App) process(ctx context.Context, j *Job, o jobOpts, ffDir string, hasF
 			var m2 string
 			if tweetID(u) != "" {
 				f2, m2 = a.runFxTwitter(ctx, j, o) // marche aussi pour les photos et les GIF
+			} else if f, err := a.runFile(ctx, j, o, &FileReq{URL: u}); err == nil {
+				f2, m2 = []string{f}, "" // lien direct vers un fichier
+				a.update(j, func() { j.Kind = "file" })
 			} else {
 				f2, m2 = a.runPage(ctx, j, o)
 			}
@@ -112,6 +140,12 @@ func nothingFound(msg string) bool {
 		}
 	}
 	return false
+}
+
+func (a *App) isPausing(j *Job) bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return j.pausing
 }
 
 func (a *App) isCanceled(j *Job) bool {

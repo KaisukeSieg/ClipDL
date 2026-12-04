@@ -5,6 +5,7 @@ package main
 import (
 	"encoding/base64"
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -142,7 +143,9 @@ func pickFolder(initial string) (string, error) {
 	return s, nil
 }
 
-func openAppWindow(u string) {
+func openAppWindow(u string) { openAppWindowSize(u, 940, 720) }
+
+func openAppWindowSize(u string, w, h int) {
 	var cands []string
 	for _, env := range []string{"ProgramFiles(x86)", "ProgramFiles", "LocalAppData"} {
 		if base := os.Getenv(env); base != "" {
@@ -154,7 +157,7 @@ func openAppWindow(u string) {
 	}
 	for _, c := range cands {
 		if _, err := os.Stat(c); err == nil {
-			cmd := exec.Command(c, "--app="+u, "--window-size=940,720")
+			cmd := exec.Command(c, "--app="+u, fmt.Sprintf("--window-size=%d,%d", w, h))
 			if cmd.Start() == nil {
 				return
 			}
@@ -301,9 +304,11 @@ var (
 	pSetForegroundWindow      = user32.NewProc("SetForegroundWindow")
 	pBringWindowToTop         = user32.NewProc("BringWindowToTop")
 
-	findMu    sync.Mutex
-	findFound uintptr
-	findCB    = syscall.NewCallback(enumFindWindow) // cree une seule fois (nombre de callbacks limite)
+	findMu        sync.Mutex
+	findFound     uintptr
+	findMatch     func(string) bool
+	pSetWindowPos = user32.NewProc("SetWindowPos")
+	findCB        = syscall.NewCallback(enumFindWindow) // cree une seule fois (nombre de callbacks limite)
 )
 
 func enumFindWindow(h, _ uintptr) uintptr {
@@ -322,7 +327,7 @@ func enumFindWindow(h, _ uintptr) uintptr {
 	}
 	pGetWindowTextW.Call(h, uintptr(unsafe.Pointer(&buf[0])), 256)
 	t := syscall.UTF16ToString(buf)
-	if t == "ClipDL" || t == "KasumiDL" || strings.HasPrefix(t, "ClipDL (") || strings.HasPrefix(t, "KasumiDL (") {
+	if findMatch(t) {
 		findFound = h
 		return 0
 	}
@@ -334,6 +339,9 @@ func focusAppWindow() bool {
 	findMu.Lock()
 	defer findMu.Unlock()
 	findFound = 0
+	findMatch = func(t string) bool {
+		return t == "ClipDL" || t == "KasumiDL" || strings.HasPrefix(t, "ClipDL (") || strings.HasPrefix(t, "KasumiDL (")
+	}
 	pEnumWindows.Call(findCB, 0)
 	h := findFound
 	if h == 0 {
@@ -374,4 +382,53 @@ func pickImageFile() (string, error) {
 		return "", errors.New("sélecteur de fichier indisponible")
 	}
 	return strings.TrimSpace(strings.TrimPrefix(string(out), "\uFEFF")), nil
+}
+
+// Garde au premier plan la fenêtre dont le titre commence par prefix (mini-fenêtre).
+func keepOnTop(prefix string) bool {
+	findMu.Lock()
+	defer findMu.Unlock()
+	findFound = 0
+	findMatch = func(t string) bool { return strings.HasPrefix(t, prefix) }
+	pEnumWindows.Call(findCB, 0)
+	if findFound == 0 {
+		return false
+	}
+	hwndTopmost := ^uintptr(0)                                           // HWND_TOPMOST = -1
+	pSetWindowPos.Call(findFound, hwndTopmost, 0, 0, 0, 0, 0x1|0x2|0x10) // NOSIZE | NOMOVE | NOACTIVATE
+	return true
+}
+
+func openMiniWindow(host string) {
+	openAppWindowSize("http://"+host+"/mini", 380, 300)
+	go func() {
+		for i := 0; i < 40 && !keepOnTop("KasumiDL mini"); i++ {
+			time.Sleep(250 * time.Millisecond)
+		}
+	}()
+}
+
+func openDoneWindow(host string, id int) {
+	openAppWindowSize(fmt.Sprintf("http://%s/done?id=%d", host, id), 460, 270)
+	go func() {
+		for i := 0; i < 40 && !keepOnTop("Terminé · "); i++ {
+			time.Sleep(250 * time.Millisecond)
+		}
+	}()
+}
+
+// Extinction ou mise en veille du PC (après le compte à rebours de KasumiDL).
+func powerAction(what string) {
+	var cmd *exec.Cmd
+	switch what {
+	case "shutdown":
+		cmd = exec.Command("shutdown", "/s", "/t", "5", "/c", "KasumiDL : téléchargements terminés")
+	case "sleep":
+		cmd = exec.Command("powershell", "-NoProfile", "-WindowStyle", "Hidden", "-Command",
+			"Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.Application]::SetSuspendState('Suspend', $false, $false)")
+	default:
+		return
+	}
+	hideWindow(cmd)
+	_ = cmd.Start()
 }

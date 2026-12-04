@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Terminé · KasumiDL</title>
+<link rel="icon" href="/icon.png">
+<style>
+:root{--bg:#120a11;--panel:#1d1119;--panel2:#2a1826;--line:#3b2333;--text:#f4ece4;--muted:#a8909f;--ok:#1fb5a8;--err:#f87171;--grad:linear-gradient(135deg,#b3214f,#f07a1e)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{font:13px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;background:radial-gradient(420px 200px at 100% 0%,#f07a1e26,transparent 70%),radial-gradient(420px 220px at 0% 100%,#b3214f30,transparent 70%),var(--bg);color:var(--text);user-select:none;display:flex;flex-direction:column;padding:16px 18px}
+.top{display:flex;gap:13px;align-items:center}
+.ic{width:52px;height:52px;border-radius:14px;flex:none;background:var(--panel2);border:1px solid var(--line);display:grid;place-items:center;font-weight:700;font-size:12.5px;position:relative}
+.ic::after{content:"✓";position:absolute;right:-5px;bottom:-5px;width:20px;height:20px;border-radius:50%;background:var(--ok);color:#120a11;font-size:12px;display:grid;place-items:center;font-weight:800}
+.nm{font-weight:650;font-size:14.5px;word-break:break-all;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sub{color:var(--muted);font-size:12px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sha{margin-top:12px;font:11.5px Consolas,"Cascadia Mono",monospace;color:var(--muted);word-break:break-all;user-select:text;min-height:16px}
+.sha.ok{color:#9fe8df} .sha.bad{color:#fecaca}
+.btns{display:flex;gap:8px;margin-top:auto;padding-top:12px}
+button{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:7px 12px;cursor:pointer}
+button:hover{background:#35202f}
+.primary{background:var(--grad);border:0;font-weight:600}
+.primary:hover{filter:brightness(1.1);background:var(--grad)}
+.right{margin-left:auto}
+</style>
+</head>
+<body>
+<div class="top"><div class="ic" id="ic"></div><div style="min-width:0"><div class="nm" id="nm">…</div><div class="sub" id="sub"></div></div></div>
+<div class="sha" id="sha"></div>
+<div class="btns">
+  <button class="primary" id="open">Ouvrir</button>
+  <button id="reveal">Afficher dans le dossier</button>
+  <button id="verify" title="Calcule l'empreinte SHA-256 pour vérifier que le fichier est intact">Vérifier</button>
+  <button class="right" id="close">Fermer</button>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const id = Number(new URLSearchParams(location.search).get("id"));
+const api = (p, b) => fetch(p, {method:"POST", headers:{"X-ClipDL":"1","Content-Type":"application/json"}, body:JSON.stringify(b||{})});
+const size = n => n >= 1073741824 ? (n/1073741824).toFixed(2).replace(".",",")+" Go" : n >= 1048576 ? (n/1048576).toFixed(1).replace(".",",")+" Mo" : Math.max(0,Math.round(n/1024))+" Ko";
+const speed = n => n > 0 ? size(n) + "/s" : "";
+let closeT = setTimeout(() => window.close(), 30000);
+document.addEventListener("mousemove", () => { clearTimeout(closeT); closeT = setTimeout(() => window.close(), 60000); });
+$("#close").onclick = () => window.close();
+$("#open").onclick = () => api("/api/action", {id, action:"open"}).then(() => setTimeout(() => window.close(), 300));
+$("#reveal").onclick = () => api("/api/action", {id, action:"reveal"}).then(() => setTimeout(() => window.close(), 300));
+$("#verify").onclick = () => { $("#sha").textContent = "Calcul de l'empreinte…"; api("/api/action", {id, action:"verify"}); };
+function render(S){
+  const j = S.jobs.find(x => x.id === id);
+  if(!j){ $("#nm").textContent = "Téléchargement retiré de la liste."; return; }
+  const file = j.target || (j.files || [])[0] || "";
+  const name = file.split(/[\\/]/).pop() || j.title;
+  document.title = "Terminé · " + name;
+  $("#nm").textContent = name;
+  const ext = (name.match(/\.([a-z0-9]{1,5})$/i) || [,"?"])[1].toUpperCase();
+  $("#ic").textContent = ext;
+  const parts = [];
+  if(j.size > 0) parts.push(size(j.size));
+  if(j.avgSpeed > 0) parts.push("moyenne " + speed(j.avgSpeed));
+  if(j.took > 0) parts.push(j.took < 60 ? j.took + " s" : Math.round(j.took/60) + " min");
+  $("#sub").textContent = parts.join(" · ") + (file ? " — " + file.replace(/[\\/][^\\/]*$/, "") : "");
+  $("#sub").title = file;
+  const sh = $("#sha");
+  sh.className = "sha" + (j.sha === "ok" ? " ok" : j.sha === "bad" ? " bad" : "");
+  if(j.sha === "computing") sh.textContent = "Vérification… " + Math.floor(Math.max(0, j.pct)) + " %";
+  else if(j.sha === "ok") sh.textContent = "✓ Fichier intact (SHA-256 vérifié) " + j.shaVal;
+  else if(j.sha === "bad") sh.textContent = "✗ Fichier abîmé : l'empreinte ne correspond pas";
+  else if(j.shaVal) sh.textContent = "SHA-256 : " + j.shaVal;
+  $("#verify").hidden = !!j.shaVal || j.sha === "computing";
+}
+const es = new EventSource("/api/events");
+es.onmessage = e => render(JSON.parse(e.data));
+</script>
+</body>
+</html>

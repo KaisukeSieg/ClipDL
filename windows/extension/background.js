@@ -149,3 +149,82 @@ async function syncPixiv() {
 chrome.cookies.onChanged.addListener((ch) => {
   if (!ch.removed && ch.cookie.name === "PHPSESSID" && ch.cookie.domain.endsWith("pixiv.net")) syncPixiv();
 });
+
+// ------------------------------------------------------------------ capture des téléchargements du navigateur
+// Ce que tu télécharges dans le navigateur passe par KasumiDL (moteur accéléré, reprise, rangement).
+// Si KasumiDL est fermé ou si la capture est désactivée, le navigateur télécharge normalement.
+let capCfg = { capture: false, t: 0 };
+let pauseUntil = 0;
+const letThrough = new Set();
+
+async function captureCfg() {
+  if (Date.now() - capCfg.t < 10000) return capCfg;
+  try {
+    const c = await post("/api/extcfg", {});
+    capCfg = { ...c, t: Date.now() };
+  } catch {
+    capCfg = { capture: false, t: Date.now() };
+  }
+  return capCfg;
+}
+
+function extOf(name, url) {
+  const n = (name || "").split(/[\\/]/).pop() || "";
+  let m = n.match(/\.([a-z0-9]{1,8})$/i);
+  if (!m) { try { m = new URL(url).pathname.match(/\.([a-z0-9]{1,8})$/i); } catch {} }
+  return m ? "." + m[1].toLowerCase() : "";
+}
+
+async function shouldCapture(item) {
+  const url = item.finalUrl || item.url;
+  if (!/^https?:/i.test(url) || letThrough.has(url) || Date.now() < pauseUntil) return false;
+  if (item.byExtensionId && item.byExtensionId === chrome.runtime.id) return false;
+  if (item.incognito) return false;
+  const c = await captureCfg();
+  if (!c.capture) return false;
+  const skip = (c.skip || "").split(/[\s,;]+/).filter(Boolean).map((e) => (e.startsWith(".") ? e : "." + e));
+  if (skip.includes(extOf(item.filename, url))) return false;
+  if (c.minMB > 0 && item.totalBytes > 0 && item.totalBytes < c.minMB * 1048576) return false;
+  return true;
+}
+
+chrome.downloads.onDeterminingFilename.addListener((item, suggest) => {
+  (async () => {
+    let handled = false;
+    try {
+      if (await shouldCapture(item)) {
+        const url = item.finalUrl || item.url;
+        const name = (item.filename || "").split(/[\\/]/).pop();
+        const res = await post("/api/add", {
+          text: url, format: "file", name, referrer: item.referrer || "",
+          size: item.totalBytes > 0 ? item.totalBytes : 0, cookies: await cookiesFor(url),
+        });
+        if (res && res.found) {
+          handled = true;
+          try { await chrome.downloads.cancel(item.id); } catch {}
+          try { await chrome.downloads.erase({ id: item.id }); } catch {}
+          badge(null, "⬇", "#b3214f");
+        }
+      }
+    } catch {}
+    if (!handled) suggest();
+  })();
+  return true; // réponse asynchrone
+});
+
+// popup : « laisser le navigateur télécharger » pendant 2 minutes
+chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+  if (msg.type === "capturePause") { pauseUntil = Date.now() + 120000; reply({ ok: true }); }
+  if (msg.type === "captureState") { captureCfg().then((c) => reply({ ...c, paused: Date.now() < pauseUntil })); return true; }
+});
+
+// clic droit : « Télécharger avec le navigateur » (sans KasumiDL)
+chrome.runtime.onInstalled.addListener(() => {
+  chrome.contextMenus.create({ id: "clipdl-browser", title: "Télécharger avec le navigateur (sans KasumiDL)", contexts: ["link"] }, () => void chrome.runtime.lastError);
+});
+chrome.contextMenus.onClicked.addListener((info) => {
+  if (info.menuItemId !== "clipdl-browser" || !info.linkUrl) return;
+  letThrough.add(info.linkUrl);
+  setTimeout(() => letThrough.delete(info.linkUrl), 60000);
+  chrome.downloads.download({ url: info.linkUrl });
+});

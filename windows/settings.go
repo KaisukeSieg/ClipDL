@@ -53,6 +53,15 @@ func defaultConfig() Config {
 		BgDim:         50,
 		Blur:          14,
 		Motion:        true,
+		Connections:   8,
+		Capture:       true,
+		CaptureMinMB:  1,
+		CaptureSkip:   "",
+		DoneWindow:    true,
+		GGUFQuant:     "Q4_K_M",
+		VerifyHash:    true,
+		NightStart:    "01:00",
+		NightEnd:      "07:00",
 	}
 }
 
@@ -99,6 +108,20 @@ func sanitizeConfig(c *Config) {
 	pickInt(&c.PlaylistMax, 30, 0, 10, 30, 100)
 	pickInt(&c.UIScale, 100, 90, 100, 110, 125)
 	clamp(&c.Parallel, 1, maxWorkers)
+	pickInt(&c.Connections, 8, 1, 2, 4, 8, 16, 32)
+	pickInt(&c.CaptureMinMB, 1, 0, 1, 5, 10, 50)
+	pickInt(&c.NightRate, 0, 0, 1, 2, 5, 10, 20, 50)
+	pick(&c.GGUFQuant, "Q4_K_M", "Q4_K_S", "Q5_K_M", "Q6_K", "Q8_0", "IQ4_XS", "Q3_K_M", "F16")
+	pick(&c.NightAfter, "", "sleep", "shutdown")
+	if _, ok := parseHM(c.NightStart); !ok {
+		c.NightStart = d.NightStart
+	}
+	if _, ok := parseHM(c.NightEnd); !ok {
+		c.NightEnd = d.NightEnd
+	}
+	c.CaptureSkip = strings.ToLower(strings.TrimSpace(c.CaptureSkip))
+	c.HFToken, c.CivitaiToken = strings.TrimSpace(c.HFToken), strings.TrimSpace(c.CivitaiToken)
+	c.ComfyDir, c.LMStudioDir = strings.TrimSpace(c.ComfyDir), strings.TrimSpace(c.LMStudioDir)
 	clamp(&c.BgDim, 0, 100)
 	clamp(&c.Blur, 0, 30)
 	if !validBrowser(c.Cookies) {
@@ -156,6 +179,7 @@ func (a *App) applyConfig(b map[string]any) error {
 	}
 	sanitizeConfig(&next)
 	a.cfg = next
+	a.mdirs = nil // dossiers ComfyUI / LM Studio a redetecter
 	if next.Watch && !old.Watch {
 		a.clipHint = ""
 	}
@@ -295,6 +319,9 @@ type histEntry struct {
 	Files    []string `json:"files"`
 	Format   string   `json:"format"`
 	Time     int64    `json:"time"`
+	Kind     string   `json:"kind,omitempty"`
+	Size     int64    `json:"size,omitempty"`
+	Sha      string   `json:"sha,omitempty"`
 }
 
 func (a *App) historyPath() string { return filepath.Join(a.dataDir, "history.json") }
@@ -326,6 +353,7 @@ func (a *App) loadHistory() {
 		a.nextID++
 		a.jobs = append(a.jobs, &Job{ID: a.nextID, URL: e.URL, Site: e.Site, Status: "done", Title: e.Title,
 			Uploader: e.Uploader, Thumb: e.Thumb, Files: e.Files, Format: e.Format, Pct: 100, Time: e.Time, Old: true,
+			Kind: e.Kind, Size: e.Size, Done: e.Size, ShaVal: e.Sha, ETA: -1, Target: lastOf(e.Files),
 			opts: a.snapshotOpts(e.Format, nil)})
 	}
 }
@@ -342,6 +370,7 @@ func (a *App) historyWriter() {
 	for range a.histSave {
 		time.Sleep(800 * time.Millisecond)
 		a.mu.Lock()
+		writeAtomic(a.queuePath(), a.queueSnapshotLocked())
 		if !a.cfg.KeepHistory {
 			a.mu.Unlock()
 			continue
@@ -350,7 +379,7 @@ func (a *App) historyWriter() {
 		for _, j := range a.jobs {
 			if j.Status == "done" && len(j.Files) > 0 {
 				h = append(h, histEntry{URL: j.URL, Site: j.Site, Title: j.Title, Uploader: j.Uploader, Thumb: j.Thumb,
-					Files: j.Files, Format: j.Format, Time: j.Time})
+					Files: j.Files, Format: j.Format, Time: j.Time, Kind: j.Kind, Size: j.Size, Sha: j.ShaVal})
 			}
 		}
 		a.mu.Unlock()
@@ -361,10 +390,7 @@ func (a *App) historyWriter() {
 			h = []histEntry{}
 		}
 		b, _ := json.MarshalIndent(h, "", " ")
-		tmp := a.historyPath() + ".tmp"
-		if os.WriteFile(tmp, b, 0o644) == nil {
-			_ = os.Rename(tmp, a.historyPath())
-		}
+		writeAtomic(a.historyPath(), b)
 	}
 }
 
@@ -542,4 +568,11 @@ func (a *App) maintenance(act string) (any, error) {
 		return nil, errors.New("action inconnue")
 	}
 	return nil, nil
+}
+
+func lastOf(l []string) string {
+	if len(l) == 0 {
+		return ""
+	}
+	return l[len(l)-1]
 }

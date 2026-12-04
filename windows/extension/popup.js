@@ -13,7 +13,7 @@ const stateText = (j) => {
     if (j.phase && j.phase.startsWith("convert")) return "Conversion…";
     return j.pct >= 0 ? Math.round(j.pct) + " %" : "Analyse…";
   }
-  return { pending: "En attente", done: "Terminé ✓", error: "Erreur", canceled: "Annulé" }[j.status] || j.status;
+  return { pending: "En attente", done: "Terminé ✓", error: "Erreur", canceled: "Annulé", paused: "En pause", scheduled: "Cette nuit", choose: "Choisis les fichiers dans KasumiDL" }[j.status] || j.status;
 };
 
 function render(S) {
@@ -66,6 +66,18 @@ async function init() {
   $("#pixivBtn").onclick = () => chrome.tabs.create({ url: "https://accounts.pixiv.net/login" });
   chrome.storage.local.get({ hover: true }, (v) => ($("#hover").checked = v.hover));
   $("#hover").onchange = (e) => chrome.storage.local.set({ hover: e.target.checked });
+  const capInfo = () => chrome.runtime.sendMessage({ type: "captureState" }, (c) => {
+    if (!c) return;
+    $("#capture").checked = !!c.capture;
+    $("#capInfo").textContent = c.paused ? "En pause : le navigateur télécharge lui-même." :
+      c.capture ? (c.minMB ? `Fichiers de plus de ${c.minMB} Mo, accélérés par KasumiDL.` : "Tous les fichiers, accélérés par KasumiDL.") : "Désactivé.";
+  });
+  $("#capture").onchange = async (e) => {
+    try { await fetch(API + "/api/config", { method: "POST", headers: { "X-ClipDL": "1", "Content-Type": "application/json" }, body: JSON.stringify({ capture: e.target.checked }) }); } catch {}
+    setTimeout(capInfo, 200);
+  };
+  $("#capPause").onclick = () => chrome.runtime.sendMessage({ type: "capturePause" }, capInfo);
+  capInfo();
   connect();
 }
 init();

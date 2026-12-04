@@ -29,14 +29,14 @@ import (
 	"time"
 )
 
-//go:embed ui.html icon.png themes/*.jpg
+//go:embed ui.html mini.html done.html icon.png themes/*.jpg
 var assets embed.FS
 
 // Themes disponibles (le premier est celui par defaut).
 var themeIDs = []string{"plage", "duo"}
 
 const (
-	appVersion = "3.8.0"
+	appVersion = "4.0.0"
 	fixedPort  = 47391
 	ytdlpURL   = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe"
 	ffmpegURL  = "https://github.com/yt-dlp/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip"
@@ -95,6 +95,24 @@ type Config struct {
 	Blur          int      `json:"blur"`
 	Compact       bool     `json:"compact"`
 	Motion        bool     `json:"motion"`
+
+	// v4 : moteur accelere, capture navigateur, modeles IA, planification
+	Connections  int    `json:"connections"`  // connexions par fichier (1 a 32)
+	Capture      bool   `json:"capture"`      // l'extension envoie les telechargements du navigateur
+	CaptureMinMB int    `json:"captureMinMB"` // taille mini pour capturer (0 = tout)
+	CaptureSkip  string `json:"captureSkip"`  // extensions laissees au navigateur (".pdf .torrent")
+	DoneWindow   bool   `json:"doneWindow"`   // petite fenetre « termine » pour les fichiers
+	HFToken      string `json:"hfToken"`
+	HFMirror     bool   `json:"hfMirror"` // hf-mirror.com
+	CivitaiToken string `json:"civitaiToken"`
+	ComfyDir     string `json:"comfyDir"`    // dossier models de ComfyUI
+	LMStudioDir  string `json:"lmstudioDir"` // dossier models de LM Studio
+	GGUFQuant    string `json:"ggufQuant"`   // quantification preferee
+	VerifyHash   bool   `json:"verifyHash"`  // verifier le SHA-256 des modeles
+	NightStart   string `json:"nightStart"`  // "01:00"
+	NightEnd     string `json:"nightEnd"`    // "07:00"
+	NightRate    int    `json:"nightRate"`   // Mo/s pendant la plage (0 = illimite)
+	NightAfter   string `json:"nightAfter"`  // "" | "sleep" | "shutdown" quand la file de nuit est finie
 }
 
 type Setup struct {
@@ -150,7 +168,7 @@ type PixivState struct {
 	Err       string `json:"err"`
 }
 
-var validFormats = map[string]bool{"auto": true, "mp4": true, "mkv": true, "gif": true, "mp3": true}
+var validFormats = map[string]bool{"auto": true, "mp4": true, "mkv": true, "gif": true, "mp3": true, "file": true}
 
 type Job struct {
 	ID       int      `json:"id"`
@@ -169,6 +187,30 @@ type Job struct {
 	Format   string   `json:"format"`
 	Time     int64    `json:"time"` // fin du telechargement (unix)
 	Old      bool     `json:"old"`  // vient de l'historique d'une session precedente
+
+	// v4 : fichiers (moteur accelere) et modeles IA
+	Kind     string       `json:"kind"`  // "" (video/media) | file | model
+	Queue    string       `json:"queue"` // "" (tout de suite) | night
+	Target   string       `json:"target"`
+	Size     int64        `json:"size"`
+	Done     int64        `json:"done"`
+	Speed    float64      `json:"speed"` // octets/s
+	ETA      int          `json:"eta"`   // s (-1 = inconnu)
+	Conns    int          `json:"conns"`
+	Ranges   bool         `json:"ranges"`
+	SegMap   [][3]float64 `json:"segMap,omitempty"`
+	Hist     []float64    `json:"hist,omitempty"`
+	AvgSpeed float64      `json:"avgSpeed"`
+	Took     int          `json:"took"`
+	Sha      string       `json:"sha"` // computing | ok | bad | done
+	ShaVal   string       `json:"shaVal"`
+	Dest     string       `json:"dest"`              // modele : dossier choisi
+	Choices  []ModelFile  `json:"choices,omitempty"` // modele : fichiers proposes
+	Note     string       `json:"note"`
+
+	req      *FileReq
+	pausing  bool
+	choosing bool
 
 	opts     jobOpts
 	cmd      *exec.Cmd
@@ -189,6 +231,12 @@ type State struct {
 	Version    string            `json:"version"`
 	Update     *UpdateInfo       `json:"update"`
 
+	AfterDone   string       `json:"afterDone"`
+	Power       string       `json:"power"`     // extinction / veille programmee
+	PowerLeft   int          `json:"powerLeft"` // secondes
+	Night       bool         `json:"night"`     // dans la plage de nuit
+	ModelDirs   ModelDirs    `json:"modelDirs"`
+	Speed       float64      `json:"speed"` // vitesse totale
 	WatchGroups []watchGroup `json:"watchGroups"`
 	HotkeyErr   string       `json:"hotkeyErr"`
 	UICmd       string       `json:"uiCmd"`
@@ -221,6 +269,17 @@ type App struct {
 	uiCmd     string
 	uiCmdSeq  int
 	uiCmdAt   time.Time
+
+	limit      limiter
+	clientOnce sync.Once
+	client     *http.Client
+	hostMu     sync.Mutex
+	hosts      map[string]int
+	afterDone  string // "" | sleep | shutdown (une fois, quand tout est fini)
+	powerAt    time.Time
+	powerWhat  string
+	mdirs      *ModelDirs
+	mdirsCfg   string
 
 	dataDir, binDir, ytdlp string
 	ffmpegDir              string
@@ -291,6 +350,7 @@ func main() {
 		go a.worker()
 	}
 	go a.historyWriter()
+	go a.scheduler()
 	go a.watchClipboard()
 	go a.idleExit()
 	go runTray(a)
@@ -359,6 +419,7 @@ func newApp() *App {
 	a.slot = sync.NewCond(&a.mu)
 	a.loadConfig()
 	a.loadHistory()
+	a.loadQueue()
 	setNotifySound(a.cfg.NotifySound)
 	return a
 }
@@ -449,7 +510,18 @@ func (a *App) stateJSON() []byte {
 	if time.Since(a.uiCmdAt) < 6*time.Second {
 		cmd = a.uiCmd
 	}
-	b, _ := json.Marshal(State{Jobs: jobs, Cfg: a.cfg, Setup: a.setup, ClipHint: a.clipHint, Platform: runtime.GOOS,
+	left := 0
+	if a.powerWhat != "" {
+		left = max(0, int(time.Until(a.powerAt).Seconds()))
+	}
+	total := 0.0
+	for _, j := range jobs {
+		if j.Status == "running" {
+			total += j.Speed
+		}
+	}
+	b, _ := json.Marshal(State{AfterDone: a.afterDone, Power: a.powerWhat, PowerLeft: left, Night: a.inNightLocked(time.Now()),
+		ModelDirs: a.modelDirsLocked(), Speed: total, Jobs: jobs, Cfg: a.cfg, Setup: a.setup, ClipHint: a.clipHint, Platform: runtime.GOOS,
 		Startup: a.startup, CanStartup: startupSupported(), Pixiv: a.pixiv, Version: appVersion, Roots: a.rootsLocked(), Update: a.upd,
 		WatchGroups: watchGroups, HotkeyErr: a.hotkeyErr, UICmd: cmd, UICmdSeq: a.uiCmdSeq, DataDir: a.dataDir, MaxWorkers: maxWorkers})
 	return b
@@ -584,8 +656,26 @@ func (a *App) addURLsWith(urls []string, format string, jar []extCookie) int {
 
 // explicit = format choisi a la main dans la fenetre (on le respecte tel quel).
 func (a *App) addJobs(urls []string, format string, jar []extCookie, explicit bool) int {
+	return a.addJobsOpt(urls, addOpts{Format: format, Jar: jar, Explicit: explicit})
+}
+
+type addOpts struct {
+	Format   string
+	Jar      []extCookie
+	Explicit bool
+	Queue    string // "" | night
+	Name     string // fichier capture : nom propose par le navigateur
+	Referrer string
+	Size     int64
+}
+
+func (a *App) addJobsOpt(urls []string, ao addOpts) int {
+	format, jar, explicit := ao.Format, ao.Jar, ao.Explicit
 	if !validFormats[format] {
 		format = "auto"
+	}
+	if ao.Queue != "night" {
+		ao.Queue = ""
 	}
 	a.mu.Lock()
 	if format == "auto" && !explicit {
@@ -600,7 +690,7 @@ func (a *App) addJobs(urls []string, format string, jar []extCookie, explicit bo
 		dup := false
 		for _, j := range a.jobs {
 			active := j.Status == "pending" || j.Status == "running"
-			if j.URL == u && (active || (a.cfg.SkipDupes && j.Status == "done" && j.Format == format)) {
+			if j.URL == u && (active || (a.cfg.SkipDupes && j.Status == "done" && j.Format == format && format != "file")) {
 				dup = true
 				break
 			}
@@ -609,14 +699,34 @@ func (a *App) addJobs(urls []string, format string, jar []extCookie, explicit bo
 			continue
 		}
 		a.nextID++
-		j := &Job{ID: a.nextID, URL: u, Site: siteLabel(u), Status: "pending", Pct: -1, Format: format,
-			opts: a.snapshotOpts(format, jar)}
+		j := &Job{ID: a.nextID, URL: u, Site: siteLabel(u), Status: "pending", Pct: -1, Format: format, ETA: -1,
+			Queue: ao.Queue, opts: a.snapshotOpts(format, jar)}
+		if format == "file" { // envoye par l'extension (telechargement du navigateur)
+			hdr := map[string]string{}
+			if ao.Referrer != "" {
+				hdr["Referer"] = ao.Referrer
+			}
+			j.Kind, j.req = "file", &FileReq{URL: u, Name: ao.Name, Headers: hdr, Size: ao.Size}
+			if ao.Name != "" {
+				j.Title = ao.Name
+			}
+		}
+		if isModelURL(u) {
+			j.Kind = "model"
+		}
+		if j.Queue == "night" && !a.inNightLocked(time.Now()) {
+			j.Status = "scheduled"
+		} else {
+			a.queue <- j.ID
+		}
 		a.jobs = append(a.jobs, j)
-		a.queue <- j.ID
 		added++
 	}
 	a.mu.Unlock()
 	a.notify()
+	if added > 0 {
+		a.saveQueue()
+	}
 	return added
 }
 
@@ -645,13 +755,15 @@ func (a *App) worker() {
 			continue
 		}
 		j.Status, j.Pct, j.Part, j.Count, j.Err, j.Files, j.Phase = "running", -1, 0, 0, "", nil, ""
+		j.pausing, j.Speed, j.ETA, j.Hist, j.Sha, j.ShaVal = false, 0, -1, nil, "", ""
 		ctx, stop := context.WithCancel(context.Background())
 		j.stop = stop
 		opts, ffDir, hasFF := j.opts, a.ffmpegDir, a.hasFFmpeg
 		a.mu.Unlock()
 		a.notify()
+		a.saveQueue()
 		files, msg := a.process(ctx, j, opts, ffDir, hasFF)
-		if len(files) > 0 && !a.isCanceled(j) {
+		if len(files) > 0 && !a.isCanceled(j) && msg == "" && (j.req == nil || !j.req.NoSort) {
 			files = a.sortFiles(j, opts, files)
 		}
 		stop()
@@ -667,7 +779,7 @@ func buildArgs(u string, o jobOpts, ffDir string, hasFF bool, cookieFile string)
 	}
 	args := []string{
 		"--ignore-config", "--newline", "--progress", "--no-simulate",
-		"--progress-template", "download:CLIPDL_PROG %(progress.downloaded_bytes)s %(progress.total_bytes)s %(progress.total_bytes_estimate)s %(progress.fragment_index)s %(progress.fragment_count)s",
+		"--progress-template", "download:CLIPDL_PROG %(progress.downloaded_bytes)s %(progress.total_bytes)s %(progress.total_bytes_estimate)s %(progress.fragment_index)s %(progress.fragment_count)s %(progress.speed)s %(progress.eta)s",
 		"--print", "video:CLIPDL_INFO %(id)j %(title)j %(uploader,uploader_id,channel)j %(thumbnail)j",
 		"--print", "after_move:CLIPDL_DONE %(filepath)j",
 		"--paths", "home:" + o.OutDir,
@@ -781,6 +893,7 @@ func (a *App) runYtdlp(j *Job, o jobOpts, ffDir string, hasFF bool) ([]string, s
 
 	var files []string
 	var lastD float64 = -1
+	lastHist := time.Time{}
 	sc := bufio.NewScanner(stdout)
 	sc.Buffer(make([]byte, 64*1024), 4*1024*1024)
 	for sc.Scan() {
@@ -788,9 +901,10 @@ func (a *App) runYtdlp(j *Job, o jobOpts, ffDir string, hasFF bool) ([]string, s
 		switch {
 		case strings.HasPrefix(line, "CLIPDL_PROG "):
 			f := strings.Fields(line[len("CLIPDL_PROG "):])
-			for len(f) < 5 {
+			for len(f) < 7 {
 				f = append(f, "NA")
 			}
+			spd, eta := num(f[5]), num(f[6])
 			d, t, te, fi, fc := num(f[0]), num(f[1]), num(f[2]), num(f[3]), num(f[4])
 			if t <= 0 {
 				t = te
@@ -810,6 +924,22 @@ func (a *App) runYtdlp(j *Job, o jobOpts, ffDir string, hasFF bool) ([]string, s
 			}
 			lastD = d
 			j.Pct = pct
+			if spd >= 0 {
+				j.Speed = spd
+				if time.Since(lastHist) >= time.Second {
+					lastHist = time.Now()
+					j.Hist = append(j.Hist, spd)
+					if len(j.Hist) > 120 {
+						j.Hist = j.Hist[len(j.Hist)-120:]
+					}
+				}
+			}
+			if eta >= 0 {
+				j.ETA = int(eta)
+			}
+			if t > 0 {
+				j.Size, j.Done = int64(t), int64(d)
+			}
 			a.mu.Unlock()
 			a.notify()
 		case strings.HasPrefix(line, "CLIPDL_INFO "):
@@ -859,9 +989,21 @@ func (a *App) finish(j *Job, files []string, errMsg string) {
 	a.mu.Lock()
 	j.cmd, j.stop, j.Phase = nil, nil, ""
 	j.Files = files
+	j.Speed, j.Conns, j.ETA = 0, 0, -1
 	switch {
 	case j.canceled:
 		j.Status, j.Err = "canceled", ""
+		dropPartial(j)
+	case j.choosing: // modele : choix des fichiers (ou deja remplace par les fichiers)
+		j.choosing = false
+		if j.Status != "removed" {
+			j.Status, j.Err = "choose", ""
+		}
+	case j.pausing:
+		j.Status, j.Err = "paused", ""
+		if j.Queue == "night" && !a.inNightLocked(time.Now()) {
+			j.Status = "scheduled" // fin de la plage de nuit : reprise la nuit prochaine
+		}
 	case errMsg != "":
 		j.Status, j.Err = "error", errMsg
 	default:
@@ -872,10 +1014,19 @@ func (a *App) finish(j *Job, files []string, errMsg string) {
 	if (status == "done" && !a.cfg.NotifyDone) || (status == "error" && !a.cfg.NotifyError) {
 		quiet = true
 	}
+	if status == "done" && len(files) > 0 {
+		j.Target = files[len(files)-1]
+	}
+	if status != "done" && status != "error" {
+		quiet = true
+	}
+	kind := j.Kind
+	showDone := status == "done" && kind != "" && a.cfg.DoneWindow
 	a.mu.Unlock()
 	a.notify()
-	if status == "done" {
-		a.saveHistory()
+	a.saveHistory() // historique + file d'attente
+	if showDone {
+		openDoneWindow(a.host, j.ID)
 	}
 	if quiet { // fenetre ouverte (ou notification desactivee)
 		return
@@ -1302,6 +1453,16 @@ func (a *App) routes() http.Handler {
 		w.Header().Set("Cache-Control", "no-store")
 		_, _ = w.Write(b)
 	})
+	page := func(name string) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			b, _ := assets.ReadFile(name)
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			w.Header().Set("Cache-Control", "no-store")
+			_, _ = w.Write(b)
+		}
+	}
+	mux.HandleFunc("/mini", page("mini.html"))
+	mux.HandleFunc("/done", page("done.html"))
 	mux.HandleFunc("/icon.png", func(w http.ResponseWriter, r *http.Request) {
 		b, _ := assets.ReadFile("icon.png")
 		w.Header().Set("Content-Type", "image/png")
@@ -1354,9 +1515,48 @@ func (a *App) routes() http.Handler {
 				a.maybeSetPixiv(c.Value)
 			}
 		}
-		urls := extractURLs(s)
-		explicit, _ := b["explicit"].(bool)
-		return map[string]int{"found": len(urls), "added": a.addJobs(urls, format, jar, explicit)}, nil
+		urls := extractURLs(expandBatch(s))
+		ao := addOpts{Format: format, Jar: jar}
+		ao.Explicit, _ = b["explicit"].(bool)
+		ao.Queue, _ = b["queue"].(string)
+		ao.Name, _ = b["name"].(string)
+		ao.Referrer, _ = b["referrer"].(string)
+		ao.Size = int64(toFloat(b["size"]))
+		return map[string]int{"found": len(urls), "added": a.addJobsOpt(urls, ao)}, nil
+	})
+	// reglages lus par l'extension (capture des telechargements du navigateur)
+	post("/api/extcfg", func(map[string]any) (any, error) {
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		return map[string]any{"capture": a.cfg.Capture, "minMB": a.cfg.CaptureMinMB, "skip": a.cfg.CaptureSkip, "version": appVersion}, nil
+	})
+	post("/api/power", func(b map[string]any) (any, error) {
+		if c, _ := b["cancel"].(bool); c {
+			a.cancelPower()
+			return nil, nil
+		}
+		v, _ := b["afterDone"].(string)
+		if v != "" && v != "sleep" && v != "shutdown" {
+			return nil, errors.New("choix inconnu")
+		}
+		a.mu.Lock()
+		a.afterDone = v
+		a.mu.Unlock()
+		a.notify()
+		return nil, nil
+	})
+	post("/api/model", func(b map[string]any) (any, error) {
+		id := int(toFloat(b["id"]))
+		var files []string
+		if raw, ok := b["files"].([]any); ok {
+			for _, x := range raw {
+				if s, ok := x.(string); ok {
+					files = append(files, s)
+				}
+			}
+		}
+		dest, _ := b["dest"].(string)
+		return nil, a.chooseModelFiles(id, files, dest)
 	})
 	post("/api/pixiv", func(b map[string]any) (any, error) {
 		switch act, _ := b["action"].(string); act {
@@ -1480,13 +1680,27 @@ func (a *App) routes() http.Handler {
 		a.notify()
 		return nil, nil
 	})
-	post("/api/pickdir", func(map[string]any) (any, error) {
+	post("/api/mini", func(map[string]any) (any, error) {
+		openMiniWindow(a.host)
+		return nil, nil
+	})
+	post("/api/pickdir", func(b map[string]any) (any, error) {
+		target, _ := b["target"].(string)
 		a.mu.Lock()
 		cur := a.cfg.OutDir
+		switch target {
+		case "comfyDir":
+			cur = a.modelDirsLocked().Comfy
+		case "lmstudioDir":
+			cur = a.modelDirsLocked().LMStudio
+		}
 		a.mu.Unlock()
 		d, err := pickFolder(cur)
 		if err != nil || d == "" {
 			return map[string]bool{"changed": false}, err
+		}
+		if target == "comfyDir" || target == "lmstudioDir" {
+			return map[string]bool{"changed": true}, a.applyConfig(map[string]any{target: d})
 		}
 		a.mu.Lock()
 		a.cfg.OutDir = d
@@ -1537,14 +1751,46 @@ func (a *App) action(id int, act string) error {
 	switch act {
 	case "retry": // aussi « re-telecharger » un fichier deja termine
 		if j.Status == "error" || j.Status == "canceled" || j.Status == "done" {
+			if j.Status == "done" && j.req != nil {
+				j.req.Target = "" // nouveau fichier (l'ancien reste)
+			}
 			j.Status, j.Err, j.Pct, j.Part, j.canceled, j.Files, j.Old = "pending", "", -1, 0, false, nil, false
 			j.opts = a.snapshotOpts(j.Format, j.opts.Jar)
 			a.queue <- j.ID
 		}
+	case "pause":
+		a.pauseLocked(j)
+	case "resume":
+		a.resumeLocked(j)
+	case "night": // a faire cette nuit
+		if j.Status == "pending" || j.Status == "paused" || j.Status == "error" || j.Status == "scheduled" {
+			j.Queue, j.Err = "night", ""
+			if a.inNightLocked(time.Now()) {
+				if j.Status != "pending" {
+					j.Status = "pending"
+					a.queue <- j.ID
+				}
+			} else {
+				j.Status = "scheduled"
+			}
+		}
+	case "now": // sortir de la file de nuit
+		j.Queue = ""
+		if j.Status == "scheduled" || j.Status == "paused" {
+			j.Status, j.Err = "pending", ""
+			a.queue <- j.ID
+		}
+	case "verify": // empreinte SHA-256 d'un fichier termine
+		if j.Status != "done" || file == "" {
+			a.mu.Unlock()
+			return errors.New("aucun fichier")
+		}
+		go func() { _ = a.verifyFile(context.Background(), j, file, "") }()
 	case "cancel":
 		switch j.Status {
-		case "pending":
+		case "pending", "paused", "scheduled", "choose":
 			j.Status = "canceled"
+			dropPartial(j)
 		case "running":
 			j.canceled = true
 			if j.stop != nil {
@@ -1559,6 +1805,7 @@ func (a *App) action(id int, act string) error {
 			a.mu.Unlock()
 			return errors.New("en cours")
 		}
+		dropPartial(j)
 		j.Status = "removed"
 		for i, x := range a.jobs {
 			if x.ID == id {
@@ -1582,6 +1829,7 @@ func (a *App) action(id int, act string) error {
 	}
 	a.mu.Unlock()
 	a.notify()
+	a.saveQueue()
 	return nil
 }
 
