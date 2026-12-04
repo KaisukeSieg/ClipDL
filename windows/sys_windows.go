@@ -159,6 +159,7 @@ func openAppWindowSize(u string, w, h int) {
 		if _, err := os.Stat(c); err == nil {
 			cmd := exec.Command(c, "--app="+u, fmt.Sprintf("--window-size=%d,%d", w, h))
 			if cmd.Start() == nil {
+				brandSoon()
 				return
 			}
 		}
@@ -354,6 +355,7 @@ func focusAppWindow() bool {
 	}
 	pBringWindowToTop.Call(h)
 	pSetForegroundWindow.Call(h)
+	go brandWindows()
 	return true
 }
 
@@ -431,4 +433,60 @@ func powerAction(what string) {
 	}
 	hideWindow(cmd)
 	_ = cmd.Start()
+}
+
+// ------------------------------------------------------------------ icône des fenêtres
+
+var (
+	pSendMessageTimeoutW = user32.NewProc("SendMessageTimeoutW")
+	brandList            []uintptr
+	brandCB              = syscall.NewCallback(enumBrand)
+)
+
+func enumBrand(h, _ uintptr) uintptr {
+	if v, _, _ := pIsWindowVisible.Call(h); v == 0 {
+		return 1
+	}
+	buf := make([]uint16, 256)
+	pGetClassNameW.Call(h, uintptr(unsafe.Pointer(&buf[0])), 256)
+	if syscall.UTF16ToString(buf) != "Chrome_WidgetWin_1" {
+		return 1
+	}
+	pGetWindowTextW.Call(h, uintptr(unsafe.Pointer(&buf[0])), 256)
+	t := syscall.UTF16ToString(buf)
+	if t == "KasumiDL" || strings.HasPrefix(t, "KasumiDL (") || strings.HasPrefix(t, "KasumiDL mini") || strings.HasPrefix(t, "Terminé · ") {
+		brandList = append(brandList, h)
+	}
+	return 1
+}
+
+// Donne l'icône chibi aux fenêtres KasumiDL (sinon la barre des tâches peut garder un vieux logo du navigateur).
+func brandWindows() {
+	if trayHicon == 0 && trayBigIcon == 0 {
+		return
+	}
+	findMu.Lock()
+	brandList = brandList[:0]
+	pEnumWindows.Call(brandCB, 0)
+	list := append([]uintptr(nil), brandList...)
+	findMu.Unlock()
+	for _, h := range list {
+		var res uintptr
+		if trayHicon != 0 {
+			pSendMessageTimeoutW.Call(h, 0x0080, 0, trayHicon, 0x2, 500, uintptr(unsafe.Pointer(&res))) // WM_SETICON, ICON_SMALL
+		}
+		if trayBigIcon != 0 {
+			pSendMessageTimeoutW.Call(h, 0x0080, 1, trayBigIcon, 0x2, 500, uintptr(unsafe.Pointer(&res))) // ICON_BIG
+		}
+	}
+}
+
+// Pendant que les fenêtres s'ouvrent, on repasse plusieurs fois (le navigateur remet son icône au chargement).
+func brandSoon() {
+	go func() {
+		for _, d := range []int{800, 1500, 2500, 4000, 7000} {
+			time.Sleep(time.Duration(d) * time.Millisecond)
+			brandWindows()
+		}
+	}()
 }

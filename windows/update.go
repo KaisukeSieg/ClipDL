@@ -15,7 +15,10 @@ import (
 	"time"
 )
 
-var releasesAPI = envOr("CLIPDL_RELEASES_API", "https://api.github.com/repos/KaisukeSieg/ClipDL/releases?per_page=30")
+var releasesAPI = envOr("CLIPDL_RELEASES_API", "https://api.github.com/repos/KaisukeSieg/KasumiDL/releases?per_page=30")
+
+// Ancien nom du dépôt : GitHub redirige après un renommage, mais on garde les deux au cas où.
+var releasesAPIOld = envOr("CLIPDL_RELEASES_API_OLD", "https://api.github.com/repos/KaisukeSieg/ClipDL/releases?per_page=30")
 
 type UpdateInfo struct {
 	Version string  `json:"version"`
@@ -64,6 +67,9 @@ func (a *App) checkUpdate(manual bool) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	body, err := fetchBytes(ctx, releasesAPI, map[string]string{"Accept": "application/vnd.github+json"}, 4<<20)
+	if err != nil && strings.Contains(err.Error(), "HTTP 404") {
+		body, err = fetchBytes(ctx, releasesAPIOld, map[string]string{"Accept": "application/vnd.github+json"}, 4<<20)
+	}
 	if err != nil {
 		a.updLog("verification : %v", err)
 		return err

@@ -76,7 +76,7 @@ jobs:
             gh release upload "$TAG" rel/ClipDL-Android.apk --clobber
           else
             git log -1 --format=%B | grep -v -E "^(Co-Authored-By|Claude-Session):" > /tmp/notes.txt
-            gh release create "$TAG" rel/ClipDL-Android.apk --title "ClipDL Android $VER" --notes-file /tmp/notes.txt
+            gh release create "$TAG" rel/ClipDL-Android.apk --title "KasumiDL Android $VER" --notes-file /tmp/notes.txt
           fi
       - name: Publier sur la branche builds
         env:

@@ -1,4 +1,4 @@
-# ClipDL
+# KasumiDL (ex-ClipDL)
 
 Télécharge vidéos, GIF et musiques depuis X, Instagram, TikTok, Pixiv, YouTube… en un geste.
 Appli PC (Windows), extension Chrome/Edge et appli Android.

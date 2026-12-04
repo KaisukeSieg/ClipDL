@@ -29,14 +29,14 @@ import (
 	"time"
 )
 
-//go:embed ui.html mini.html done.html icon.png themes/*.jpg
+//go:embed ui.html mini.html done.html icon.png icon256.png themes/*.jpg
 var assets embed.FS
 
 // Themes disponibles (le premier est celui par defaut).
 var themeIDs = []string{"plage", "duo"}
 
 const (
-	appVersion = "4.0.1"
+	appVersion = "4.0.2"
 	fixedPort  = 47391
 	ytdlpURL   = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe"
 	ffmpegURL  = "https://github.com/yt-dlp/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip"
@@ -1463,6 +1463,16 @@ func (a *App) routes() http.Handler {
 	}
 	mux.HandleFunc("/mini", page("mini.html"))
 	mux.HandleFunc("/done", page("done.html"))
+	// icone de la fenetre / barre des taches : nouvelle adresse pour que le navigateur oublie l'ancien logo
+	for route, file := range map[string]string{"/kasumi-icon-256.png": "icon256.png", "/kasumi-icon.png": "icon.png"} {
+		file := file
+		mux.HandleFunc(route, func(w http.ResponseWriter, r *http.Request) {
+			b, _ := assets.ReadFile(file)
+			w.Header().Set("Content-Type", "image/png")
+			w.Header().Set("Cache-Control", "no-cache")
+			_, _ = w.Write(b)
+		})
+	}
 	mux.HandleFunc("/icon.png", func(w http.ResponseWriter, r *http.Request) {
 		b, _ := assets.ReadFile("icon.png")
 		w.Header().Set("Content-Type", "image/png")
@@ -1607,7 +1617,7 @@ func (a *App) routes() http.Handler {
 		case "check":
 			return nil, a.checkUpdate(true)
 		case "page":
-			page := "https://github.com/KaisukeSieg/ClipDL/releases"
+			page := "https://github.com/KaisukeSieg/KasumiDL/releases"
 			a.mu.Lock()
 			if a.upd != nil && a.upd.Page != "" {
 				page = a.upd.Page

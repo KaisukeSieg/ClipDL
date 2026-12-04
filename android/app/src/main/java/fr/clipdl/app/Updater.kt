@@ -18,7 +18,8 @@ import java.io.File
 
 /** Mises a jour : l'appli regarde les Releases GitHub (android-vX.Y.Z) et s'installe en un geste. */
 object Updater {
-    private const val API = "https://api.github.com/repos/KaisukeSieg/ClipDL/releases?per_page=30"
+    private const val API = "https://api.github.com/repos/KaisukeSieg/KasumiDL/releases?per_page=30"
+    private const val API_OLD = "https://api.github.com/repos/KaisukeSieg/ClipDL/releases?per_page=30" // ancien nom du dépôt
 
     data class Rel(val version: String, val apkUrl: String, val notes: String)
 
@@ -48,7 +49,8 @@ object Updater {
         val now = System.currentTimeMillis()
         if (!force && now - p.getLong("lastUpdCheck", 0L) < 6L * 3600 * 1000) return@withContext available.value != null
         try {
-            val arr = JSONArray(Net.text(API, mapOf("Accept" to "application/vnd.github+json")))
+            val hdr = mapOf("Accept" to "application/vnd.github+json")
+            val arr = JSONArray(try { Net.text(API, hdr) } catch (e: Exception) { Net.text(API_OLD, hdr) })
             p.edit().putLong("lastUpdCheck", now).apply()
             var best: Rel? = null
             for (i in 0 until arr.length()) {

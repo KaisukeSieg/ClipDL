@@ -42,7 +42,7 @@ jobs:
             gh release upload "$TAG" rel/* --clobber
           else
             git log -1 --format=%B | grep -v -E "^(Co-Authored-By|Claude-Session):" > /tmp/notes.txt
-            gh release create "$TAG" rel/* --title "ClipDL Windows $VER" --notes-file /tmp/notes.txt
+            gh release create "$TAG" rel/* --title "KasumiDL Windows $VER" --notes-file /tmp/notes.txt
           fi
       - name: Publier sur la branche builds
         env:

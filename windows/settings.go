@@ -561,9 +561,9 @@ func (a *App) maintenance(act string) (any, error) {
 	case "clearHistory":
 		a.clearHistory()
 	case "github":
-		return nil, shellOpen("https://github.com/KaisukeSieg/ClipDL")
+		return nil, shellOpen("https://github.com/KaisukeSieg/KasumiDL")
 	case "releases":
-		return nil, shellOpen("https://github.com/KaisukeSieg/ClipDL/releases")
+		return nil, shellOpen("https://github.com/KaisukeSieg/KasumiDL/releases")
 	default:
 		return nil, errors.New("action inconnue")
 	}
