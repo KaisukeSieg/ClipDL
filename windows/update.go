@@ -15,7 +15,7 @@ import (
 	"time"
 )
 
-var releasesAPI = envOr("CLIPDL_RELEASES_API", "https://api.github.com/repos/KaisukeSieg/KasumiDL/releases?per_page=30")
+var releasesAPI = envOr("CLIPDL_RELEASES_API", "https://api.github.com/repos/KaisukeSieg/ClipDL/releases?per_page=30")
 
 type UpdateInfo struct {
 	Version string  `json:"version"`
