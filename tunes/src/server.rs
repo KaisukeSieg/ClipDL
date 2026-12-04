@@ -13,11 +13,8 @@ const TRAY: &str = include_str!("../assets/tray.html");
 const OBS: &str = include_str!("../assets/obs.html");
 const SETTINGS: &str = include_str!("../assets/settings.html");
 const HISTORY: &str = include_str!("../assets/history.html");
-const PLAGE: &[u8] = include_bytes!("../assets/plage.jpg");
-const SIESTE: &[u8] = include_bytes!("../assets/sieste.jpg");
-const PLAGE_T: &[u8] = include_bytes!("../assets/plage_thumb.jpg");
-const SIESTE_T: &[u8] = include_bytes!("../assets/sieste_thumb.jpg");
-const ICON: &[u8] = include_bytes!("../icons/128x128@2x.png");
+use crate::theme::{PLAGE, PLAGE_T, SIESTE, SIESTE_T};
+pub const ICON: &[u8] = include_bytes!("../icons/128x128@2x.png");
 
 pub fn start(app: AppHandle, st: St) {
     thread::spawn(move || {
@@ -240,7 +237,7 @@ fn state_json(st: &St) -> Value {
     })
 }
 
-fn settings_json(st: &St) -> Value {
+pub(crate) fn settings_json(st: &St) -> Value {
     let g = match st.lock() {
         Ok(g) => g,
         Err(_) => return Value::Null,
@@ -265,7 +262,7 @@ fn settings_json(st: &St) -> Value {
     })
 }
 
-fn update_settings(st: &St, b: &Value) -> Result<(), String> {
+pub(crate) fn update_settings(st: &St, b: &Value) -> Result<(), String> {
     let mut g = st.lock().map_err(|_| "occupé".to_string())?;
     let mut cur = serde_json::to_value(&g.settings).map_err(|e| e.to_string())?;
     if let (Some(obj), Some(src)) = (cur.as_object_mut(), b.as_object()) {
@@ -289,7 +286,7 @@ fn update_settings(st: &St, b: &Value) -> Result<(), String> {
 }
 
 // Choix d'une image (fenêtre Windows), copiée dans le dossier de l'appli.
-fn add_custom_theme(st: &St) -> Result<String, String> {
+pub(crate) fn add_custom_theme(st: &St) -> Result<String, String> {
     let file = crate::pick_image().ok_or_else(|| "aucune image choisie".to_string())?;
     let src = std::path::PathBuf::from(file.trim());
     let ext = src
@@ -315,7 +312,7 @@ fn add_custom_theme(st: &St) -> Result<String, String> {
     Ok(id)
 }
 
-fn remove_custom_theme(st: &St, id: &str) {
+pub(crate) fn remove_custom_theme(st: &St, id: &str) {
     if let Ok(mut g) = st.lock() {
         if let Some(i) = g.settings.custom_themes.iter().position(|c| c.id == id) {
             let c = g.settings.custom_themes.remove(i);

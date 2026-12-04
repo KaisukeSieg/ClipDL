@@ -9,6 +9,7 @@
 
 mod discord;
 mod extras;
+mod hub;
 mod lyrics;
 mod server;
 mod state;
@@ -90,7 +91,7 @@ fn allowed_nav(url: &Url) -> bool {
     ok
 }
 
-fn show_main(app: &AppHandle) {
+pub fn show_main(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.unminimize();
         let _ = w.show();
@@ -272,7 +273,7 @@ pub fn command(app: &AppHandle, st: &St, cmd: &str, arg: Option<f64>) {
             toast(app, &format!("Volume {} %", nv.round()));
         }
         "sleep" => extras::sleep_cmd(app, st, arg.unwrap_or(0.0)),
-        "history" => open_local(app, "history", "/history", (920.0, 720.0), "KasumiTunes · Historique d'écoute", false),
+        "history" => hub::open(app, "stats"),
         "update-check" => {
             let (app, st) = (app.clone(), st.clone());
             std::thread::spawn(move || match updater::check(&st) {
@@ -291,7 +292,8 @@ pub fn command(app: &AppHandle, st: &St, cmd: &str, arg: Option<f64>) {
             }
         }
         "mini" => open_mini(app, st),
-        "settings" => open_local(app, "settings", "/settings", (780.0, 680.0), "KasumiTunes · Paramètres", false),
+        "settings" => hub::open(app, "settings"),
+        "hub" => hub::open(app, "now"),
         "obs" => open_local(app, "obs", "/obs?lyrics=1", (640.0, 190.0), "Aperçu de l'overlay OBS", false),
         "kasumidl" => {
             let t = st.lock().map(|g| g.track.clone()).unwrap_or_default();
@@ -394,11 +396,11 @@ pub fn on_state(app: &AppHandle, st: &St, mut t: Track) {
 // ------------------------------------------------------------------ réglages
 
 pub fn apply_settings(app: &AppHandle, st: &St) {
-    let (s, t) = match st.lock() {
-        Ok(g) => (g.settings.clone(), g.track.clone()),
+    let (s, t, dir) = match st.lock() {
+        Ok(g) => (g.settings.clone(), g.track.clone(), g.data_dir.clone()),
         Err(_) => return,
     };
-    page_call(app, "theme", &json!(theme::css(&s)));
+    page_call(app, "theme", &json!(theme::css(&s, &dir)));
     page_call(app, "options", &json!({ "lyrics": s.lyrics, "dl": s.kasumidl }));
     let gs = app.global_shortcut();
     let _ = gs.unregister_all();
@@ -479,7 +481,7 @@ pub fn pick_image() -> Option<String> {
 fn create_main(app: &AppHandle, st: &St, hidden_start: bool) -> tauri::Result<()> {
     let boot = match st.lock() {
         Ok(g) => json!({
-            "css": theme::css(&g.settings),
+            "css": theme::css(&g.settings, &g.data_dir),
             "lyrics": g.settings.lyrics,
             "dl": g.settings.kasumidl,
             "port": PORT,
@@ -503,7 +505,7 @@ fn create_main(app: &AppHandle, st: &St, hidden_start: bool) -> tauri::Result<()
                 if let Ok(g) = st_load.lock() {
                     let js = format!(
                         "window.__kt && (window.__kt.theme({}), window.__kt.options({}))",
-                        json!(theme::css(&g.settings)),
+                        json!(theme::css(&g.settings, &g.data_dir)),
                         json!({ "lyrics": g.settings.lyrics, "dl": g.settings.kasumidl })
                     );
                     let _ = webview.eval(&js);
@@ -537,7 +539,7 @@ fn build_tray(app: &AppHandle, st: &St) -> tauri::Result<()> {
     let dl = MenuItem::with_id(app, "kasumidl", "⬇  Télécharger ce morceau (KasumiDL)", true, None::<&str>)?;
     let sep2 = PredefinedMenuItem::separator(app)?;
     let sleep30 = MenuItem::with_id(app, "sleep30", "🌙  Minuteur : arrêt dans 30 min", true, None::<&str>)?;
-    let history = MenuItem::with_id(app, "history", "Historique d'écoute", true, None::<&str>)?;
+    let history = MenuItem::with_id(app, "history", "Statistiques & historique", true, None::<&str>)?;
     let settings = MenuItem::with_id(app, "settings", "Paramètres…", true, None::<&str>)?;
     let update = MenuItem::with_id(app, "update", "Rechercher une mise à jour", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Quitter", true, None::<&str>)?;
@@ -628,6 +630,12 @@ fn main() {
             handle.listen("kt-cmd", move |ev| {
                 if let Ok(v) = serde_json::from_str::<Value>(ev.payload()) {
                     command(&h2, &s2, v["cmd"].as_str().unwrap_or(""), v["arg"].as_f64());
+                }
+            });
+            let (h3, s3) = (handle.clone(), st.clone());
+            handle.listen("kt-hub", move |ev| {
+                if let Ok(v) = serde_json::from_str::<Value>(ev.payload()) {
+                    hub::handle(&h3, &s3, &v);
                 }
             });
             updater::start_loop(handle.clone(), st.clone());

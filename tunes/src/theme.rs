@@ -2,6 +2,56 @@
 
 use crate::state::Settings;
 use crate::PORT;
+use std::path::Path;
+
+pub const PLAGE: &[u8] = include_bytes!("../assets/plage.jpg");
+pub const SIESTE: &[u8] = include_bytes!("../assets/sieste.jpg");
+pub const PLAGE_T: &[u8] = include_bytes!("../assets/plage_thumb.jpg");
+pub const SIESTE_T: &[u8] = include_bytes!("../assets/sieste_thumb.jpg");
+
+/// Base64 standard (pour les images en data: dans la page YouTube Music, sans passer par le réseau local).
+pub fn b64(data: &[u8]) -> String {
+    const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity((data.len() + 2) / 3 * 4);
+    for c in data.chunks(3) {
+        let n = (c[0] as u32) << 16 | (*c.get(1).unwrap_or(&0) as u32) << 8 | *c.get(2).unwrap_or(&0) as u32;
+        out.push(T[(n >> 18) as usize & 63] as char);
+        out.push(T[(n >> 12) as usize & 63] as char);
+        out.push(if c.len() > 1 { T[(n >> 6) as usize & 63] as char } else { '=' });
+        out.push(if c.len() > 2 { T[n as usize & 63] as char } else { '=' });
+    }
+    out
+}
+
+pub fn data_url(data: &[u8], mime: &str) -> String {
+    format!("data:{};base64,{}", mime, b64(data))
+}
+
+fn mime_of(file: &str) -> &'static str {
+    match file.rsplit('.').next().unwrap_or("").to_ascii_lowercase().as_str() {
+        "png" => "image/png",
+        "webp" => "image/webp",
+        "gif" => "image/gif",
+        "bmp" => "image/bmp",
+        _ => "image/jpeg",
+    }
+}
+
+/// Image d'un thème en data: (intégrée ou perso). Les images perso trop lourdes restent servies en local.
+pub fn image_data(id: &str, s: &Settings, dir: &Path, thumb: bool) -> Option<String> {
+    match id {
+        "plage" => return Some(data_url(if thumb { PLAGE_T } else { PLAGE }, "image/jpeg")),
+        "sieste" => return Some(data_url(if thumb { SIESTE_T } else { SIESTE }, "image/jpeg")),
+        _ => {}
+    }
+    let c = s.custom_themes.iter().find(|c| c.id == id)?;
+    let path = dir.join("themes").join(&c.file);
+    let size = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
+    if size == 0 || size > 12 << 20 {
+        return Some(format!("http://127.0.0.1:{}/theme/custom/{}", PORT, c.id));
+    }
+    std::fs::read(&path).ok().map(|b| data_url(&b, mime_of(&c.file)))
+}
 
 pub struct Builtin {
     pub id: &'static str,
@@ -30,11 +80,12 @@ pub fn palette(s: &Settings) -> (String, String, Option<String>) {
     ("#F07A1E".into(), "#1FB5A8".into(), None)
 }
 
-pub fn css(s: &Settings) -> String {
+pub fn css(s: &Settings, dir: &Path) -> String {
     if s.theme == "aucun" {
         return String::new();
     }
     let (a1, a2, img) = palette(s);
+    let img = img.and_then(|_| image_data(&s.theme, s, dir, false));
     let k = (s.dim.min(100) as f64) / 100.0;
     let bg = match img {
         Some(u) => format!(
