@@ -294,17 +294,17 @@
       seen++;
       for (const ch of node.children) {
         if (depth < 9) queue.push([ch, depth + 1]);
-        if (ch.closest("ytmusic-player-bar, #kt-lyrics, #kt-toast, tp-yt-paper-dialog, ytmusic-popup-container, #nav-bar-background, #guide-wrapper, #mini-guide-background")) continue;
+        if (ch.closest("ytmusic-player-bar, #kt-hub, ytmusic-player, #movie_player, #kt-lyrics, #kt-toast, tp-yt-paper-dialog, ytmusic-popup-container, #nav-bar-background, #guide-wrapper, #mini-guide-background")) continue;
         const r = ch.getBoundingClientRect();
         if (r.width < vw * 0.55 || r.height < vh * 0.35) continue;
         const cs = getComputedStyle(ch);
         const tag = ch.tagName;
         const paints = (cs.backgroundImage && cs.backgroundImage !== "none") ||
           (cs.backgroundColor && cs.backgroundColor !== "rgba(0, 0, 0, 0)" && cs.backgroundColor !== "transparent");
-        if (paints) {
-          ch.style.setProperty("background", "transparent", "important");
-        } else if ((tag === "CANVAS" || tag === "IMG" || tag === "YTMUSIC-FULLBLEED-THUMBNAIL-RENDERER") && (cs.position === "absolute" || cs.position === "fixed")) {
-          ch.style.setProperty("opacity", "0", "important");
+        // on ne cache jamais rien : on rend seulement transparent le fond peint par YouTube Music
+        if (paints && tag !== "IMG" && tag !== "CANVAS" && tag !== "VIDEO" && !ch.querySelector(":scope > video")) {
+          ch.style.setProperty("background-color", "transparent", "important");
+          if (cs.backgroundImage && cs.backgroundImage.includes("gradient")) ch.style.setProperty("background-image", "none", "important");
         }
       }
     }

@@ -89,7 +89,7 @@ pub fn css(s: &Settings, dir: &Path) -> String {
     let k = (s.dim.min(100) as f64) / 100.0;
     let bg = match img {
         Some(u) => format!(
-            "linear-gradient(180deg, rgba(8,6,16,{:.2}) 0%, rgba(8,6,16,{:.2}) 45%, rgba(8,6,16,{:.2}) 100%), url(\"{}\") center 30% / cover no-repeat fixed",
+            "linear-gradient(180deg, rgba(8,6,16,{:.2}) 0%, rgba(8,6,16,{:.2}) 45%, rgba(8,6,16,{:.2}) 100%), url(\"{}\") center 30% / cover no-repeat",
             0.35 + 0.5 * k,
             0.55 + 0.4 * k,
             0.75 + 0.22 * k,
@@ -102,10 +102,11 @@ pub fn css(s: &Settings, dir: &Path) -> String {
     format!(
         r#"
 :root, ytmusic-app {{ --kt-a1: {a1}; --kt-a2: {a2}; --ytmusic-brand-background-solid: transparent; }}
-html {{ background: {bg} !important; background-color: #0b0710 !important; }}
+html {{ background: #0b0710 !important; }}
+html::before {{ content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: {bg}; }}
 body {{ background: transparent !important; }}
-ytmusic-browse-response > #background, ytmusic-browse-response .background-gradient, ytmusic-browse-response #header-background,
-ytmusic-app-layout > #background, .immersive-background {{ display: none !important; }}
+ytmusic-browse-response .background-gradient, ytmusic-browse-response #header-background {{ background: none !important; }}
+ytmusic-fullbleed-thumbnail-renderer {{ opacity: 0 !important; }}
 ytmusic-app, ytmusic-app-layout, #layout, #content, #contents, ytmusic-browse-response, ytmusic-search-page, ytmusic-player-page,
 ytmusic-section-list-renderer, ytmusic-tabbed-search-results-renderer, #background, .background-gradient,
 #mini-guide-background, ytmusic-browse-response #background, ytmusic-detail-header-renderer, #header.ytmusic-browse-response {{
