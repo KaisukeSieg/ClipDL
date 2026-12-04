@@ -1,0 +1,56 @@
+name: KasumiTunes
+
+on:
+  push:
+    branches: [main]
+    paths: ["tunes/**", ".github/workflows/tunes.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: tunes
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Compiler KasumiTunes (Tauri + installateur)
+        working-directory: tunes
+        shell: bash
+        run: |
+          set -o pipefail
+          npx --yes @tauri-apps/cli@^2 build 2>&1 | tee "$RUNNER_TEMP/build.log"
+          VER=$(grep -m1 '^version' Cargo.toml | sed -E 's/.*"(.*)".*/\1/')
+          echo "VER=$VER" >> "$GITHUB_ENV"
+          mkdir -p ../rel
+          cp target/release/bundle/nsis/*-setup.exe ../rel/KasumiTunes-Setup.exe
+          ls -la ../rel
+      - name: Publier la version (page Releases)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="tunes-v$VER"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" rel/* --clobber
+          else
+            git log -1 --format=%B | grep -v -E "^(Co-Authored-By|Claude-Session):" > "$RUNNER_TEMP/notes.txt"
+            gh release create "$TAG" rel/* --title "KasumiTunes $VER" --notes-file "$RUNNER_TEMP/notes.txt"
+          fi
+      - name: Journal d'erreur (branche builds/tunes-log)
+        if: failure()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/log"
+          grep -E "^error|error\[|^warning: unused" -A14 "$RUNNER_TEMP/build.log" | head -500 > "$RUNNER_TEMP/log/errors.txt" || true
+          tail -120 "$RUNNER_TEMP/build.log" > "$RUNNER_TEMP/log/tail.txt" || true
+          .github/scripts/publish-build.sh tunes-log "$RUNNER_TEMP/log"

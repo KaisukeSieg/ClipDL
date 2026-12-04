@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>KasumiTunes · Paramètres</title>
+<link rel="icon" href="/icon.png">
+<style>
+:root{--a1:#F07A1E;--a2:#B3214F;--bg:#120a11;--panel:rgba(29,17,25,.88);--line:#3b2333;--text:#f4ece4;--muted:#a8909f}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0}
+body{font:13.5px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;color:var(--text);
+  background:radial-gradient(700px 360px at 0% 0%,color-mix(in srgb,var(--a1) 22%,transparent),transparent 70%),radial-gradient(700px 420px at 100% 100%,color-mix(in srgb,var(--a2) 24%,transparent),transparent 70%),var(--bg);min-height:100vh}
+header{display:flex;align-items:center;gap:12px;padding:18px 24px 6px}
+header img{width:46px;height:46px}
+header h1{margin:0;font-size:19px}
+header small{color:var(--muted);display:block;font-size:12px}
+main{padding:6px 24px 30px;display:flex;flex-direction:column;gap:14px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+section h2{margin:0 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.9px;color:var(--a1)}
+.row{display:flex;align-items:center;gap:14px;padding:10px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.lab{flex:1;min-width:0}
+.lab>b{font-weight:600;display:block}
+.lab small{color:var(--muted);display:block;font-size:12px;margin-top:1px}
+.sw{width:40px;height:22px;border-radius:12px;background:#3b2333;position:relative;cursor:pointer;flex:none;transition:background .2s}
+.sw::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .2s}
+.sw.on{background:linear-gradient(135deg,var(--a1),var(--a2))}
+.sw.on::after{left:21px}
+input.txt{background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:10px;color:var(--text);padding:7px 10px;font:inherit;width:230px;outline:none}
+input.txt:focus{border-color:var(--a1)}
+input[type=range]{accent-color:var(--a1);width:170px}
+button{font:inherit;color:var(--text);background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:10px;padding:6px 12px;cursor:pointer}
+button:hover{background:rgba(255,255,255,.13)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:8px}
+.th{border:2px solid transparent;border-radius:14px;overflow:hidden;cursor:pointer;background:#1d1119;position:relative;padding:0;text-align:left}
+.th.on{border-color:var(--a1);box-shadow:0 0 0 3px color-mix(in srgb,var(--a1) 30%,transparent)}
+.th .img{height:84px;background:#2a1826 center/cover}
+.th .nm{padding:7px 9px;font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.th .x{position:absolute;top:6px;right:6px;width:24px;height:24px;padding:0;border-radius:50%;background:rgba(0,0,0,.6);border:0;font-size:12px}
+.th.add{display:grid;place-items:center;min-height:116px;border:2px dashed var(--line);font-size:30px;color:var(--muted)}
+.th.add:hover{border-color:var(--a1);color:var(--text)}
+code{background:rgba(0,0,0,.35);padding:2px 7px;border-radius:6px;font-family:Consolas,"Cascadia Mono",monospace;font-size:12.5px;user-select:all}
+ol{margin:6px 0 0;padding-left:20px;color:var(--muted);font-size:12.5px}
+ol b{color:var(--text)}
+.upd{background:linear-gradient(135deg,color-mix(in srgb,var(--a1) 30%,transparent),color-mix(in srgb,var(--a2) 30%,transparent));border:1px solid var(--a1)}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,var(--a1),var(--a2));padding:8px 14px;border-radius:10px;font-weight:600;opacity:0;transition:opacity .25s;pointer-events:none}
+#toast.show{opacity:1}
+</style>
+</head>
+<body>
+<header><img src="/icon.png" alt=""><div><h1>KasumiTunes</h1><small>YouTube Music · édition Béatrix &amp; Kasumi · <span id="ver"></span></small></div></header>
+<main>
+  <section class="upd" id="upd" hidden><div class="row"><div class="lab"><b id="updT"></b><small>Télécharge l'installateur sur la page des versions : il met à jour par-dessus.</small></div><button id="updB">Page des versions</button></div></section>
+
+  <section>
+    <h2>Thème</h2>
+    <div class="grid" id="themes"></div>
+    <div class="row"><div class="lab"><b>Assombrir l'image de fond</b><small>Plus sombre = texte plus lisible.</small></div><input type="range" min="0" max="100" step="5" id="dim"><span id="dimV" style="width:42px;text-align:right;color:var(--muted)"></span></div>
+  </section>
+
+  <section>
+    <h2>Discord</h2>
+    <div class="row"><div class="lab"><b>Afficher le morceau sur Discord</b><small>« Écoute KasumiTunes » avec le titre, l'artiste, la pochette et le temps.</small></div><span class="sw" data-k="discord"></span></div>
+    <div class="row"><div class="lab"><b>ID de l'application Discord</b><small>Le nom affiché sur ton profil vient de cette application.</small>
+      <ol>
+        <li>Va sur <b>discord.com/developers/applications</b> › <b>New Application</b>, nomme-la <b>KasumiTunes</b>.</li>
+        <li>Optionnel : dans <i>Rich Presence › Art Assets</i>, ajoute une image (le chibi).</li>
+        <li>Copie l'<b>Application ID</b> et colle-le ici.</li>
+      </ol></div><input class="txt" id="discord_id" placeholder="ex. 1312345678901234567" spellcheck="false"></div>
+    <div class="row"><div class="lab"><b>Masquer quand la musique est en pause</b></div><span class="sw" data-k="discord_hide_paused"></span></div>
+  </section>
+
+  <section>
+    <h2>Lecture</h2>
+    <div class="row"><div class="lab"><b>Paroles synchronisées</b><small>Bouton 🎤 dans la barre de lecture. Paroles de LRCLIB, qui défilent avec la musique ; clic sur une ligne pour y aller.</small></div><span class="sw" data-k="lyrics"></span></div>
+    <div class="row"><div class="lab"><b>Touches média du clavier</b><small>Lecture/Pause, Suivant, Précédent, même quand la fenêtre est cachée.</small></div><span class="sw" data-k="media_keys"></span></div>
+    <div class="row"><div class="lab"><b>Mini-lecteur toujours au premier plan</b><small>Clic sur l'icône près de l'horloge, ou bouton ▣ dans la barre de lecture.</small></div><span class="sw" data-k="mini_on_top"></span></div>
+    <div class="row"><div class="lab"><b>Bouton « Télécharger avec KasumiDL »</b><small>⬇ dans la barre de lecture : le morceau part en MP3 dans KasumiDL.</small></div><span class="sw" data-k="kasumidl"></span></div>
+    <div class="row"><div class="lab"><b>Fermer = réduire près de l'horloge</b><small>La musique continue quand tu fermes la fenêtre. Pour quitter : clic droit sur l'icône › Quitter.</small></div><span class="sw" data-k="close_to_tray"></span></div>
+  </section>
+
+  <section>
+    <h2>Overlay OBS</h2>
+    <div class="row"><div class="lab"><b>Activer l'overlay « en écoute »</b><small>Dans OBS : <i>Source › Navigateur</i>, adresse ci-dessous, largeur 600, hauteur 140.</small></div><span class="sw" data-k="obs"></span></div>
+    <div class="row"><div class="lab"><b>Adresses</b><small>
+      <code id="obs1"></code> carte simple<br><code id="obs2" style="display:inline-block;margin-top:5px"></code> avec la ligne de paroles<br><code id="obs3" style="display:inline-block;margin-top:5px"></code> compacte, à droite</small></div>
+      <button id="obsTry">Aperçu</button></div>
+  </section>
+
+  <section>
+    <h2>À propos</h2>
+    <div class="row"><div class="lab"><b>Code source</b><small>KasumiTunes fait partie du dépôt KasumiDL. Inspiré de ytmdesktop2 (CC0), réécrit en Rust avec Tauri.</small></div><button id="gh">GitHub</button></div>
+  </section>
+</main>
+<div id="toast"></div>
+<script>
+const $ = s => document.querySelector(s);
+const post = (p, b) => fetch(p, {method:"POST", headers:{"X-Kasumi":"1","Content-Type":"application/json"}, body:JSON.stringify(b||{})}).then(async r => { const j = await r.json().catch(()=>({})); if(!r.ok) throw new Error(j.error || "erreur"); return j; });
+let D = null, toastT = 0;
+function toast(t){ const e = $("#toast"); e.textContent = t; e.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(()=>e.classList.remove("show"), 2200); }
+function set(k, v){ D.settings[k] = v; render(); return post("/api/settings", {[k]: v}).then(j => { D = j; render(); }).catch(e => toast(e.message)); }
+document.querySelectorAll(".sw").forEach(s => s.onclick = () => set(s.dataset.k, !D.settings[s.dataset.k]));
+$("#dim").oninput = e => { $("#dimV").textContent = e.target.value + " %"; };
+$("#dim").onchange = e => set("dim", Number(e.target.value));
+$("#discord_id").onchange = e => set("discord_id", e.target.value.trim()).then(() => toast("Enregistré ✓"));
+$("#gh").onclick = () => post("/api/open", {url:"https://github.com/KaisukeSieg/KasumiDL"});
+$("#updB").onclick = () => D.update && post("/api/open", {url: D.update.page});
+$("#obsTry").onclick = () => post("/api/cmd", {cmd:"obs"});
+function render(){
+  if(!D) return;
+  const s = D.settings;
+  const cur = D.themes.find(t => t.id === s.theme) || D.themes[0];
+  document.documentElement.style.setProperty("--a1", cur.a1); document.documentElement.style.setProperty("--a2", cur.a2 === cur.a1 ? "#B3214F" : cur.a2);
+  $("#ver").textContent = "v" + D.version;
+  $("#upd").hidden = !D.update; if(D.update) $("#updT").textContent = `KasumiTunes ${D.update.version} est disponible`;
+  document.querySelectorAll(".sw").forEach(e => e.classList.toggle("on", !!s[e.dataset.k]));
+  if(document.activeElement !== $("#discord_id")) $("#discord_id").value = s.discord_id || "";
+  if(document.activeElement !== $("#dim")){ $("#dim").value = s.dim; $("#dimV").textContent = s.dim + " %"; }
+  const base = `http://127.0.0.1:${D.port}/obs`;
+  $("#obs1").textContent = base; $("#obs2").textContent = base + "?lyrics=1"; $("#obs3").textContent = base + "?compact=1&pos=right";
+  const g = $("#themes"); g.innerHTML = "";
+  for(const t of D.themes){
+    const b = document.createElement("button"); b.className = "th" + (t.id === s.theme ? " on" : "");
+    const img = document.createElement("div"); img.className = "img";
+    img.style.background = t.thumb ? `#2a1826 url("${t.thumb}") center/cover` : (t.id === "aucun" ? "linear-gradient(135deg,#212121,#0f0f0f)" : `linear-gradient(135deg,${t.a1},${t.a2})`);
+    const nm = document.createElement("div"); nm.className = "nm"; nm.textContent = t.name;
+    b.append(img, nm); b.title = t.name;
+    b.onclick = () => set("theme", t.id);
+    if(t.custom){ const x = document.createElement("button"); x.className = "x"; x.textContent = "✕"; x.title = "Supprimer ce thème";
+      x.onclick = e => { e.stopPropagation(); if(confirm(`Supprimer le thème « ${t.name} » ?`)) post("/api/theme/remove", {id:t.id}).then(j => { D = j; render(); }); }; b.appendChild(x); }
+    g.appendChild(b);
+  }
+  const add = document.createElement("button"); add.className = "th add"; add.textContent = "+"; add.title = "Ajouter ton image comme thème";
+  add.onclick = () => { toast("Choisis une image…"); post("/api/theme/add").then(() => load()).catch(e => toast(e.message)); };
+  g.appendChild(add);
+}
+async function load(){ D = await (await fetch("/api/settings")).json(); render(); }
+load(); setInterval(() => { if(document.activeElement.tagName !== "INPUT") load(); }, 5000);
+</script>
+</body>
+</html>

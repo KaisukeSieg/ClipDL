@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>KasumiTunes · Overlay OBS</title>
+<style>
+/* Source navigateur OBS : http://127.0.0.1:13091/obs  (options : ?lyrics=1  ?compact=1  ?pos=right) */
+:root{--a1:#F07A1E;--a2:#B3214F}
+html,body{margin:0;background:transparent;overflow:hidden}
+body{font:15px/1.35 "Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;color:#fff;padding:16px;display:flex}
+body.right{justify-content:flex-end}
+.card{display:flex;gap:14px;align-items:center;padding:12px 18px 12px 12px;border-radius:20px;max-width:560px;min-width:320px;
+  background:linear-gradient(135deg,rgba(18,10,17,.82),rgba(30,14,28,.82));border:1px solid rgba(255,255,255,.08);
+  box-shadow:0 12px 40px rgba(0,0,0,.45),inset 0 0 0 1px color-mix(in srgb,var(--a1) 18%,transparent);
+  transition:opacity .6s,transform .6s;position:relative;overflow:hidden}
+.card::before{content:"";position:absolute;inset:0;background:radial-gradient(260px 120px at 0% 0%,color-mix(in srgb,var(--a1) 28%,transparent),transparent 70%),radial-gradient(260px 120px at 100% 100%,color-mix(in srgb,var(--a2) 26%,transparent),transparent 70%);pointer-events:none}
+.card.off{opacity:0;transform:translateY(12px)}
+.art{width:84px;height:84px;border-radius:14px;flex:none;background:#2a1826 center/cover;position:relative;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+.r{min-width:0;flex:1;position:relative}
+.k{font-size:11px;letter-spacing:1.4px;text-transform:uppercase;font-weight:700;background:linear-gradient(90deg,var(--a1),var(--a2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.t{font-weight:750;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.a{color:#e2cdd9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.ly{color:#ffe0c8;font-size:14px;font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px;min-height:19px}
+.bar{height:5px;background:rgba(255,255,255,.16);border-radius:5px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--a1),var(--a2));transition:width .3s linear}
+body.compact .art{width:56px;height:56px;border-radius:11px}
+body.compact .t{font-size:15.5px}
+body.compact .k{display:none}
+</style>
+</head>
+<body>
+<div class="card off" id="card">
+  <div class="art" id="art"></div>
+  <div class="r">
+    <div class="k">♪ En écoute · KasumiTunes</div>
+    <div class="t" id="t"></div>
+    <div class="a" id="a"></div>
+    <div class="ly" id="ly" hidden></div>
+    <div class="bar"><i id="pg"></i></div>
+  </div>
+</div>
+<script>
+const q = new URLSearchParams(location.search);
+const $ = s => document.querySelector(s);
+if(q.get("compact")) document.body.classList.add("compact");
+if(q.get("pos") === "right") document.body.classList.add("right");
+const showLyrics = q.get("lyrics") === "1";
+$("#ly").hidden = !showLyrics;
+let T = null, at = 0, lyr = null, lyrKey = "", lastArt = "", pausedSince = 0;
+function pos(){ return T ? Math.min(T.duration || 1e9, T.position + (T.playing ? (Date.now() - at) / 1000 : 0)) : 0; }
+function draw(){
+  const on = T && T.title && (T.playing || Date.now() - pausedSince < 8000);
+  $("#card").classList.toggle("off", !on);
+  if(!T || !T.title) return;
+  $("#t").textContent = T.title; $("#a").textContent = T.artist;
+  $("#pg").style.width = T.duration ? (pos() / T.duration * 100) + "%" : "0";
+  if(showLyrics){
+    let line = "";
+    if(lyr && lyr.status === "ok" && lyr.key === T.id){ const p = pos(); for(const l of lyr.synced){ if(l.t <= p + 0.25) line = l.text; else break; } }
+    $("#ly").textContent = line ? "♪ " + line : "";
+  }
+}
+async function poll(){
+  try{
+    const s = await (await fetch("/api/state")).json();
+    if(!s.obs){ T = null; draw(); return; }
+    document.documentElement.style.setProperty("--a1", s.a1); document.documentElement.style.setProperty("--a2", s.a2);
+    if(T && T.playing && !s.track.playing) pausedSince = Date.now();
+    T = s.track; at = Date.now();
+    if(T.art !== lastArt){ lastArt = T.art; $("#art").style.backgroundImage = T.art ? `url("${T.art.replace(/"/g,"")}")` : ""; }
+    if(showLyrics && s.lyricsKey && s.lyricsKey !== lyrKey && s.lyricsStatus !== "loading"){ lyrKey = s.lyricsKey; lyr = await (await fetch("/api/lyrics")).json(); }
+    draw();
+  }catch(e){ T = null; draw(); }
+}
+poll(); setInterval(poll, 1000); setInterval(draw, 250);
+</script>
+</body>
+</html>

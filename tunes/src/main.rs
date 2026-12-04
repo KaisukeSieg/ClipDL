@@ -1,0 +1,440 @@
+// KasumiTunes : YouTube Music, édition Béatrix & Kasumi (Tauri 2 / Rust).
+//
+// - fenêtre principale sur music.youtube.com, avec un script injecté (assets/inject.js) qui
+//   renvoie le morceau en cours et pilote la lecture ;
+// - Discord Rich Presence, paroles synchronisées (LRCLIB), touches média, icône près de l'horloge,
+//   mini-lecteur, overlay OBS, thèmes, envoi du morceau à KasumiDL.
+
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+mod discord;
+mod lyrics;
+mod server;
+mod state;
+mod theme;
+
+use serde_json::{json, Value};
+use state::{Shared, St, Track};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use tauri::webview::PageLoadEvent;
+use tauri::{AppHandle, Listener, Manager, Url, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Shortcut, ShortcutState};
+
+pub const PORT: u16 = 13091;
+const INJECT: &str = include_str!("../assets/inject.js");
+const KASUMIDL: &str = "http://127.0.0.1:47391";
+
+#[cfg(windows)]
+fn hidden(cmd: &mut std::process::Command) -> &mut std::process::Command {
+    use std::os::windows::process::CommandExt;
+    cmd.creation_flags(0x0800_0000) // CREATE_NO_WINDOW
+}
+#[cfg(not(windows))]
+fn hidden(cmd: &mut std::process::Command) -> &mut std::process::Command {
+    cmd
+}
+
+// ------------------------------------------------------------------ page YouTube Music
+
+pub fn eval_main(app: &AppHandle, js: &str) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.eval(js);
+    }
+}
+
+/// Appelle window.__kt.<f>(arg) dans la page YouTube Music.
+pub fn page_call(app: &AppHandle, f: &str, arg: &Value) {
+    eval_main(app, &format!("window.__kt && window.__kt.{}({})", f, arg));
+}
+
+fn toast(app: &AppHandle, text: &str) {
+    page_call(app, "toast", &json!(text));
+}
+
+pub fn open_external(url: &str) {
+    let _ = std::process::Command::new("explorer").arg(url).spawn();
+}
+
+// Liens autorisés dans la fenêtre (YouTube, connexion Google) ; le reste s'ouvre dans le navigateur.
+fn allowed_nav(url: &Url) -> bool {
+    if url.scheme() != "http" && url.scheme() != "https" {
+        return true;
+    }
+    let host = url.host_str().unwrap_or("").to_ascii_lowercase();
+    let ok = ["youtube.com", "youtu.be", "google.com", "googleusercontent.com", "gstatic.com", "ggpht.com", "googleapis.com"]
+        .iter()
+        .any(|d| host == *d || host.ends_with(&format!(".{}", d)))
+        || host.starts_with("accounts.google.")
+        || host.starts_with("www.google.")
+        || host == "127.0.0.1";
+    if !ok {
+        open_external(url.as_str());
+    }
+    ok
+}
+
+fn show_main(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.unminimize();
+        let _ = w.show();
+        let _ = w.set_focus();
+    }
+}
+
+/// Fenêtre locale (mini-lecteur, paramètres) servie par le petit serveur.
+pub fn open_local(app: &AppHandle, label: &str, path: &str, size: (f64, f64), title: &str, ontop: bool) {
+    if let Some(w) = app.get_webview_window(label) {
+        let _ = w.unminimize();
+        let _ = w.show();
+        let _ = w.set_focus();
+        return;
+    }
+    let url: Url = match format!("http://127.0.0.1:{}{}", PORT, path).parse() {
+        Ok(u) => u,
+        Err(_) => return,
+    };
+    let _ = WebviewWindowBuilder::new(app, label, WebviewUrl::External(url))
+        .title(title)
+        .inner_size(size.0, size.1)
+        .min_inner_size(300.0, 120.0)
+        .always_on_top(ontop)
+        .focused(true)
+        .build();
+}
+
+fn open_mini(app: &AppHandle, st: &St) {
+    let ontop = st.lock().map(|g| g.settings.mini_on_top).unwrap_or(true);
+    open_local(app, "mini", "/mini", (380.0, 168.0), "KasumiTunes mini", ontop);
+}
+
+// ------------------------------------------------------------------ commandes
+
+pub fn command(app: &AppHandle, st: &St, cmd: &str, arg: Option<f64>) {
+    match cmd {
+        "toggle" | "play" | "pause" | "next" | "prev" => page_call(app, "cmd", &json!(cmd)),
+        "seek" => {
+            if let Some(t) = arg {
+                eval_main(app, &format!("window.__kt && window.__kt.cmd('seek', {})", t));
+            }
+        }
+        "show" => show_main(app),
+        "mini" => open_mini(app, st),
+        "settings" => open_local(app, "settings", "/settings", (780.0, 680.0), "KasumiTunes · Paramètres", false),
+        "obs" => open_local(app, "obs", "/obs?lyrics=1", (640.0, 190.0), "Aperçu de l'overlay OBS", false),
+        "kasumidl" => {
+            let t = st.lock().map(|g| g.track.clone()).unwrap_or_default();
+            let app = app.clone();
+            std::thread::spawn(move || send_kasumidl(&app, &t));
+        }
+        "lyrics" => {
+            let t = st.lock().map(|g| g.track.clone()).unwrap_or_default();
+            load_lyrics(app, st, t, true);
+        }
+        _ => {}
+    }
+}
+
+// Envoie le morceau en cours à KasumiDL (en MP3). KasumiDL fermé : on le lance par son lien clipdl://.
+fn send_kasumidl(app: &AppHandle, t: &Track) {
+    if t.url.is_empty() {
+        return toast(app, "Aucun morceau en cours.");
+    }
+    let body = json!({ "text": t.url, "format": "mp3", "explicit": true });
+    let res = ureq::post(&format!("{}/api/add", KASUMIDL))
+        .set("X-ClipDL", "1")
+        .timeout(Duration::from_secs(5))
+        .send_json(body);
+    match res {
+        Ok(r) => {
+            let v: Value = r.into_json().unwrap_or(Value::Null);
+            if v["added"].as_i64().unwrap_or(0) > 0 {
+                toast(app, &format!("Envoyé à KasumiDL ⬇  {}", t.title));
+            } else {
+                toast(app, "Déjà téléchargé dans KasumiDL.");
+            }
+        }
+        Err(_) => {
+            let link = format!("clipdl://add?format=mp3&url={}", urlencoding::encode(&t.url));
+            open_external(&link);
+            toast(app, "Ouverture de KasumiDL…");
+        }
+    }
+}
+
+// ------------------------------------------------------------------ morceau en cours
+
+fn load_lyrics(app: &AppHandle, st: &St, t: Track, force: bool) {
+    let enabled = st.lock().map(|g| g.settings.lyrics).unwrap_or(false);
+    if (!enabled && !force) || t.id.is_empty() {
+        return;
+    }
+    if let Ok(mut g) = st.lock() {
+        if g.lyrics.key == t.id && g.lyrics.status != "loading" && !force {
+            return;
+        }
+        g.lyrics = state::Lyrics { key: t.id.clone(), status: "loading".into(), ..Default::default() };
+    }
+    page_call(app, "lyrics", &json!({ "key": t.id, "status": "loading" }));
+    let app = app.clone();
+    let st = st.clone();
+    std::thread::spawn(move || {
+        let ly = lyrics::fetch(&t);
+        let current = st.lock().map(|g| g.track.id.clone()).unwrap_or_default();
+        if current != t.id {
+            return; // on a changé de morceau entre-temps
+        }
+        if let Ok(mut g) = st.lock() {
+            g.lyrics = ly.clone();
+        }
+        page_call(&app, "lyrics", &serde_json::to_value(&ly).unwrap_or(Value::Null));
+    });
+}
+
+pub fn on_state(app: &AppHandle, st: &St, t: Track) {
+    let changed = match st.lock() {
+        Ok(mut g) => {
+            let changed = g.track.id != t.id || g.track.title != t.title;
+            g.track = t.clone();
+            changed
+        }
+        Err(_) => return,
+    };
+    discord::refresh();
+    if changed {
+        if let Some(tray) = app.tray_by_id("main") {
+            let tip: String = if t.title.is_empty() {
+                "KasumiTunes".to_string()
+            } else {
+                format!("{} — {}", t.title, t.artist).chars().take(120).collect()
+            };
+            let _ = tray.set_tooltip(Some(tip));
+        }
+        load_lyrics(app, st, t, false);
+    }
+}
+
+// ------------------------------------------------------------------ réglages
+
+pub fn apply_settings(app: &AppHandle, st: &St) {
+    let (s, t) = match st.lock() {
+        Ok(g) => (g.settings.clone(), g.track.clone()),
+        Err(_) => return,
+    };
+    page_call(app, "theme", &json!(theme::css(&s)));
+    page_call(app, "options", &json!({ "lyrics": s.lyrics, "dl": s.kasumidl }));
+    let gs = app.global_shortcut();
+    let _ = gs.unregister_all();
+    if s.media_keys {
+        for c in [Code::MediaPlayPause, Code::MediaTrackNext, Code::MediaTrackPrevious] {
+            let _ = gs.register(Shortcut::new(None, c));
+        }
+    }
+    if let Some(w) = app.get_webview_window("mini") {
+        let _ = w.set_always_on_top(s.mini_on_top);
+    }
+    discord::refresh();
+    if s.lyrics {
+        load_lyrics(app, st, t, false);
+    }
+}
+
+/// Fenêtre Windows de choix d'image (thème perso).
+pub fn pick_image() -> Option<String> {
+    let script = "Add-Type -AssemblyName System.Windows.Forms; \
+        $d = New-Object System.Windows.Forms.OpenFileDialog; \
+        $d.Title = 'Image pour ton thème KasumiTunes'; \
+        $d.Filter = 'Images|*.png;*.jpg;*.jpeg;*.webp;*.gif;*.bmp'; \
+        [Console]::OutputEncoding = [Text.Encoding]::UTF8; \
+        if ($d.ShowDialog() -eq 'OK') { $d.FileName }";
+    let out = hidden(std::process::Command::new("powershell").args(["-NoProfile", "-STA", "-Command", script]))
+        .output()
+        .ok()?;
+    let s = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    if s.is_empty() {
+        None
+    } else {
+        Some(s)
+    }
+}
+
+// ------------------------------------------------------------------ mise à jour
+
+fn check_update(st: St) {
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_secs(20));
+        let res = ureq::get("https://api.github.com/repos/KaisukeSieg/KasumiDL/releases?per_page=30")
+            .set("Accept", "application/vnd.github+json")
+            .set("User-Agent", "KasumiTunes")
+            .timeout(Duration::from_secs(15))
+            .call();
+        let list: Value = match res.ok().and_then(|r| r.into_json().ok()) {
+            Some(v) => v,
+            None => return,
+        };
+        let cur = parse_ver(env!("CARGO_PKG_VERSION"));
+        let mut best: Option<(Vec<u64>, String, String)> = None;
+        for r in list.as_array().into_iter().flatten() {
+            let tag = r["tag_name"].as_str().unwrap_or("");
+            if r["draft"].as_bool().unwrap_or(false) || r["prerelease"].as_bool().unwrap_or(false) {
+                continue;
+            }
+            if let Some(v) = tag.strip_prefix("tunes-v") {
+                let pv = parse_ver(v);
+                if pv > cur && best.as_ref().map_or(true, |b| pv > b.0) {
+                    best = Some((pv, v.to_string(), r["html_url"].as_str().unwrap_or("").to_string()));
+                }
+            }
+        }
+        if let (Some((_, v, page)), Ok(mut g)) = (best, st.lock()) {
+            g.update = Some((v, page));
+        }
+    });
+}
+
+fn parse_ver(s: &str) -> Vec<u64> {
+    s.split('.').map(|x| x.trim().parse::<u64>().unwrap_or(0)).collect()
+}
+
+// ------------------------------------------------------------------ démarrage
+
+fn create_main(app: &AppHandle, st: &St) -> tauri::Result<()> {
+    let boot = match st.lock() {
+        Ok(g) => json!({
+            "css": theme::css(&g.settings),
+            "lyrics": g.settings.lyrics,
+            "dl": g.settings.kasumidl,
+            "port": PORT,
+        }),
+        Err(_) => json!({}),
+    };
+    let script = format!("window.__KT_BOOT = {};\n{}", boot, INJECT);
+    let st_load = st.clone();
+    let win = WebviewWindowBuilder::new(app, "main", WebviewUrl::External("https://music.youtube.com/".parse().expect("url")))
+        .title("KasumiTunes")
+        .inner_size(1240.0, 820.0)
+        .min_inner_size(760.0, 520.0)
+        .center()
+        .initialization_script(&script)
+        .on_navigation(|url| allowed_nav(url))
+        .on_page_load(move |webview, payload| {
+            if payload.event() == PageLoadEvent::Finished {
+                // réglages à jour (le script de départ peut dater d'avant un changement)
+                if let Ok(g) = st_load.lock() {
+                    let js = format!(
+                        "window.__kt && (window.__kt.theme({}), window.__kt.options({}))",
+                        json!(theme::css(&g.settings)),
+                        json!({ "lyrics": g.settings.lyrics, "dl": g.settings.kasumidl })
+                    );
+                    let _ = webview.eval(&js);
+                }
+            }
+        })
+        .build()?;
+    let w = win.clone();
+    let st_close = st.clone();
+    win.on_window_event(move |e| {
+        if let WindowEvent::CloseRequested { api, .. } = e {
+            let tray = st_close.lock().map(|g| g.settings.close_to_tray).unwrap_or(true);
+            if tray {
+                api.prevent_close();
+                let _ = w.hide();
+            }
+        }
+    });
+    Ok(())
+}
+
+fn build_tray(app: &AppHandle, st: &St) -> tauri::Result<()> {
+    let play = MenuItem::with_id(app, "toggle", "⏯  Lecture / Pause", true, None::<&str>)?;
+    let next = MenuItem::with_id(app, "next", "⏭  Suivant", true, None::<&str>)?;
+    let prev = MenuItem::with_id(app, "prev", "⏮  Précédent", true, None::<&str>)?;
+    let sep1 = PredefinedMenuItem::separator(app)?;
+    let mini = MenuItem::with_id(app, "mini", "Mini-lecteur", true, None::<&str>)?;
+    let show = MenuItem::with_id(app, "show", "Afficher KasumiTunes", true, None::<&str>)?;
+    let dl = MenuItem::with_id(app, "kasumidl", "⬇  Télécharger ce morceau (KasumiDL)", true, None::<&str>)?;
+    let sep2 = PredefinedMenuItem::separator(app)?;
+    let settings = MenuItem::with_id(app, "settings", "Paramètres…", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", "Quitter", true, None::<&str>)?;
+    let menu = Menu::with_items(app, &[&play, &next, &prev, &sep1, &mini, &show, &dl, &sep2, &settings, &quit])?;
+    let st_menu = st.clone();
+    let st_click = st.clone();
+    let mut b = TrayIconBuilder::with_id("main")
+        .tooltip("KasumiTunes")
+        .menu(&menu)
+        .menu_on_left_click(false)
+        .on_menu_event(move |app, event| match event.id.as_ref() {
+            "quit" => app.exit(0),
+            other => command(app, &st_menu, other, None),
+        })
+        .on_tray_icon_event(move |tray, event| {
+            if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = event {
+                open_mini(tray.app_handle(), &st_click);
+            }
+        });
+    if let Some(icon) = app.default_window_icon() {
+        b = b.icon(icon.clone());
+    }
+    b.build(app)?;
+    Ok(())
+}
+
+fn main() {
+    let st: St = Arc::new(Mutex::new(Shared::default()));
+    let st_setup = st.clone();
+    tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| show_main(app)))
+        .plugin(
+            tauri_plugin_global_shortcut::Builder::new()
+                .with_handler(|app, shortcut, event| {
+                    if event.state != ShortcutState::Pressed {
+                        return;
+                    }
+                    let c = match shortcut.key {
+                        Code::MediaPlayPause => "toggle",
+                        Code::MediaTrackNext => "next",
+                        Code::MediaTrackPrevious => "prev",
+                        _ => return,
+                    };
+                    page_call(app, "cmd", &json!(c));
+                })
+                .build(),
+        )
+        .setup(move |app| {
+            let st = st_setup;
+            let handle = app.handle().clone();
+            let dir = app
+                .path()
+                .app_data_dir()
+                .unwrap_or_else(|_| std::env::temp_dir().join("KasumiTunes"));
+            let _ = std::fs::create_dir_all(dir.join("themes"));
+            if let Ok(mut g) = st.lock() {
+                g.settings = state::load_settings(&dir);
+                g.data_dir = dir.clone();
+            }
+            server::start(handle.clone(), st.clone());
+            discord::start(st.clone());
+            create_main(&handle, &st)?;
+            build_tray(&handle, &st)?;
+            apply_settings(&handle, &st);
+
+            let (h1, s1) = (handle.clone(), st.clone());
+            handle.listen("kt-state", move |ev| {
+                if let Ok(t) = serde_json::from_str::<Track>(ev.payload()) {
+                    on_state(&h1, &s1, t);
+                }
+            });
+            let (h2, s2) = (handle.clone(), st.clone());
+            handle.listen("kt-cmd", move |ev| {
+                if let Ok(v) = serde_json::from_str::<Value>(ev.payload()) {
+                    command(&h2, &s2, v["cmd"].as_str().unwrap_or(""), v["arg"].as_f64());
+                }
+            });
+            check_update(st.clone());
+            Ok(())
+        })
+        .run(tauri::generate_context!())
+        .expect("impossible de démarrer KasumiTunes");
+}

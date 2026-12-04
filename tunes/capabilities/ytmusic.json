@@ -1,0 +1,9 @@
+{
+  "identifier": "ytmusic",
+  "description": "Le script de KasumiTunes dans YouTube Music peut envoyer le morceau en cours à l'appli.",
+  "windows": ["main"],
+  "remote": {
+    "urls": ["https://music.youtube.com/*"]
+  },
+  "permissions": ["core:event:default"]
+}
