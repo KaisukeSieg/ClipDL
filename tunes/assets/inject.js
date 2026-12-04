@@ -503,6 +503,56 @@
 .kh-pop button{border:0;background:rgba(255,255,255,.07);border-radius:8px;padding:6px 0;font-size:12px;font-weight:600}
 .kh-pop button:hover{background:color-mix(in srgb,var(--kt-a1,#F07A1E) 35%,transparent)}
 .kh-pop button.x{grid-column:1/-1;color:#fca5a5}
+/* animations */
+#kt-hub{--ease:cubic-bezier(.22,1,.36,1);--spring:cubic-bezier(.34,1.56,.64,1)}
+#kt-hub.closing{animation:ktOut .18s ease-in both}
+@keyframes ktOut{to{opacity:0;transform:scale(.985)}}
+#kt-hub button{transition:background-color .18s var(--ease),color .18s,transform .18s var(--ease),box-shadow .25s var(--ease),border-color .18s}
+#kt-hub button:active{transform:scale(.95)}
+.kh-nav button:hover{transform:translateX(3px)}
+.kh-nav button svg{transition:transform .25s var(--spring)}
+.kh-nav button:hover svg,.kh-nav button.on svg{transform:scale(1.15)}
+.kh-btn.primary:hover{transform:translateY(-1px);box-shadow:0 8px 22px color-mix(in srgb,var(--kt-a1,#F07A1E) 45%,transparent)}
+.kh-body.kh-enter>*{animation:khUp .42s var(--ease) both}
+.kh-body.kh-enter>*:nth-child(2){animation-delay:.05s}.kh-body.kh-enter>*:nth-child(3){animation-delay:.1s}.kh-body.kh-enter>*:nth-child(4){animation-delay:.15s}.kh-body.kh-enter>*:nth-child(n+5){animation-delay:.2s}
+.kh-body.kh-enter .kh-kpi{animation:khUp .42s var(--ease) both}
+.kh-body.kh-enter .kh-kpi:nth-child(2){animation-delay:.05s}.kh-body.kh-enter .kh-kpi:nth-child(3){animation-delay:.1s}.kh-body.kh-enter .kh-kpi:nth-child(4){animation-delay:.15s}
+.kh-body.kh-enter .kh-card{animation:khUp .45s var(--ease) both;animation-delay:.12s}
+.kh-body.kh-enter .kh-th{animation:khUp .4s var(--ease) both}
+.kh-body.kh-enter .kh-bars i{transform-origin:bottom;animation:khBar .7s var(--ease) both;animation-delay:calc(var(--i,0) * 22ms + .15s)}
+.kh-body.kh-enter .kh-row .tx .bar{animation:khFill .8s var(--ease) both;animation-delay:.2s}
+@keyframes khUp{from{opacity:0;transform:translateY(10px)}}
+@keyframes khBar{from{transform:scaleY(0)}}
+@keyframes khFill{from{width:0}}
+.kh-head h2{transition:opacity .2s}
+.kh-kpi,.kh-card,.kh-th{transition:transform .25s var(--ease),box-shadow .25s var(--ease),border-color .2s}
+.kh-kpi:hover,.kh-card:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(0,0,0,.4)}
+.kh-th:hover{transform:translateY(-4px) scale(1.01);box-shadow:0 16px 34px rgba(0,0,0,.5)}
+.kh-th .img{transition:transform .5s var(--ease)}
+.kh-th:hover .img{transform:scale(1.05)}
+.kh-row{transition:background-color .18s,transform .18s var(--ease)}
+.kh-row.click:hover{transform:translateX(3px)}
+.kh-hero .art{animation:artIn .6s var(--spring) both}
+@keyframes artIn{from{opacity:0;transform:scale(.88) rotate(-2deg)}}
+.kh-hero .blur{animation:blurIn 1s ease both}
+@keyframes blurIn{from{opacity:0}}
+.kh-hero h1,.kh-hero .who{animation:khUp .45s var(--ease) both;animation-delay:.08s}
+.kh-prog .bar i,.kh-mini .pb i{transition:width .55s linear}
+.kh-ctl button.big{transition:transform .2s var(--spring),box-shadow .25s}
+.kh-ctl button:hover{transform:scale(1.08)}
+.kh-mini{transition:background-color .2s,transform .2s var(--ease)}
+.kh-mini:hover{transform:translateY(-2px);background:rgba(0,0,0,.36)}
+.kh-mini .art{transition:background-image .4s}
+.kh-tabs button{transition:color .2s,border-color .25s var(--ease)}
+.kh-q .kh-row{animation:khUp .3s var(--ease) both}
+.kh-pop{animation:popIn .2s var(--spring) both;transform-origin:bottom left}
+@keyframes popIn{from{opacity:0;transform:scale(.9) translateY(6px)}}
+.kh-sw::after{transition:transform .3s var(--spring)}
+#kt-toast{transition:opacity .3s var(--ease),transform .35s var(--spring)}
+#kt-buttons button{transition:background-color .18s,opacity .18s,transform .18s cubic-bezier(.34,1.56,.64,1)}
+#kt-buttons button:hover{transform:scale(1.12)}
+#kt-lyrics:not([hidden]){animation:khUp .35s cubic-bezier(.22,1,.36,1) both}
+@media (prefers-reduced-motion:reduce){#kt-hub *,#kt-hub{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 @media (max-width:1000px){#kt-hub{grid-template-columns:64px minmax(0,1fr)}.kh-brand div,.kh-nav button span,.kh-nav button em,.kh-nav .sh,.kh-mini,.kh-foot .lbl{display:none}.kh-brand{justify-content:center;padding:14px 0}.kh-nav button{justify-content:center}.kh-foot{flex-direction:column}.kh-now{grid-template-columns:1fr;grid-template-rows:auto 420px;height:auto}.kh-kpis{grid-template-columns:repeat(2,1fr)}.kh-grid{grid-template-columns:1fr}}
 `;
 
@@ -563,6 +613,8 @@
   }
   function hubOpen(page) {
     hubBuild();
+    clearTimeout(H.closeT);
+    H.root.classList.remove("closing");
     H.root.hidden = false;
     placeHub();
     hubShow(page || H.page || "now");
@@ -572,18 +624,23 @@
     const b = document.getElementById("kt-set-btn"); if (b) b.classList.add("on");
   }
   function hubClose() {
-    if (!H.root) return;
-    H.root.hidden = true;
+    if (!H.root || H.root.hidden) return;
+    H.root.classList.add("closing");
+    H.closeT = setTimeout(() => { H.root.classList.remove("closing"); H.root.hidden = true; }, 170);
     clearInterval(H.statusT);
     const b = document.getElementById("kt-set-btn"); if (b) b.classList.remove("on");
   }
   const hubIsOpen = () => !!(H.root && !H.root.hidden);
+  let enterT = 0;
   function hubShow(page) {
     H.page = page;
     H.nowKey = "";
     for (const b of H.refs.nav.querySelectorAll("button")) b.classList.toggle("on", b.dataset.p === page);
+    const B = H.refs.body;
+    B.classList.remove("kh-enter"); void B.offsetWidth; B.classList.add("kh-enter");
+    clearTimeout(enterT); enterT = setTimeout(() => B.classList.remove("kh-enter"), 1100);
     renderPage(true);
-    H.refs.body.scrollTop = 0;
+    B.scrollTop = 0;
   }
   function setHead(title, sub) {
     const h = H.refs.head;
@@ -744,10 +801,10 @@
     }
     for (const b of buckets) { const x = L.filter((h) => h.at >= b.t0 && h.at < b.t1); b.v = x.reduce((a, h) => a + (h.dur || 0), 0); b.n = x.length; }
     const mx = Math.max(1, ...buckets.map((b) => b.v));
-    const bars = el("div", { class: "kh-bars" }, buckets.map((b) => el("div", { title: `${durTxt(b.v)} · ${b.n} écoute${b.n > 1 ? "s" : ""}` }, [el("i", { style: `height:${(b.v / mx) * 100}%;${b.v ? "" : "opacity:.25"}` }), el("span", { text: b.l })])));
+    const bars = el("div", { class: "kh-bars" }, buckets.map((b, bi) => el("div", { title: `${durTxt(b.v)} · ${b.n} écoute${b.n > 1 ? "s" : ""}` }, [el("i", { style: `--i:${bi};height:${(b.v / mx) * 100}%;${b.v ? "" : "opacity:.25"}` }), el("span", { text: b.l })])));
     const hours = new Array(24).fill(0); for (const h of L) hours[new Date(h.at * 1000).getHours()]++;
     const mh = Math.max(1, ...hours);
-    const hb = el("div", { class: "kh-bars", style: "height:120px;gap:2px" }, hours.map((v, i) => el("div", { title: `${i} h : ${v} écoute${v > 1 ? "s" : ""}` }, [el("i", { style: `height:${(v / mh) * 100}%;${v ? "" : "opacity:.25"}` }), el("span", { text: i % 6 === 0 ? i + "h" : "" })])));
+    const hb = el("div", { class: "kh-bars", style: "height:120px;gap:2px" }, hours.map((v, i) => el("div", { title: `${i} h : ${v} écoute${v > 1 ? "s" : ""}` }, [el("i", { style: `--i:${i};height:${(v / mh) * 100}%;${v ? "" : "opacity:.25"}` }), el("span", { text: i % 6 === 0 ? i + "h" : "" })])));
     const ta = [...artists.entries()].sort((a, b) => b[1].n - a[1].n).slice(0, 10), mxa = ta.length ? ta[0][1].n : 1;
     const tt = [...tracks.values()].sort((a, b) => b.n - a.n).slice(0, 10), mxt = tt.length ? tt[0].n : 1;
     const empty = (t) => el("div", { class: "kh-msg", text: t });

@@ -62,12 +62,15 @@ pub struct Settings {
     pub notify_track: bool,
     pub taskbar_progress: bool,
     pub history: bool,
+    // 1.4 : version des thèmes vus (pour proposer une seule fois le nouveau thème par défaut)
+    #[serde(default)] // absent des anciens réglages : 0 (et non la valeur par défaut des nouveaux)
+    pub theme_v: u32,
 }
 
 impl Default for Settings {
     fn default() -> Self {
         Settings {
-            theme: "plage".into(),
+            theme: "canape".into(),
             dim: 55,
             custom_themes: vec![],
             discord: true,
@@ -85,6 +88,7 @@ impl Default for Settings {
             notify_track: false,
             taskbar_progress: true,
             history: true,
+            theme_v: 2,
         }
     }
 }
@@ -155,10 +159,20 @@ pub fn save_history(dir: &Path, h: &[HistEntry]) {
 pub type St = Arc<Mutex<Shared>>;
 
 pub fn load_settings(dir: &Path) -> Settings {
-    std::fs::read_to_string(dir.join("settings.json"))
+    let mut s = std::fs::read_to_string(dir.join("settings.json"))
         .ok()
-        .and_then(|s| serde_json::from_str::<Settings>(&s).ok())
-        .unwrap_or_default()
+        .and_then(|s| serde_json::from_str::<Settings>(&s).ok());
+    if let Some(cur) = s.as_mut() {
+        // une seule fois : le fond « Soirée casque » remplace l'ancien thème par défaut
+        if cur.theme_v < 2 {
+            if cur.theme == "plage" {
+                cur.theme = "canape".into();
+            }
+            cur.theme_v = 2;
+            save_settings(dir, cur);
+        }
+    }
+    s.unwrap_or_default()
 }
 
 pub fn save_settings(dir: &Path, s: &Settings) {

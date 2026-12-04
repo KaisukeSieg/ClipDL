@@ -13,7 +13,7 @@ const TRAY: &str = include_str!("../assets/tray.html");
 const OBS: &str = include_str!("../assets/obs.html");
 const SETTINGS: &str = include_str!("../assets/settings.html");
 const HISTORY: &str = include_str!("../assets/history.html");
-use crate::theme::{PLAGE, PLAGE_T, SIESTE, SIESTE_T};
+use crate::theme::{CANAPE, CANAPE_T, PLAGE, PLAGE_T, SIESTE, SIESTE_T};
 pub const ICON: &[u8] = include_bytes!("../icons/128x128@2x.png");
 
 pub fn start(app: AppHandle, st: St) {
@@ -102,6 +102,8 @@ fn handle(app: AppHandle, st: St, mut req: Request) {
             }
             "/icon.png" => respond(req, 200, "image/png", ICON.to_vec(), &[]),
             "/theme/plage.jpg" => respond(req, 200, "image/jpeg", PLAGE.to_vec(), &[]),
+            "/theme/canape.jpg" => respond(req, 200, "image/jpeg", CANAPE.to_vec(), &[]),
+            "/theme/canape_thumb.jpg" => respond(req, 200, "image/jpeg", CANAPE_T.to_vec(), &[]),
             "/theme/sieste.jpg" => respond(req, 200, "image/jpeg", SIESTE.to_vec(), &[]),
             "/theme/plage_thumb.jpg" => respond(req, 200, "image/jpeg", PLAGE_T.to_vec(), &[]),
             "/theme/sieste_thumb.jpg" => respond(req, 200, "image/jpeg", SIESTE_T.to_vec(), &[]),

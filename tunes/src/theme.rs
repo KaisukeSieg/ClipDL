@@ -8,6 +8,8 @@ pub const PLAGE: &[u8] = include_bytes!("../assets/plage.jpg");
 pub const SIESTE: &[u8] = include_bytes!("../assets/sieste.jpg");
 pub const PLAGE_T: &[u8] = include_bytes!("../assets/plage_thumb.jpg");
 pub const SIESTE_T: &[u8] = include_bytes!("../assets/sieste_thumb.jpg");
+pub const CANAPE: &[u8] = include_bytes!("../assets/canape.jpg");
+pub const CANAPE_T: &[u8] = include_bytes!("../assets/canape_thumb.jpg");
 
 /// Base64 standard (pour les images en data: dans la page YouTube Music, sans passer par le réseau local).
 pub fn b64(data: &[u8]) -> String {
@@ -42,6 +44,7 @@ pub fn image_data(id: &str, s: &Settings, dir: &Path, thumb: bool) -> Option<Str
     match id {
         "plage" => return Some(data_url(if thumb { PLAGE_T } else { PLAGE }, "image/jpeg")),
         "sieste" => return Some(data_url(if thumb { SIESTE_T } else { SIESTE }, "image/jpeg")),
+        "canape" => return Some(data_url(if thumb { CANAPE_T } else { CANAPE }, "image/jpeg")),
         _ => {}
     }
     let c = s.custom_themes.iter().find(|c| c.id == id)?;
@@ -62,6 +65,7 @@ pub struct Builtin {
 }
 
 pub const BUILTIN: &[Builtin] = &[
+    Builtin { id: "canape", name: "Soirée casque", a1: "#F07A1E", a2: "#7B3FC4", image: true },
     Builtin { id: "plage", name: "Rendez-vous à la plage", a1: "#F07A1E", a2: "#1FB5A8", image: true },
     Builtin { id: "sieste", name: "Sieste de couple", a1: "#B3214F", a2: "#7B3FC4", image: true },
     Builtin { id: "duo", name: "Duo (couleurs seules)", a1: "#F07A1E", a2: "#B3214F", image: false },
