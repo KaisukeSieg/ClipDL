@@ -594,15 +594,15 @@ body.compact .row .sub{display:none}
           <div data-rows="sorting"></div>
           <div class="shd">Rangement</div>
           <label class="opt"><input type="radio" name="sort" value="type"><div><b>Par type de fichier</b> (recommandé)<br>
-            <span class="mtext">Les GIF vont dans un dossier GIF, les MP4 dans MP4, les MP3 dans MP3…</span></div></label>
+            <span class="mtext">Les GIF vont dans un dossier GIF, les MP4 dans MP4, les MP3 dans MP3… et les fichiers (programmes, archives, documents) dans des dossiers rangés.</span></div></label>
           <div class="subopts" id="typeOpts">
-            <label class="opt"><input type="radio" name="root" value="windows"><div>Dans tes dossiers Windows <span class="mtext">(Images, Vidéos, Musique)</span></div></label>
+            <label class="opt"><input type="radio" name="root" value="windows"><div>Dans tes dossiers Windows <span class="mtext">(Images, Vidéos, Musique, et Téléchargements pour les programmes, archives, documents…)</span></div></label>
             <label class="opt"><input type="radio" name="root" value="clipdl"><div>Dans le dossier KasumiDL <span class="mtext" id="clipdlDir"></span></div></label>
             <label class="opt"><input type="checkbox" id="sortSite"><div>Un sous-dossier par site <span class="mtext">(X, Pixiv, TikTok…)</span></div></label>
           </div>
           <label class="opt"><input type="radio" name="sort" value="site"><div><b>Par site</b> <span class="mtext">(tout dans le dossier KasumiDL, rangé par site)</span></div></label>
           <div class="preview" id="sortPreview"></div>
-          <div class="btns" id="rootBtns"><button data-root="images">Ouvrir Images</button><button data-root="videos">Ouvrir Vidéos</button><button data-root="music">Ouvrir Musique</button></div>
+          <div class="btns" id="rootBtns"><button data-root="images">Ouvrir Images</button><button data-root="videos">Ouvrir Vidéos</button><button data-root="music">Ouvrir Musique</button><button data-root="programs">Ouvrir Programmes</button><button data-root="archives">Ouvrir Archives</button><button data-root="documents">Ouvrir Documents</button></div>
         </section>
         <section data-pane="accounts">
           <p class="sdesc">Pour les posts privés, R-18 ou réservés aux abonnés.</p>
@@ -910,6 +910,8 @@ function renderSort(){
   const ex = c.sort === "type"
     ? [[R.images, "GIF", "Pixiv", "artiste - Kasumi danse [123].gif"], [R.videos, "MP4", "TikTok", "kasumi_art - vidéo [456].mp4"], [R.music, "MP3", "YouTube", "chanson [789].mp3"]]
         .map(([r,f,n,file]) => `${esc(r)}${sep}<b>${f}</b>${esc(site(n))}${sep}${esc(file)}`)
+        .concat([[R.programs, "Windows", "KasumiTunes-Setup.exe"], [R.archives, "ZIP", "mod-coiffure.zip"], [R.documents, "PDF", "notice.pdf"]]
+          .map(([r,f,file]) => `${esc(r)}${sep}<b>${f}</b>${sep}${esc(file)}`))
     : [`${esc(c.outDir)}${sep}<b>Pixiv</b>${sep}artiste - Kasumi danse [123].gif`, `${esc(c.outDir)}${sep}<b>TikTok</b>${sep}kasumi_art - vidéo [456].mp4`];
   $("#sortPreview").innerHTML = "Exemples :<br>" + ex.join("<br>");
 }
@@ -1642,7 +1644,7 @@ function render(){
   if(S.uiCmd === "settings" && S.uiCmdSeq !== lastCmdSeq){ lastCmdSeq = S.uiCmdSeq; openSettings(); }
   const n = S.jobs.filter(j=>j.status==="running"||j.status==="pending").length;
   document.title = n ? `KasumiDL (${n})${S.speed > 0 ? " · " + fspeed(S.speed) : ""}` : "KasumiDL";
-  if(!$("#addModal").hidden) $("#addDest").textContent = S.cfg.sort === "type" && S.cfg.sortRoot === "windows" ? "→ Images / Vidéos / Musique (rangement auto)" : "→ " + S.cfg.outDir;
+  if(!$("#addModal").hidden) $("#addDest").textContent = S.cfg.sort === "type" && S.cfg.sortRoot === "windows" ? "→ Images / Vidéos / Musique, fichiers dans Téléchargements (rangement auto)" : "→ " + S.cfg.outDir;
 }
 function connect(){
   const es = new EventSource("/api/events");

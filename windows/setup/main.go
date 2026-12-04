@@ -32,7 +32,7 @@ var appIcon []byte
 
 const (
 	appName    = "ClipDL"
-	appVersion = "5.0.1"
+	appVersion = "5.1.0"
 	uninstKey  = `Software\Microsoft\Windows\CurrentVersion\Uninstall\ClipDL`
 	runKey     = `Software\Microsoft\Windows\CurrentVersion\Run`
 	title      = "Installation de KasumiDL"

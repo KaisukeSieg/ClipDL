@@ -48,7 +48,7 @@ func infoBox(title, msg string)  { fmt.Fprintln(os.Stderr, title+": "+msg) }
 
 func knownFolder(cat string) string {
 	home, _ := os.UserHomeDir()
-	m := map[string]string{"images": "Pictures", "videos": "Videos", "music": "Music"}
+	m := map[string]string{"images": "Pictures", "videos": "Videos", "music": "Music", "downloads": "Downloads"}
 	if n, ok := m[cat]; ok && home != "" {
 		return filepath.Join(home, n)
 	}
