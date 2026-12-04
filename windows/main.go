@@ -36,7 +36,7 @@ var assets embed.FS
 var themeIDs = []string{"plage", "duo"}
 
 const (
-	appVersion = "4.1.0"
+	appVersion = "5.0.0"
 	fixedPort  = 47391
 	ytdlpURL   = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe"
 	ffmpegURL  = "https://github.com/yt-dlp/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip"
@@ -243,6 +243,7 @@ type State struct {
 	UICmdSeq    int          `json:"uiCmdSeq"`
 	DataDir     string       `json:"dataDir"`
 	MaxWorkers  int          `json:"maxWorkers"`
+	DiskFree    int64        `json:"diskFree"` // octets libres sur le disque du dossier KasumiDL (-1 = inconnu)
 }
 
 type App struct {
@@ -523,7 +524,7 @@ func (a *App) stateJSON() []byte {
 	b, _ := json.Marshal(State{AfterDone: a.afterDone, Power: a.powerWhat, PowerLeft: left, Night: a.inNightLocked(time.Now()),
 		ModelDirs: a.modelDirsLocked(), Speed: total, Jobs: jobs, Cfg: a.cfg, Setup: a.setup, ClipHint: a.clipHint, Platform: runtime.GOOS,
 		Startup: a.startup, CanStartup: startupSupported(), Pixiv: a.pixiv, Version: appVersion, Roots: a.rootsLocked(), Update: a.upd,
-		WatchGroups: watchGroups, HotkeyErr: a.hotkeyErr, UICmd: cmd, UICmdSeq: a.uiCmdSeq, DataDir: a.dataDir, MaxWorkers: maxWorkers})
+		WatchGroups: watchGroups, HotkeyErr: a.hotkeyErr, UICmd: cmd, UICmdSeq: a.uiCmdSeq, DataDir: a.dataDir, MaxWorkers: maxWorkers, DiskFree: cachedDiskFree(a.cfg.OutDir)})
 	return b
 }
 
@@ -1016,6 +1017,15 @@ func (a *App) finish(j *Job, files []string, errMsg string) {
 	}
 	if status == "done" && len(files) > 0 {
 		j.Target = files[len(files)-1]
+		if j.Size <= 0 { // videos : taille des fichiers pour les statistiques
+			var tot int64
+			for _, f := range files {
+				if fi, err := os.Stat(f); err == nil {
+					tot += fi.Size()
+				}
+			}
+			j.Size = tot
+		}
 	}
 	if status != "done" && status != "error" {
 		quiet = true
@@ -1935,4 +1945,26 @@ func (a *App) setupDeno() {
 	a.setup.Msg, a.setup.Pct = "", -1
 	a.mu.Unlock()
 	a.notify()
+}
+
+var (
+	diskMu   sync.Mutex
+	diskPath string
+	diskAt   time.Time
+	diskVal  int64 = -1
+)
+
+// cachedDiskFree : espace libre du disque, rafraichi toutes les 15 s au plus.
+func cachedDiskFree(path string) int64 {
+	diskMu.Lock()
+	defer diskMu.Unlock()
+	if path != diskPath || time.Since(diskAt) > 15*time.Second {
+		diskPath, diskAt = path, time.Now()
+		if v, err := diskFree(path); err == nil {
+			diskVal = v
+		} else {
+			diskVal = -1
+		}
+	}
+	return diskVal
 }

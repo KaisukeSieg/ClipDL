@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"syscall"
 )
 
 // Versions minimales hors Windows (utilisees pour les tests).
@@ -61,4 +62,12 @@ func pickImageFile() (string, error) {
 		return p, nil
 	}
 	return "", errors.New("non disponible ici")
+}
+
+func diskFree(path string) (int64, error) {
+	var st syscall.Statfs_t
+	if err := syscall.Statfs(path, &st); err != nil {
+		return 0, err
+	}
+	return int64(st.Bavail) * int64(st.Bsize), nil
 }

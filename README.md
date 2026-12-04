@@ -18,7 +18,7 @@ Ensuite, les deux applis se mettent à jour toutes seules : elles vérifient cet
 - Formats Auto, MP4, MKV, GIF, MP3. Les GIF de X et les ugoira de Pixiv deviennent de vrais `.gif`.
 - Rangement automatique par type : `Images/ClipDL/GIF`, `Vidéos/ClipDL/MP4`, `Musique/ClipDL/MP3`…
 - Connexion Pixiv (R-18 / abonnements), Instagram et X pour les contenus qui demandent d'être connecté.
-- **PC (KasumiDL 4)** : moteur accéléré pour tous les fichiers (jusqu'à 32 connexions, reprise après coupure ou plantage), capture des téléchargements du navigateur par l'extension, file de nuit avec plage horaire et extinction à la fin, ajout en lot (`image[001-120].jpg`).
+- **PC (KasumiDL 5)** : interface façon Prism (barre latérale avec catégories et sources, liste en tableau ou en vignettes, panneau de détails avec carte du fichier, connexions et courbe de vitesse, page Statistiques), moteur accéléré pour tous les fichiers (jusqu'à 32 connexions, reprise après coupure ou plantage), capture des téléchargements du navigateur par l'extension, file de nuit avec plage horaire et extinction à la fin, ajout en lot (`image[001-120].jpg`).
 - **Modèles IA** : liens Hugging Face et Civitai rangés directement dans ComfyUI (checkpoints, loras, vae…) ou LM Studio, avec choix intelligent des fichiers et vérification SHA-256.
 - Basé sur [yt-dlp](https://github.com/yt-dlp/yt-dlp) et ffmpeg. Moteur de téléchargement inspiré de [Prism Download Manager](https://github.com/FortoGraphy/prism-download-manager) (MIT), réécrit en Go.
 

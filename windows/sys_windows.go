@@ -585,3 +585,18 @@ func brandSoon() {
 		}
 	}()
 }
+
+var pGetDiskFreeSpaceExW = kernel32.NewProc("GetDiskFreeSpaceExW")
+
+func diskFree(path string) (int64, error) {
+	p, err := syscall.UTF16PtrFromString(path)
+	if err != nil {
+		return 0, err
+	}
+	var free, total, all uint64
+	r, _, e := pGetDiskFreeSpaceExW.Call(uintptr(unsafe.Pointer(p)), uintptr(unsafe.Pointer(&free)), uintptr(unsafe.Pointer(&total)), uintptr(unsafe.Pointer(&all)))
+	if r == 0 {
+		return 0, e
+	}
+	return int64(free), nil
+}
