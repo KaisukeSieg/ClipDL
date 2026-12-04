@@ -279,11 +279,42 @@
     toastT = setTimeout(() => t.classList.remove("show"), 2800);
   }
 
+  // ---------------------------------------------------------------- fond du thème
+  // YouTube Music peint ses propres dégradés (couleurs de la pochette) par-dessus le fond :
+  // on rend transparents les grands calques de fond pour laisser voir l'image du thème.
+  function scrub() {
+    if (!css) return;
+    const root = $("ytmusic-app");
+    if (!root) return;
+    const vw = innerWidth, vh = innerHeight;
+    const queue = [[root, 0]];
+    let seen = 0;
+    while (queue.length && seen < 1500) {
+      const [node, depth] = queue.shift();
+      seen++;
+      for (const ch of node.children) {
+        if (depth < 9) queue.push([ch, depth + 1]);
+        if (ch.closest("ytmusic-player-bar, #kt-lyrics, #kt-toast, tp-yt-paper-dialog, ytmusic-popup-container, #nav-bar-background, #guide-wrapper, #mini-guide-background")) continue;
+        const r = ch.getBoundingClientRect();
+        if (r.width < vw * 0.55 || r.height < vh * 0.35) continue;
+        const cs = getComputedStyle(ch);
+        const tag = ch.tagName;
+        const paints = (cs.backgroundImage && cs.backgroundImage !== "none") ||
+          (cs.backgroundColor && cs.backgroundColor !== "rgba(0, 0, 0, 0)" && cs.backgroundColor !== "transparent");
+        if (paints) {
+          ch.style.setProperty("background", "transparent", "important");
+        } else if ((tag === "CANVAS" || tag === "IMG" || tag === "YTMUSIC-FULLBLEED-THUMBNAIL-RENDERER") && (cs.position === "absolute" || cs.position === "fixed")) {
+          ch.style.setProperty("opacity", "0", "important");
+        }
+      }
+    }
+  }
+
   // ---------------------------------------------------------------- API pour l'appli
   window.__kt = {
     cmd,
     toast,
-    theme(c) { css = c || ""; style("kt-theme", css); },
+    theme(c) { css = c || ""; style("kt-theme", css); scrub(); },
     options(o) { opts = Object.assign(opts, o || {}); ensureButtons(); if (!opts.lyrics && panel) panel.hidden = true; },
     lyrics(l) {
       lyrics = Object.assign({ status: "", synced: [], plain: "", key: "" }, l || {});
@@ -297,6 +328,7 @@
     style("kt-theme", css);
     ensureButtons();
     setInterval(ensureButtons, 2000);
+    setInterval(scrub, 2500);
     tick(true);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);

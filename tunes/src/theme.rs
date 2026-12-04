@@ -51,9 +51,11 @@ pub fn css(s: &Settings) -> String {
     format!(
         r#"
 :root, ytmusic-app {{ --kt-a1: {a1}; --kt-a2: {a2}; --ytmusic-brand-background-solid: transparent; }}
-html, body {{ background: #0b0710 !important; }}
-body::before {{ content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: {bg}; }}
-ytmusic-app, ytmusic-app-layout, #layout, ytmusic-browse-response, ytmusic-search-page, ytmusic-player-page,
+html {{ background: {bg} !important; background-color: #0b0710 !important; }}
+body {{ background: transparent !important; }}
+ytmusic-browse-response > #background, ytmusic-browse-response .background-gradient, ytmusic-browse-response #header-background,
+ytmusic-app-layout > #background, .immersive-background {{ display: none !important; }}
+ytmusic-app, ytmusic-app-layout, #layout, #content, #contents, ytmusic-browse-response, ytmusic-search-page, ytmusic-player-page,
 ytmusic-section-list-renderer, ytmusic-tabbed-search-results-renderer, #background, .background-gradient,
 #mini-guide-background, ytmusic-browse-response #background, ytmusic-detail-header-renderer, #header.ytmusic-browse-response {{
   background: transparent !important; background-color: transparent !important; }}

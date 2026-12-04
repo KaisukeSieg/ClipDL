@@ -490,6 +490,7 @@ fn create_main(app: &AppHandle, st: &St, hidden_start: bool) -> tauri::Result<()
     let st_load = st.clone();
     let win = WebviewWindowBuilder::new(app, "main", WebviewUrl::External("https://music.youtube.com/".parse().expect("url")))
         .title("KasumiTunes")
+        .theme(Some(tauri::Theme::Dark)) // barre de titre sombre
         .inner_size(1240.0, 820.0)
         .min_inner_size(760.0, 520.0)
         .center()
