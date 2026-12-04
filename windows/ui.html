@@ -499,6 +499,68 @@ body.compact .row .sub{display:none}
 .row .pick:empty{display:none}
 .dpick .picker{margin-top:0}
 #v-settings .settings nav{padding-top:10px}
+
+/* =================================================================== 5.2 : animations et transitions */
+:root{--ease:cubic-bezier(.22,1,.36,1);--spring:cubic-bezier(.34,1.56,.64,1)}
+button,.tb,.ib,.chip,.snav button,.row,.kpi,.scard,.dbadge,.vtog button,.seg button,.search{transition:background-color .18s var(--ease),border-color .18s var(--ease),color .18s var(--ease),box-shadow .25s var(--ease),transform .18s var(--ease),opacity .18s var(--ease)}
+button:active:not(:disabled){transform:scale(.96)}
+.primary:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 8px 22px color-mix(in srgb,var(--a1) 45%,transparent)}
+.primary:active:not(:disabled){transform:translateY(0) scale(.97)}
+.snav button:hover{transform:translateX(2px)}
+.snav button svg{transition:transform .25s var(--spring)}
+.snav button:hover svg,.snav button.on svg{transform:scale(1.12)}
+.snav button em{transition:color .2s}
+.search:focus-within{border-color:color-mix(in srgb,var(--a2) 70%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--a2) 22%,transparent);width:min(400px,40%)}
+.search{transition:width .3s var(--ease),border-color .2s,box-shadow .2s}
+/* liste */
+.row{animation:rowIn .38s var(--ease) both}
+@keyframes rowIn{from{opacity:0;transform:translateY(8px) scale(.99)}}
+.row:hover{transform:translateX(2px)}
+
+.prog i{transition:width .7s var(--ease),background .3s}
+.row .thumb img{transition:transform .35s var(--ease)}
+.row:hover .thumb img{transform:scale(1.07)}
+.row .thumb .ok{animation:okPop .45s var(--spring) both}
+@keyframes okPop{from{transform:scale(0)}}
+.row.st-done .pg .prog i{animation:doneGlow 1.2s var(--ease) 1}
+@keyframes doneGlow{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 80%,transparent)}100%{box-shadow:0 0 12px 2px transparent}}
+#list.grid .row:hover{transform:translateY(-3px);box-shadow:0 14px 30px #0008}
+.empty{animation:fadeUp .5s var(--ease) both}
+/* vues et panneaux */
+.view.enter{animation:viewIn .32s var(--ease) both}
+@keyframes viewIn{from{opacity:0;transform:translateY(10px)}}
+.dpanel{animation:panelIn .35s var(--ease) both}
+@keyframes panelIn{from{opacity:0;transform:translateX(24px) scale(.98)}}
+.bigbar i,.conn .cb i,.segmap i{transition:width .7s var(--ease),left .7s var(--ease)}
+.dp-body>*{animation:fadeUp .35s var(--ease) both}
+.dp-body>*:nth-child(2){animation-delay:.03s}.dp-body>*:nth-child(3){animation-delay:.06s}.dp-body>*:nth-child(4){animation-delay:.09s}.dp-body>*:nth-child(n+5){animation-delay:.12s}
+.dpanel.live .dp-body>*{animation:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}}
+.chart polyline,.chart polygon{transition:all .6s var(--ease)}
+/* stats */
+.kpi{animation:fadeUp .4s var(--ease) both}
+.kpi:nth-child(2){animation-delay:.05s}.kpi:nth-child(3){animation-delay:.1s}.kpi:nth-child(4){animation-delay:.15s}
+.kpi:hover,.scard:hover{transform:translateY(-2px);box-shadow:0 12px 28px #0006}
+.scard{animation:fadeUp .45s var(--ease) both;animation-delay:.12s}
+.bars i{transform-origin:bottom;animation:barUp .7s var(--ease) both;animation-delay:calc(var(--i,0) * 22ms + .15s)}
+@keyframes barUp{from{transform:scaleY(0)}}
+.hbar .tr i{animation:fillW .8s var(--ease) both;animation-delay:.2s}
+@keyframes fillW{from{width:0}}
+/* fenêtre Ajouter, menus, bandeaux */
+.modal:not([hidden]){animation:fade .2s ease both}
+.modal:not([hidden])>.card{animation:modalIn .32s var(--spring) both}
+@keyframes fade{from{opacity:0}}
+@keyframes modalIn{from{opacity:0;transform:translateY(14px) scale(.96)}}
+.pmenu{animation:menuIn .18s var(--ease) both;transform-origin:top left}
+@keyframes menuIn{from{opacity:0;transform:scale(.94) translateY(-4px)}}
+#banners>div>div{animation:fadeUp .35s var(--ease) both}
+.speedw .big{transition:color .3s}
+#spark polyline,#spark polygon{transition:all .9s linear}
+/* changement de thème : fondu du fond */
+html.photo body::before{transition:opacity .5s ease}
+html.themefade body::before{animation:bgIn .7s ease both}
+@keyframes bgIn{from{opacity:0;transform:scale(1.03)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
 <body>
@@ -731,7 +793,8 @@ function go(type, id){
   renderList(); renderHead();
 }
 function showPage(p){
-  page = p;
+  const prev = page; page = p;
+  if(prev !== p){ const v = $("#v-" + p); if(v){ v.classList.remove("enter"); void v.offsetWidth; v.classList.add("enter"); } }
   $("#v-downloads").hidden = p !== "downloads";
   $("#v-stats").hidden = p !== "stats";
   $("#v-settings").hidden = p !== "settings";
@@ -856,6 +919,7 @@ document.addEventListener("keydown", e => {
   if(page === "downloads" && e.key === "Enter" && selJob != null){ const j = S.jobs.find(x=>x.id===selJob); if(j && j.status==="done") act(j.id,"open"); }
 });
 const BUILTIN = [
+  {id:"bureau", name:"Soirée téléchargements", sub:"Le bureau de Béatrix et Kasumi", img:"/themes/bureau.jpg", wide:"/themes/bureau_wide.jpg", thumb:"/themes/bureau_thumb.jpg", a1:"#F07A1E", a2:"#9b5cf0"},
   {id:"plage", name:"Rendez-vous à la plage", sub:"Lagon, soleil et corail", img:"/themes/plage.jpg", thumb:"/themes/plage_thumb.jpg", a1:"#ff5f6d", a2:"#ffb347"},
   {id:"duo", name:"Duo Béatrix & Kasumi", sub:"Sobre, aux couleurs des persos"},
 ];
@@ -865,12 +929,15 @@ function themeDefs(){
 }
 function applyTheme(id){
   const T = themeDefs().find(t => t.id === id) || BUILTIN[0], r = document.documentElement;
+  if(r.dataset.theme && r.dataset.theme !== T.id){ r.classList.remove("themefade"); void r.offsetWidth; r.classList.add("themefade"); }
   r.dataset.theme = T.id;
   r.classList.toggle("photo", !!T.img);
-  if(T.img){ r.style.setProperty("--bgimg", `url("${T.img}")`); r.style.setProperty("--a1", T.a1); r.style.setProperty("--a2", T.a2); }
+  const img = T.wide && innerWidth / innerHeight > 1.9 ? T.wide : T.img; // version ultrawide si la fenêtre est très large
+  if(T.img){ r.style.setProperty("--bgimg", `url("${img}")`); r.style.setProperty("--a1", T.a1); r.style.setProperty("--a2", T.a2); }
   else ["--bgimg","--a1","--a2"].forEach(v => r.style.removeProperty(v));
 }
-let themeSig = "";
+let themeSig = "", resizeT = 0;
+addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(() => { if(S) applyTheme(S.cfg.theme); }, 250); });
 function renderThemes(){
   const defs = themeDefs(), cur = S.cfg.theme;
   const sig = JSON.stringify([cur, defs.map(d=>d.id)]);
@@ -1485,10 +1552,22 @@ function renderPicker(box, j){
 }
 
 // ---------------------------------------------------------------- panneau de détails (intégré)
+// Met à jour l'arbre « a » pour qu'il ressemble à « b » sans tout recréer (transitions CSS conservées).
+function morph(a, b){
+  if(!a || !b) return;
+  if(a.nodeType !== b.nodeType || a.nodeName !== b.nodeName){ a.replaceWith(b.cloneNode(true)); return; }
+  if(a.nodeType === 3){ if(a.data !== b.data) a.data = b.data; return; }
+  if(a.nodeType !== 1) return;
+  for(const at of [...a.attributes]) if(!b.hasAttribute(at.name)) a.removeAttribute(at.name);
+  for(const at of b.attributes) if(a.getAttribute(at.name) !== at.value) a.setAttribute(at.name, at.value);
+  const ac = a.childNodes, bc = b.childNodes;
+  while(ac.length > bc.length) a.removeChild(a.lastChild);
+  for(let i = 0; i < bc.length; i++){ if(i < ac.length) morph(ac[i], bc[i]); else a.appendChild(bc[i].cloneNode(true)); }
+}
 function selectJob(id){
   selJob = id;
   for(const [jid, el] of nodes) el.classList.toggle("sel", jid === id);
-  const p = $("#dpanel"); p.hidden = id == null; p.dataset.sig = "";
+  const p = $("#dpanel"); p.hidden = id == null; p.dataset.sig = ""; p.dataset.jid = "";
   renderDetails();
 }
 const STLABEL = {running:["run","En cours"],pending:["run","En attente"],done:["ok","Terminé"],paused:["warn","En pause"],scheduled:["run","Cette nuit 🌙"],choose:["warn","À choisir"],error:["err","Échec"],canceled:["err","Annulé"]};
@@ -1553,6 +1632,19 @@ function renderDetails(){
   if(j.kind) body += `<div>SHA-256 : ${j.sha === "computing" ? "calcul…" : j.shaVal ? esc(j.shaVal) : j.status === "done" ? "pas encore calculée" : "—"}</div>`;
   body += `</div>`;
   const nm = j.title || fileName(j) || j.url;
+  // Même téléchargement, même état : on met à jour en place (les barres glissent au lieu de sauter).
+  if(p.dataset.jid === String(j.id) && p.dataset.st === j.status && j.status !== "choose" && p.querySelector(".dp-body")){
+    const tmp = document.createElement("div");
+    tmp.innerHTML = `<div class="dp-badges">${badges.join("")}</div><div class="dp-body">${body}</div>`;
+    const er2 = tmp.querySelector(".dp-err"); if(er2) er2.textContent = j.err;
+    p.classList.add("live");
+    morph(p.querySelector(".dp-badges"), tmp.querySelector(".dp-badges"));
+    morph(p.querySelector(".dp-body"), tmp.querySelector(".dp-body"));
+    setThumb(p.querySelector(".thumb"), j);
+    p.querySelector(".t b").textContent = nm; p.querySelector(".t b").title = nm;
+    return;
+  }
+  p.dataset.jid = String(j.id); p.dataset.st = j.status; p.classList.remove("live");
   p.innerHTML = `<div class="dp-h"><div class="thumb"></div><div class="t"><b></b><a title="Copier le lien">${ICONS.copy}<span></span></a></div><button class="icon" id="dpClose" title="Fermer (Échap)">✕</button></div>
     <div class="dp-badges">${badges.join("")}</div><div class="dp-body">${body}</div><div class="dp-f"></div>`;
   setThumb(p.querySelector(".thumb"), j);
@@ -1608,7 +1700,7 @@ function renderStats(force){
   }
   for(const b of buckets){ const in_ = D.filter(j => j.time >= b.t0 && j.time < b.t1); b.n = in_.length; b.v = in_.reduce((a,j)=>a+(j.size||0),0); }
   const mxN = Math.max(...buckets.map(b=>b.n), 1);
-  const bars = buckets.map(b => `<div title="${b.n} téléchargement${b.n>1?"s":""} · ${fsize(b.v)}"><i style="height:${(b.n/mxN*100).toFixed(1)}%;${b.n ? "" : "opacity:.25"}"></i><span>${esc(b.l)}</span></div>`).join("");
+  const bars = buckets.map((b, bi) => `<div title="${b.n} téléchargement${b.n>1?"s":""} · ${fsize(b.v)}"><i style="--i:${bi};height:${(b.n/mxN*100).toFixed(1)}%;${b.n ? "" : "opacity:.25"}"></i><span>${esc(b.l)}</span></div>`).join("");
   const bySite = {}; for(const j of D){ const s = j.site || "Autre"; bySite[s] = (bySite[s]||0) + 1; }
   const siteRows = Object.entries(bySite).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([s,n]) => [s, n, "", badgeClass(s)]);
   const byCat = {}; for(const j of D){ const c = catOf(j); byCat[c] = (byCat[c]||0) + (j.size||0); }
@@ -1628,7 +1720,7 @@ function renderStats(force){
       <div class="scard"><h3>${statDays ? "Par jour" : "Par mois"}</h3><div class="bars">${bars}</div></div>
       <div class="scard"><h3>Par site</h3>${hbars(siteRows, v => v)}</div>
       <div class="scard"><h3>Volume par catégorie</h3>${hbars(catRows, fsize)}</div>
-      <div class="scard"><h3>Heures préférées</h3><div class="bars" style="height:110px;gap:2px">${hours.map((n,h)=>`<div title="${h} h : ${n}"><i style="height:${(n/mxH*100).toFixed(1)}%;${n ? "" : "opacity:.25"}"></i><span>${h % 6 === 0 ? h + "h" : ""}</span></div>`).join("")}</div></div>
+      <div class="scard"><h3>Heures préférées</h3><div class="bars" style="height:110px;gap:2px">${hours.map((n,h)=>`<div title="${h} h : ${n}"><i style="--i:${h};height:${(n/mxH*100).toFixed(1)}%;${n ? "" : "opacity:.25"}"></i><span>${h % 6 === 0 ? h + "h" : ""}</span></div>`).join("")}</div></div>
       <div class="scard" style="grid-column:1/-1"><h3>Les plus gros</h3>${big.length ? big.map(j => `<div class="hbar" style="grid-template-columns:1fr 90px 70px"><span>${esc(j.title || fileName(j))}</span><em>${esc(j.site)}</em><em>${fsize(j.size)}</em></div>`).join("") : `<p class="mtext">Rien pour cette période.</p>`}</div>
     </div>
     <p class="sfoot2">${S.cfg.keepHistory ? "Calculé sur l'historique (300 derniers téléchargements)." : "Calculé depuis le démarrage de KasumiDL — active « Garder l'historique » dans Paramètres › Historique pour garder tes stats."}</p>`;

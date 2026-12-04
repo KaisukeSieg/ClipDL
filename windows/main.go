@@ -33,10 +33,10 @@ import (
 var assets embed.FS
 
 // Themes disponibles (le premier est celui par defaut).
-var themeIDs = []string{"plage", "duo"}
+var themeIDs = []string{"bureau", "plage", "duo"}
 
 const (
-	appVersion = "5.1.1"
+	appVersion = "5.2.0"
 	fixedPort  = 47391
 	ytdlpURL   = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe"
 	ffmpegURL  = "https://github.com/yt-dlp/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip"
@@ -62,6 +62,7 @@ type Config struct {
 	ToldBack     bool          `json:"toldBack"`     // astuce "ClipDL reste actif" deja montree
 	NotifyDetect bool          `json:"notifyDetect"` // petite notif quand un lien est detecte
 	Theme        string        `json:"theme"`
+	ThemeV       int           `json:"themeV"` // 2 = le fond « Soirée téléchargements » a été proposé
 	CustomThemes []CustomTheme `json:"customThemes"`
 	LastUpdate   int64         `json:"lastUpdate"`
 
@@ -456,6 +457,15 @@ func (a *App) loadConfig() {
 		a.cfg.WatchSites = defaultWatchSites() // config d'avant la v3.8
 	}
 	sanitizeConfig(&a.cfg)
+	if a.cfg.ThemeV < 2 { // une seule fois : le nouveau fond remplace l'ancien thème par défaut
+		if a.cfg.Theme == "plage" {
+			a.cfg.Theme = "bureau"
+		}
+		a.cfg.ThemeV = 2
+		if err == nil {
+			a.saveConfigLocked()
+		}
+	}
 	if !a.themeOK(a.cfg.Theme) {
 		a.cfg.Theme = themeIDs[0]
 	}
