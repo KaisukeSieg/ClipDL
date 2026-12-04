@@ -8,10 +8,12 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod discord;
+mod extras;
 mod lyrics;
 mod server;
 mod state;
 mod theme;
+mod updater;
 
 use serde_json::{json, Value};
 use state::{Shared, St, Track};
@@ -25,7 +27,9 @@ use tauri::{
     AppHandle, Listener, LogicalSize, Manager, PhysicalPosition, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
     WindowEvent,
 };
-use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Shortcut, ShortcutState};
+use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
+use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
+use tauri_plugin_window_state::StateFlags;
 
 pub const PORT: u16 = 13091;
 const INJECT: &str = include_str!("../assets/inject.js");
@@ -54,8 +58,14 @@ pub fn page_call(app: &AppHandle, f: &str, arg: &Value) {
     eval_main(app, &format!("window.__kt && window.__kt.{}({})", f, arg));
 }
 
-fn toast(app: &AppHandle, text: &str) {
+pub fn toast(app: &AppHandle, text: &str) {
     page_call(app, "toast", &json!(text));
+}
+
+/// Ouvre un morceau dans la fenêtre principale (historique).
+pub fn play_url(app: &AppHandle, url: &str) {
+    eval_main(app, &format!("location.href = {}", json!(url)));
+    show_main(app);
 }
 
 pub fn open_external(url: &str) {
@@ -255,6 +265,26 @@ pub fn command(app: &AppHandle, st: &St, cmd: &str, arg: Option<f64>) {
             }
         }
         "queue" => tray_expand(app, st, arg.unwrap_or(0.0) > 0.5),
+        "vol+" | "vol-" => {
+            let v = st.lock().map(|g| if g.track.muted { 0.0 } else { g.track.volume }).unwrap_or(50.0);
+            let nv = if cmd == "vol+" { (v + 10.0).min(100.0) } else { (v - 10.0).max(0.0) };
+            eval_main(app, &format!("window.__kt && window.__kt.cmd('volume', {})", nv));
+            toast(app, &format!("Volume {} %", nv.round()));
+        }
+        "sleep" => extras::sleep_cmd(app, st, arg.unwrap_or(0.0)),
+        "history" => open_local(app, "history", "/history", (920.0, 720.0), "KasumiTunes · Historique d'écoute", false),
+        "update-check" => {
+            let (app, st) = (app.clone(), st.clone());
+            std::thread::spawn(move || match updater::check(&st) {
+                Ok(true) => {
+                    let v = st.lock().ok().and_then(|g| g.update.as_ref().map(|u| u.version.clone())).unwrap_or_default();
+                    toast(&app, &format!("KasumiTunes {} est disponible ✨", v));
+                }
+                Ok(false) => toast(&app, "KasumiTunes est à jour ✓"),
+                Err(e) => toast(&app, &format!("Vérification impossible : {}", e)),
+            });
+        }
+        "update-install" => updater::install(app.clone(), st.clone()),
         "hide-tray" => {
             if let Some(w) = app.get_webview_window("tray") {
                 hide_tray(&w);
@@ -333,9 +363,11 @@ fn load_lyrics(app: &AppHandle, st: &St, t: Track, force: bool) {
 }
 
 pub fn on_state(app: &AppHandle, st: &St, mut t: Track) {
+    let mut prev = Track::default();
     let changed = match st.lock() {
         Ok(mut g) => {
             let changed = g.track.id != t.id || g.track.title != t.title;
+            prev = Track { queue: vec![], ..g.track.clone() };
             if t.queue.is_empty() && t.queue_sig == g.track.queue_sig {
                 t.queue = std::mem::take(&mut g.track.queue); // file inchangée : le script ne la renvoie pas
             }
@@ -344,6 +376,7 @@ pub fn on_state(app: &AppHandle, st: &St, mut t: Track) {
         }
         Err(_) => return,
     };
+    extras::on_state(app, st, &prev, &t, changed);
     discord::refresh();
     if changed {
         if let Some(tray) = app.tray_by_id("main") {
@@ -374,9 +407,51 @@ pub fn apply_settings(app: &AppHandle, st: &St) {
             let _ = gs.register(Shortcut::new(None, c));
         }
     }
+    if s.hotkeys {
+        for (_, c) in HOTKEYS {
+            let _ = gs.register(Shortcut::new(Some(Modifiers::CONTROL | Modifiers::ALT), *c));
+        }
+    }
+    let al = app.autolaunch();
+    if al.is_enabled().unwrap_or(false) != s.autostart {
+        let _ = if s.autostart { al.enable() } else { al.disable() };
+    }
     discord::refresh();
     if s.lyrics {
         load_lyrics(app, st, t, false);
+    }
+}
+
+// Raccourcis globaux Ctrl + Alt + …
+const HOTKEYS: &[(&str, Code)] = &[
+    ("toggle", Code::Space),
+    ("next", Code::ArrowRight),
+    ("prev", Code::ArrowLeft),
+    ("vol+", Code::ArrowUp),
+    ("vol-", Code::ArrowDown),
+    ("like", Code::KeyL),
+    ("mini", Code::KeyM),
+];
+
+fn on_shortcut(app: &AppHandle, shortcut: &Shortcut) {
+    let st = match app.try_state::<St>() {
+        Some(s) => s.inner().clone(),
+        None => return,
+    };
+    let media = [
+        ("toggle", Code::MediaPlayPause),
+        ("next", Code::MediaTrackNext),
+        ("prev", Code::MediaTrackPrevious),
+    ];
+    for (c, k) in media {
+        if shortcut.matches(Modifiers::empty(), k) {
+            return command(app, &st, c, None);
+        }
+    }
+    for (c, k) in HOTKEYS {
+        if shortcut.matches(Modifiers::CONTROL | Modifiers::ALT, *k) {
+            return command(app, &st, c, None);
+        }
     }
 }
 
@@ -399,47 +474,9 @@ pub fn pick_image() -> Option<String> {
     }
 }
 
-// ------------------------------------------------------------------ mise à jour
-
-fn check_update(st: St) {
-    std::thread::spawn(move || {
-        std::thread::sleep(Duration::from_secs(20));
-        let res = ureq::get("https://api.github.com/repos/KaisukeSieg/KasumiDL/releases?per_page=30")
-            .set("Accept", "application/vnd.github+json")
-            .set("User-Agent", "KasumiTunes")
-            .timeout(Duration::from_secs(15))
-            .call();
-        let list: Value = match res.ok().and_then(|r| r.into_json().ok()) {
-            Some(v) => v,
-            None => return,
-        };
-        let cur = parse_ver(env!("CARGO_PKG_VERSION"));
-        let mut best: Option<(Vec<u64>, String, String)> = None;
-        for r in list.as_array().into_iter().flatten() {
-            let tag = r["tag_name"].as_str().unwrap_or("");
-            if r["draft"].as_bool().unwrap_or(false) || r["prerelease"].as_bool().unwrap_or(false) {
-                continue;
-            }
-            if let Some(v) = tag.strip_prefix("tunes-v") {
-                let pv = parse_ver(v);
-                if pv > cur && best.as_ref().map_or(true, |b| pv > b.0) {
-                    best = Some((pv, v.to_string(), r["html_url"].as_str().unwrap_or("").to_string()));
-                }
-            }
-        }
-        if let (Some((_, v, page)), Ok(mut g)) = (best, st.lock()) {
-            g.update = Some((v, page));
-        }
-    });
-}
-
-fn parse_ver(s: &str) -> Vec<u64> {
-    s.split('.').map(|x| x.trim().parse::<u64>().unwrap_or(0)).collect()
-}
-
 // ------------------------------------------------------------------ démarrage
 
-fn create_main(app: &AppHandle, st: &St) -> tauri::Result<()> {
+fn create_main(app: &AppHandle, st: &St, hidden_start: bool) -> tauri::Result<()> {
     let boot = match st.lock() {
         Ok(g) => json!({
             "css": theme::css(&g.settings),
@@ -456,6 +493,7 @@ fn create_main(app: &AppHandle, st: &St) -> tauri::Result<()> {
         .inner_size(1240.0, 820.0)
         .min_inner_size(760.0, 520.0)
         .center()
+        .visible(!hidden_start)
         .initialization_script(&script)
         .on_navigation(|url| allowed_nav(url))
         .on_page_load(move |webview, payload| {
@@ -487,6 +525,8 @@ fn create_main(app: &AppHandle, st: &St) -> tauri::Result<()> {
 }
 
 fn build_tray(app: &AppHandle, st: &St) -> tauri::Result<()> {
+    let now = MenuItem::with_id(app, "show", "KasumiTunes", true, None::<&str>)?;
+    let sep0 = PredefinedMenuItem::separator(app)?;
     let play = MenuItem::with_id(app, "toggle", "⏯  Lecture / Pause", true, None::<&str>)?;
     let next = MenuItem::with_id(app, "next", "⏭  Suivant", true, None::<&str>)?;
     let prev = MenuItem::with_id(app, "prev", "⏮  Précédent", true, None::<&str>)?;
@@ -495,9 +535,16 @@ fn build_tray(app: &AppHandle, st: &St) -> tauri::Result<()> {
     let show = MenuItem::with_id(app, "show", "Afficher KasumiTunes", true, None::<&str>)?;
     let dl = MenuItem::with_id(app, "kasumidl", "⬇  Télécharger ce morceau (KasumiDL)", true, None::<&str>)?;
     let sep2 = PredefinedMenuItem::separator(app)?;
+    let sleep30 = MenuItem::with_id(app, "sleep30", "🌙  Minuteur : arrêt dans 30 min", true, None::<&str>)?;
+    let history = MenuItem::with_id(app, "history", "Historique d'écoute", true, None::<&str>)?;
     let settings = MenuItem::with_id(app, "settings", "Paramètres…", true, None::<&str>)?;
+    let update = MenuItem::with_id(app, "update", "Rechercher une mise à jour", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Quitter", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&play, &next, &prev, &sep1, &mini, &show, &dl, &sep2, &settings, &quit])?;
+    let menu = Menu::with_items(
+        app,
+        &[&now, &sep0, &play, &next, &prev, &sep1, &mini, &show, &dl, &sleep30, &history, &sep2, &settings, &update, &quit],
+    )?;
+    app.manage(extras::NowItem(now.clone()));
     let st_menu = st.clone();
     let st_click = st.clone();
     let mut b = TrayIconBuilder::with_id("main")
@@ -506,6 +553,11 @@ fn build_tray(app: &AppHandle, st: &St) -> tauri::Result<()> {
         .menu_on_left_click(false)
         .on_menu_event(move |app, event| match event.id.as_ref() {
             "quit" => app.exit(0),
+            "sleep30" => command(app, &st_menu, "sleep", Some(30.0)),
+            "update" => {
+                let avail = st_menu.lock().map(|g| g.update.is_some()).unwrap_or(false);
+                command(app, &st_menu, if avail { "update-install" } else { "update-check" }, None)
+            }
             other => command(app, &st_menu, other, None),
         })
         .on_tray_icon_event(move |tray, event| {
@@ -528,17 +580,18 @@ fn main() {
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(|app, shortcut, event| {
-                    if event.state != ShortcutState::Pressed {
-                        return;
+                    if event.state == ShortcutState::Pressed {
+                        on_shortcut(app, shortcut);
                     }
-                    let c = match shortcut.key {
-                        Code::MediaPlayPause => "toggle",
-                        Code::MediaTrackNext => "next",
-                        Code::MediaTrackPrevious => "prev",
-                        _ => return,
-                    };
-                    page_call(app, "cmd", &json!(c));
                 })
+                .build(),
+        )
+        .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec!["--minimized"])))
+        .plugin(tauri_plugin_notification::init())
+        .plugin(
+            tauri_plugin_window_state::Builder::default()
+                .with_denylist(&["tray", "settings", "obs", "history"])
+                .with_state_flags(StateFlags::all() & !StateFlags::VISIBLE)
                 .build(),
         )
         .setup(move |app| {
@@ -549,13 +602,18 @@ fn main() {
                 .app_data_dir()
                 .unwrap_or_else(|_| std::env::temp_dir().join("KasumiTunes"));
             let _ = std::fs::create_dir_all(dir.join("themes"));
+            let mut hidden_start = false;
             if let Ok(mut g) = st.lock() {
                 g.settings = state::load_settings(&dir);
+                g.history = state::load_history(&dir);
                 g.data_dir = dir.clone();
+                hidden_start = g.settings.start_minimized && std::env::args().any(|a| a == "--minimized");
             }
+            app.manage(st.clone());
             server::start(handle.clone(), st.clone());
             discord::start(st.clone());
-            create_main(&handle, &st)?;
+            extras::sleep_loop(handle.clone(), st.clone());
+            create_main(&handle, &st, hidden_start)?;
             build_tray(&handle, &st)?;
             apply_settings(&handle, &st);
 
@@ -571,7 +629,7 @@ fn main() {
                     command(&h2, &s2, v["cmd"].as_str().unwrap_or(""), v["arg"].as_f64());
                 }
             });
-            check_update(st.clone());
+            updater::start_loop(handle.clone(), st.clone());
             Ok(())
         })
         .run(tauri::generate_context!())

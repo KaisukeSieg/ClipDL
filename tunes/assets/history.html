@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>KasumiTunes · Historique d'écoute</title>
+<link rel="icon" href="/icon.png">
+<style>
+:root{--a1:#F07A1E;--a2:#B3214F;--bg:#120a11;--panel:rgba(29,17,25,.88);--line:#3b2333;--text:#f4ece4;--muted:#a8909f}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0}
+body{font:13.5px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;color:var(--text);
+  background:radial-gradient(800px 380px at 0% 0%,color-mix(in srgb,var(--a1) 22%,transparent),transparent 70%),radial-gradient(800px 460px at 100% 100%,color-mix(in srgb,var(--a2) 24%,transparent),transparent 70%),var(--bg);min-height:100vh}
+header{display:flex;align-items:center;gap:12px;padding:18px 24px 8px;flex-wrap:wrap}
+header img{width:44px;height:44px}
+header h1{margin:0;font-size:19px}
+header small{color:var(--muted);display:block;font-size:12px}
+.seg{margin-left:auto;display:flex;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:11px;padding:3px}
+.seg button{border:0;background:transparent;color:var(--muted);padding:6px 12px;border-radius:8px;font:inherit;cursor:pointer}
+.seg button.on{background:linear-gradient(135deg,var(--a1),var(--a2));color:#fff;font-weight:600}
+main{padding:6px 24px 30px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.kpis{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.kpi small{color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.7px}
+.kpi b{display:block;font-size:22px;margin-top:2px;font-variant-numeric:tabular-nums}
+section{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;min-width:0}
+section h2{margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.9px;color:var(--a1)}
+.top{display:flex;align-items:center;gap:10px;padding:5px 0}
+.top .n{width:20px;color:var(--muted);font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.top .art{width:38px;height:38px;border-radius:7px;background:#2a1826 center/cover;flex:none}
+.top .tx{flex:1;min-width:0}
+.top .tx b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.top .tx span{display:block;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .bar{height:4px;border-radius:4px;background:linear-gradient(90deg,var(--a1),var(--a2));margin-top:4px}
+.top .c{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.top.click{cursor:pointer;border-radius:8px}
+.top.click:hover{background:rgba(255,255,255,.05)}
+.recent{grid-column:1/-1}
+.recent input{width:100%;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:10px;color:var(--text);padding:8px 12px;font:inherit;outline:none;margin-bottom:6px}
+.recent input:focus{border-color:var(--a1)}
+.day{color:var(--a1);font-size:12px;font-weight:700;margin:10px 0 2px}
+.empty{color:var(--muted);padding:20px 0;text-align:center}
+.hours{display:flex;align-items:flex-end;gap:3px;height:90px;margin-top:8px}
+.hours i{flex:1;background:linear-gradient(180deg,var(--a1),var(--a2));border-radius:3px 3px 0 0;min-height:2px;opacity:.85}
+.hl{display:flex;justify-content:space-between;color:var(--muted);font-size:11px;margin-top:4px}
+</style>
+</head>
+<body>
+<header><img src="/icon.png" alt=""><div><h1>Historique d'écoute</h1><small>Gardé sur ton PC uniquement · clic sur un titre pour le réécouter</small></div>
+  <div class="seg" id="seg"><button data-d="7" class="on">7 jours</button><button data-d="30">30 jours</button><button data-d="365">1 an</button><button data-d="0">Tout</button></div></header>
+<main>
+  <div class="kpis">
+    <div class="kpi"><small>Temps d'écoute</small><b id="kTime">—</b></div>
+    <div class="kpi"><small>Écoutes</small><b id="kPlays">—</b></div>
+    <div class="kpi"><small>Titres différents</small><b id="kTracks">—</b></div>
+    <div class="kpi"><small>Artistes</small><b id="kArtists">—</b></div>
+  </div>
+  <section><h2>Top artistes</h2><div id="tArtists"></div></section>
+  <section><h2>Top titres</h2><div id="tTracks"></div></section>
+  <section class="recent" style="grid-column:1/-1"><h2>Quand tu écoutes</h2><div class="hours" id="hours"></div><div class="hl"><span>0 h</span><span>6 h</span><span>12 h</span><span>18 h</span><span>23 h</span></div></section>
+  <section class="recent"><h2>Écoutes récentes</h2><input id="q" placeholder="Rechercher un titre, un artiste, un album…" spellcheck="false"><div id="recent"></div></section>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const post = (p, b) => fetch(p, {method:"POST", headers:{"X-Kasumi":"1","Content-Type":"application/json"}, body:JSON.stringify(b||{})});
+const esc = s => String(s||"").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let H = [], days = 7;
+const play = id => id && post("/api/play", {url:"https://music.youtube.com/watch?v=" + id});
+const dur = s => { const h = Math.floor(s/3600), m = Math.round(s%3600/60); return h ? `${h} h ${String(m).padStart(2,"0")}` : `${m} min`; };
+function row(n, art, title, sub, count, max, id){
+  const d = document.createElement("div"); d.className = "top" + (id ? " click" : "");
+  d.innerHTML = `<span class="n">${n}</span><div class="art"></div><div class="tx"><b></b><span></span><div class="bar" style="width:${Math.max(4, count/max*100)}%"></div></div><span class="c">${count}×</span>`;
+  if(art) d.querySelector(".art").style.backgroundImage = `url("${art.replace(/"/g,"")}")`;
+  d.querySelector("b").textContent = title; d.querySelector(".tx span").textContent = sub;
+  if(id) d.onclick = () => play(id);
+  return d;
+}
+function render(){
+  const since = days ? Date.now()/1000 - days*86400 : 0;
+  const L = H.filter(h => h.at >= since);
+  $("#kTime").textContent = dur(L.reduce((a,h) => a + (h.dur||0), 0));
+  $("#kPlays").textContent = L.length;
+  const tracks = new Map(), artists = new Map();
+  for(const h of L){
+    const k = h.id || h.title + "|" + h.artist;
+    const t = tracks.get(k) || {n:0, h}; t.n++; tracks.set(k, t);
+    const a = artists.get(h.artist) || {n:0, art:h.art, time:0}; a.n++; a.time += h.dur||0; artists.set(h.artist, a);
+  }
+  $("#kTracks").textContent = tracks.size; $("#kArtists").textContent = artists.size;
+  const ta = [...artists.entries()].sort((a,b) => b[1].n - a[1].n).slice(0, 10), mxa = ta.length ? ta[0][1].n : 1;
+  const tt = [...tracks.values()].sort((a,b) => b.n - a.n).slice(0, 10), mxt = tt.length ? tt[0].n : 1;
+  const A = $("#tArtists"), T = $("#tTracks"); A.innerHTML = ""; T.innerHTML = "";
+  ta.forEach(([name, a], i) => A.appendChild(row(i+1, a.art, name || "Inconnu", dur(a.time), a.n, mxa)));
+  tt.forEach((t, i) => T.appendChild(row(i+1, t.h.art, t.h.title, t.h.artist, t.n, mxt, t.h.id)));
+  if(!ta.length){ A.innerHTML = '<div class="empty">Rien sur cette période.</div>'; T.innerHTML = '<div class="empty">Écoute un peu de musique 🎧</div>'; }
+  const hours = new Array(24).fill(0); for(const h of L) hours[new Date(h.at*1000).getHours()]++;
+  const mh = Math.max(1, ...hours);
+  $("#hours").innerHTML = hours.map((v, i) => `<i style="height:${v/mh*100}%" title="${i} h : ${v} écoute${v>1?"s":""}"></i>`).join("");
+  renderRecent();
+}
+function renderRecent(){
+  const q = $("#q").value.trim().toLowerCase();
+  const R = $("#recent"); R.innerHTML = "";
+  let list = [...H].reverse();
+  if(q) list = list.filter(h => (h.title + " " + h.artist + " " + h.album).toLowerCase().includes(q));
+  list = list.slice(0, 200);
+  if(!list.length){ R.innerHTML = '<div class="empty">Aucune écoute.</div>'; return; }
+  let lastDay = "";
+  for(const h of list){
+    const d = new Date(h.at*1000);
+    const day = d.toLocaleDateString("fr-FR", {weekday:"long", day:"numeric", month:"long"});
+    if(day !== lastDay){ lastDay = day; const e = document.createElement("div"); e.className = "day"; e.textContent = day.charAt(0).toUpperCase() + day.slice(1); R.appendChild(e); }
+    const r = row(d.toLocaleTimeString("fr-FR", {hour:"2-digit", minute:"2-digit"}), h.art, h.title, h.artist + (h.album ? " · " + h.album : ""), 1, 1, h.id);
+    r.querySelector(".n").style.width = "40px"; r.querySelector(".bar").remove(); r.querySelector(".c").remove();
+    R.appendChild(r);
+  }
+}
+document.querySelectorAll("#seg button").forEach(b => b.onclick = () => { document.querySelectorAll("#seg button").forEach(x => x.classList.toggle("on", x === b)); days = Number(b.dataset.d); render(); });
+$("#q").oninput = renderRecent;
+async function load(){
+  try{
+    const s = await (await fetch("/api/state")).json();
+    document.documentElement.style.setProperty("--a1", s.a1); document.documentElement.style.setProperty("--a2", s.a2 === s.a1 ? "#B3214F" : s.a2);
+    H = (await (await fetch("/api/history")).json()).history || [];
+    render();
+  }catch(e){}
+}
+load(); setInterval(load, 30000);
+</script>
+</body>
+</html>

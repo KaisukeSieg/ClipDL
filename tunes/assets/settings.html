@@ -42,6 +42,12 @@ button:hover{background:rgba(255,255,255,.13)}
 code{background:rgba(0,0,0,.35);padding:2px 7px;border-radius:6px;font-family:Consolas,"Cascadia Mono",monospace;font-size:12.5px;user-select:all}
 ol{margin:6px 0 0;padding-left:20px;color:var(--muted);font-size:12.5px}
 ol b{color:var(--text)}
+.pbar{height:5px;border-radius:5px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:7px}
+.pbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--a1),var(--a2))}
+button.primary{background:linear-gradient(135deg,var(--a1),var(--a2));border:0;font-weight:600}
+#updS.has{border-color:var(--a1);background:linear-gradient(135deg,color-mix(in srgb,var(--a1) 18%,var(--panel)),color-mix(in srgb,var(--a2) 18%,var(--panel)))}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin-top:6px;font-size:12.5px;color:var(--muted)}
+.keys kbd{font:600 11.5px Consolas,monospace;color:var(--text);background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:6px;padding:1px 6px;white-space:nowrap}
 .upd{background:linear-gradient(135deg,color-mix(in srgb,var(--a1) 30%,transparent),color-mix(in srgb,var(--a2) 30%,transparent));border:1px solid var(--a1)}
 #toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,var(--a1),var(--a2));padding:8px 14px;border-radius:10px;font-weight:600;opacity:0;transition:opacity .25s;pointer-events:none}
 #toast.show{opacity:1}
@@ -50,7 +56,12 @@ ol b{color:var(--text)}
 <body>
 <header><img src="/icon.png" alt=""><div><h1>KasumiTunes</h1><small>YouTube Music · édition Béatrix &amp; Kasumi · <span id="ver"></span></small></div></header>
 <main>
-  <section class="upd" id="upd" hidden><div class="row"><div class="lab"><b id="updT"></b><small>Télécharge l'installateur sur la page des versions : il met à jour par-dessus.</small></div><button id="updB">Page des versions</button></div></section>
+  <section id="updS">
+    <h2>Mises à jour</h2>
+    <div class="row"><div class="lab"><b id="updT">KasumiTunes</b><small id="updD">Vérifiées au démarrage puis toutes les 6 heures.</small>
+      <div class="pbar" id="updP" hidden><i></i></div></div>
+      <button id="updC">Rechercher</button><button class="primary" id="updI" hidden>Mettre à jour</button></div>
+  </section>
 
   <section>
     <h2>Thème</h2>
@@ -73,9 +84,35 @@ ol b{color:var(--text)}
   <section>
     <h2>Lecture</h2>
     <div class="row"><div class="lab"><b>Paroles synchronisées</b><small>Bouton 🎤 dans la barre de lecture. Paroles de LRCLIB, qui défilent avec la musique ; clic sur une ligne pour y aller.</small></div><span class="sw" data-k="lyrics"></span></div>
-    <div class="row"><div class="lab"><b>Touches média du clavier</b><small>Lecture/Pause, Suivant, Précédent, même quand la fenêtre est cachée.</small></div><span class="sw" data-k="media_keys"></span></div>
+    <div class="row"><div class="lab"><b>Notification à chaque morceau</b><small>Une petite bulle Windows avec le titre (seulement quand la fenêtre n'est pas devant toi).</small></div><span class="sw" data-k="notify_track"></span></div>
     <div class="row"><div class="lab"><b>Bouton « Télécharger avec KasumiDL »</b><small>⬇ dans la barre de lecture : le morceau part en MP3 dans KasumiDL.</small></div><span class="sw" data-k="kasumidl"></span></div>
+  </section>
+
+  <section>
+    <h2>Démarrage &amp; fenêtre</h2>
+    <div class="row"><div class="lab"><b>Lancer au démarrage de Windows</b><small>KasumiTunes s'ouvre avec ta session.</small></div><span class="sw" data-k="autostart"></span></div>
+    <div class="row"><div class="lab"><b>Démarrer réduit près de l'horloge</b><small>Au démarrage de Windows, pas de grande fenêtre : clic sur l'icône pour le lecteur compact.</small></div><span class="sw" data-k="start_minimized"></span></div>
     <div class="row"><div class="lab"><b>Fermer = réduire près de l'horloge</b><small>La musique continue quand tu fermes la fenêtre. Pour quitter : clic droit sur l'icône › Quitter.</small></div><span class="sw" data-k="close_to_tray"></span></div>
+    <div class="row"><div class="lab"><b>Progression dans la barre des tâches</b><small>L'icône de KasumiTunes se remplit au fil du morceau (jaune en pause).</small></div><span class="sw" data-k="taskbar_progress"></span></div>
+  </section>
+
+  <section>
+    <h2>Raccourcis clavier</h2>
+    <div class="row"><div class="lab"><b>Touches média du clavier</b><small>Lecture/Pause, Suivant, Précédent, même quand la fenêtre est cachée.</small></div><span class="sw" data-k="media_keys"></span></div>
+    <div class="row"><div class="lab"><b>Raccourcis globaux Ctrl + Alt</b><small>Marchent partout, même en jeu.</small>
+      <div class="keys">
+        <kbd>Ctrl Alt Espace</kbd><span>Lecture / Pause</span>
+        <kbd>Ctrl Alt → / ←</kbd><span>Suivant / Précédent</span>
+        <kbd>Ctrl Alt ↑ / ↓</kbd><span>Volume + / −</span>
+        <kbd>Ctrl Alt L</kbd><span>J'aime</span>
+        <kbd>Ctrl Alt M</kbd><span>Lecteur compact</span>
+      </div></div><span class="sw" data-k="hotkeys"></span></div>
+  </section>
+
+  <section>
+    <h2>Historique d'écoute</h2>
+    <div class="row"><div class="lab"><b>Garder l'historique</b><small>Chaque morceau écouté plus de 30 s, gardé sur ton PC uniquement. Tops artistes, titres, temps d'écoute.</small></div><span class="sw" data-k="history"></span></div>
+    <div class="row"><div class="lab"><b id="histN">Historique</b><small>Les 3 000 derniers morceaux.</small></div><button id="histO">Voir les stats</button><button id="histC">Effacer</button></div>
   </section>
 
   <section>
@@ -103,7 +140,12 @@ $("#dim").oninput = e => { $("#dimV").textContent = e.target.value + " %"; };
 $("#dim").onchange = e => set("dim", Number(e.target.value));
 $("#discord_id").onchange = e => set("discord_id", e.target.value.trim()).then(() => toast("Enregistré ✓"));
 $("#gh").onclick = () => post("/api/open", {url:"https://github.com/KaisukeSieg/KasumiDL"});
-$("#updB").onclick = () => D.update && post("/api/open", {url: D.update.page});
+$("#updC").onclick = () => { toast("Recherche…"); post("/api/cmd", {cmd:"update-check"}).then(() => setTimeout(load, 2500)); };
+$("#updI").onclick = () => { post("/api/cmd", {cmd:"update-install"}); toast("Téléchargement de la mise à jour…"); fast(); };
+$("#histO").onclick = () => post("/api/cmd", {cmd:"history"});
+$("#histC").onclick = () => { if(confirm("Effacer tout l'historique d'écoute ?")) post("/api/history/clear").then(() => { toast("Historique effacé"); load(); }); };
+let fastT = 0;
+function fast(){ clearInterval(fastT); fastT = setInterval(load, 700); setTimeout(() => clearInterval(fastT), 600000); }
 $("#obsTry").onclick = () => post("/api/cmd", {cmd:"obs"});
 function render(){
   if(!D) return;
@@ -111,7 +153,16 @@ function render(){
   const cur = D.themes.find(t => t.id === s.theme) || D.themes[0];
   document.documentElement.style.setProperty("--a1", cur.a1); document.documentElement.style.setProperty("--a2", cur.a2 === cur.a1 ? "#B3214F" : cur.a2);
   $("#ver").textContent = "v" + D.version;
-  $("#upd").hidden = !D.update; if(D.update) $("#updT").textContent = `KasumiTunes ${D.update.version} est disponible`;
+  const u = D.update;
+  $("#updS").classList.toggle("has", !!u);
+  $("#updT").textContent = u ? `KasumiTunes ${u.version} est disponible ✨` : `KasumiTunes v${D.version}`;
+  $("#updD").textContent = !u ? "À jour. Vérifiées au démarrage puis toutes les 6 heures." :
+    u.state === "downloading" ? `Téléchargement… ${Math.floor(u.pct||0)} %` : u.state === "installing" ? "Installation… KasumiTunes va redémarrer." :
+    u.state === "error" ? "Échec : " + u.err : "Un clic : téléchargement, installation, et KasumiTunes redémarre.";
+  $("#updP").hidden = !(u && u.state === "downloading"); if(u) $("#updP i").style.width = (u.pct||0) + "%";
+  $("#updI").hidden = !u || u.state === "downloading" || u.state === "installing";
+  $("#updC").hidden = !!u && u.state !== "error";
+  $("#histN").textContent = `Historique · ${D.historyCount || 0} écoutes`;
   document.querySelectorAll(".sw").forEach(e => e.classList.toggle("on", !!s[e.dataset.k]));
   if(document.activeElement !== $("#discord_id")) $("#discord_id").value = s.discord_id || "";
   if(document.activeElement !== $("#dim")){ $("#dim").value = s.dim; $("#dimV").textContent = s.dim + " %"; }

@@ -12,6 +12,7 @@ use tiny_http::{Header, Method, Request, Response, Server, StatusCode};
 const TRAY: &str = include_str!("../assets/tray.html");
 const OBS: &str = include_str!("../assets/obs.html");
 const SETTINGS: &str = include_str!("../assets/settings.html");
+const HISTORY: &str = include_str!("../assets/history.html");
 const PLAGE: &[u8] = include_bytes!("../assets/plage.jpg");
 const SIESTE: &[u8] = include_bytes!("../assets/sieste.jpg");
 const PLAGE_T: &[u8] = include_bytes!("../assets/plage_thumb.jpg");
@@ -94,6 +95,14 @@ fn handle(app: AppHandle, st: St, mut req: Request) {
             "/tray" | "/mini" => html(req, TRAY),
             "/obs" => html(req, OBS),
             "/settings" => html(req, SETTINGS),
+            "/history" => html(req, HISTORY),
+            "/api/history" => {
+                let v = match st.lock() {
+                    Ok(g) => json!({ "history": g.history, "enabled": g.settings.history }),
+                    Err(_) => Value::Null,
+                };
+                json_resp(req, &v)
+            }
             "/icon.png" => respond(req, 200, "image/png", ICON.to_vec(), &[]),
             "/theme/plage.jpg" => respond(req, 200, "image/jpeg", PLAGE.to_vec(), &[]),
             "/theme/sieste.jpg" => respond(req, 200, "image/jpeg", SIESTE.to_vec(), &[]),
@@ -182,6 +191,22 @@ fn handle(app: AppHandle, st: St, mut req: Request) {
             crate::apply_settings(&app, &st);
             json_resp(req, &settings_json(&st))
         }
+        "/api/play" => {
+            if let Some(u) = b["url"].as_str() {
+                if u.starts_with("https://music.youtube.com/") {
+                    crate::play_url(&app, u);
+                }
+            }
+            json_resp(req, &json!({ "ok": true }))
+        }
+        "/api/history/clear" => {
+            if let Ok(mut g) = st.lock() {
+                g.history.clear();
+                let dir = g.data_dir.clone();
+                crate::state::save_history(&dir, &[]);
+            }
+            json_resp(req, &json!({ "ok": true }))
+        }
         "/api/open" => {
             if let Some(u) = b["url"].as_str() {
                 if u.starts_with("https://") {
@@ -207,6 +232,8 @@ fn state_json(st: &St) -> Value {
         "a1": a1, "a2": a2,
         "obs": g.settings.obs,
         "pinned": g.tray_pinned,
+        "sleep": crate::extras::sleep_left(&g),
+        "update": g.update,
         "expanded": g.tray_expanded,
         "kasumidl": g.settings.kasumidl,
         "version": env!("CARGO_PKG_VERSION"),
@@ -232,7 +259,8 @@ fn settings_json(st: &St) -> Value {
         "settings": g.settings,
         "themes": themes,
         "version": env!("CARGO_PKG_VERSION"),
-        "update": g.update.as_ref().map(|(v, p)| json!({ "version": v, "page": p })),
+        "update": g.update,
+        "historyCount": g.history.len(),
         "port": PORT,
     })
 }

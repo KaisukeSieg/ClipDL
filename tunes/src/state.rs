@@ -55,6 +55,13 @@ pub struct Settings {
     pub close_to_tray: bool,
     pub kasumidl: bool,
     pub mini_on_top: bool,
+    // 1.2
+    pub autostart: bool,
+    pub start_minimized: bool,
+    pub hotkeys: bool,
+    pub notify_track: bool,
+    pub taskbar_progress: bool,
+    pub history: bool,
 }
 
 impl Default for Settings {
@@ -72,6 +79,12 @@ impl Default for Settings {
             close_to_tray: true,
             kasumidl: true,
             mini_on_top: true,
+            autostart: false,
+            start_minimized: true,
+            hotkeys: true,
+            notify_track: false,
+            taskbar_progress: true,
+            history: true,
         }
     }
 }
@@ -96,9 +109,47 @@ pub struct Shared {
     pub settings: Settings,
     pub lyrics: Lyrics,
     pub data_dir: PathBuf,
-    pub update: Option<(String, String)>, // (version, page)
+    pub update: Option<UpdateInfo>,
     pub tray_pinned: bool,
     pub tray_expanded: bool,
+    // minuteur de sommeil
+    pub sleep_at: Option<u64>, // heure d'arrêt (ms)
+    pub sleep_end_track: bool, // arrêt à la fin du morceau
+    // historique d'écoute
+    pub history: Vec<HistEntry>,
+    pub listened: f64,
+    pub recorded: bool,
+    pub last_state_ms: u64,
+}
+
+#[derive(Serialize, Deserialize, Clone, Default, Debug)]
+#[serde(default)]
+pub struct HistEntry {
+    pub id: String,
+    pub title: String,
+    pub artist: String,
+    pub album: String,
+    pub art: String,
+    pub dur: f64,
+    pub at: u64, // unix (s)
+}
+
+pub const HISTORY_MAX: usize = 3000;
+
+pub fn load_history(dir: &Path) -> Vec<HistEntry> {
+    std::fs::read_to_string(dir.join("history.json"))
+        .ok()
+        .and_then(|s| serde_json::from_str::<Vec<HistEntry>>(&s).ok())
+        .unwrap_or_default()
+}
+
+pub fn save_history(dir: &Path, h: &[HistEntry]) {
+    if let Ok(b) = serde_json::to_string(h) {
+        let tmp = dir.join("history.json.tmp");
+        if std::fs::write(&tmp, b).is_ok() {
+            let _ = std::fs::rename(&tmp, dir.join("history.json"));
+        }
+    }
 }
 
 pub type St = Arc<Mutex<Shared>>;
@@ -117,4 +168,14 @@ pub fn save_settings(dir: &Path, s: &Settings) {
             let _ = std::fs::rename(&tmp, dir.join("settings.json"));
         }
     }
+}
+
+#[derive(Serialize, Deserialize, Clone, Default, Debug)]
+pub struct UpdateInfo {
+    pub version: String,
+    pub page: String,
+    pub url: String,   // KasumiTunes-Setup.exe
+    pub state: String, // available | downloading | installing | error
+    pub pct: f64,
+    pub err: String,
 }

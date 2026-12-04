@@ -61,6 +61,16 @@ body{font:13px/1.35 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;col
 .qi .qt span{display:block;color:var(--muted);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .qi .qd{font:11px Consolas,monospace;color:var(--muted)}
 .empty{color:var(--muted);font-size:12.5px;padding:14px 4px}
+.t{cursor:copy}
+.ly.upd{font-style:normal;font-weight:600;cursor:pointer;color:var(--acc)}
+.ly.upd:hover{text-decoration:underline}
+.tools{position:relative}
+.badge{position:absolute;top:-6px;left:24px;background:var(--acc);color:var(--acc-ink);font:700 9.5px system-ui;padding:1px 4px;border-radius:6px;pointer-events:none}
+.sleep{position:absolute;top:38px;right:0;z-index:6;background:rgba(16,18,22,.98);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:6px;display:grid;grid-template-columns:repeat(3,64px);gap:4px;box-shadow:0 8px 20px rgba(0,0,0,.55)}
+.sleep b{grid-column:1/-1;font-size:11.5px;color:var(--muted);font-weight:600;padding:2px 4px 4px}
+.sleep button{border:0;background:rgba(255,255,255,.07);color:var(--text);border-radius:7px;padding:5px 0;font:600 12px system-ui;cursor:pointer}
+.sleep button:hover{background:color-mix(in srgb,var(--acc) 35%,transparent)}
+.sleep button.x{grid-column:1/-1;color:#fca5a5}
 </style>
 </head>
 <body>
@@ -73,6 +83,12 @@ body{font:13px/1.35 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;col
       <div class="info"><div class="t" id="t">KasumiTunes</div><div class="a" id="a">Lance un morceau</div><div class="ly" id="ly"></div></div>
       <div class="tools">
         <button class="ib" id="pin" title="Épingler (rester ouvert)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" x2="12" y1="17" y2="22"/><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/></svg></button>
+        <button class="ib" id="moon" title="Minuteur de sommeil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
+        <span class="badge" id="sleepB" hidden></span>
+        <div class="sleep" id="sleepM" hidden><b>Arrêter la musique…</b>
+          <button data-m="15">15 min</button><button data-m="30">30 min</button><button data-m="45">45 min</button>
+          <button data-m="60">1 h</button><button data-m="90">1 h 30</button><button data-m="-1">Fin du titre</button>
+          <button class="x" data-m="0">Annuler le minuteur</button></div>
         <button class="ib" id="dl" title="Télécharger en MP3 avec KasumiDL"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg></button>
         <button class="ib" id="back" title="Ouvrir KasumiTunes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
         <button class="ib" id="set" title="Paramètres"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
@@ -118,6 +134,13 @@ $("#pin").onclick = () => { if(S) S.pinned = !S.pinned; draw(); cmd("pin"); };
 $("#back").onclick = () => cmd("show");
 $("#set").onclick = () => { cmd("settings"); cmd("hide-tray"); };
 $("#dl").onclick = () => cmd("kasumidl");
+$("#moon").onclick = e => { e.stopPropagation(); $("#sleepM").hidden = !$("#sleepM").hidden; };
+document.addEventListener("click", e => { if(!e.target.closest("#sleepM") && !e.target.closest("#moon")) $("#sleepM").hidden = true; });
+document.querySelectorAll("#sleepM button").forEach(b => b.onclick = () => { $("#sleepM").hidden = true; cmd("sleep", Number(b.dataset.m)); setTimeout(poll, 200); });
+$("#t").onclick = () => { if(T && T.url){ navigator.clipboard.writeText(T.url).then(() => flash("Lien copié ✓")).catch(() => {}); } };
+let flashT = 0, flashMsg = "";
+function flash(m){ flashMsg = m; clearTimeout(flashT); flashT = setTimeout(() => { flashMsg = ""; draw(); }, 1600); draw(); }
+$("#ly").onclick = () => { if(S && S.update && S.update.state !== "downloading" && S.update.state !== "installing") cmd("update-install"); };
 $("#qbtn").onclick = () => { qOpen = !qOpen; cmd("queue", qOpen ? 1 : 0); draw(); };
 $("#bar").onclick = e => { if(!T || !T.duration) return; const r = e.currentTarget.getBoundingClientRect(); const t = (e.clientX - r.left) / r.width * T.duration; T.position = t; at = Date.now(); draw(); cmd("seek", t); };
 // volume : clic = couper / remettre, survol = curseur, molette = régler
@@ -168,7 +191,7 @@ function draw(){
   $("#qbtn").classList.toggle("on", qOpen);
   $("#queue").hidden = !qOpen;
   if(!T || !T.title){ $("#play").innerHTML = I.play; return; }
-  $("#t").textContent = T.title; $("#t").title = T.title;
+  $("#t").textContent = T.title; $("#t").title = T.title + " — cliquer pour copier le lien";
   $("#a").textContent = T.artist + (T.album ? " · " + T.album : "");
   $("#play").innerHTML = T.playing ? I.pause : I.play;
   $("#like").classList.toggle("on", T.liked === "LIKE");
@@ -182,7 +205,18 @@ function draw(){
   $("#cur").textContent = mmss(p); $("#dur").textContent = mmss(T.duration);
   let line = "";
   if(lyr && lyr.status === "ok" && lyr.key === T.id){ for(const l of lyr.synced){ if(l.t <= p + 0.25) line = l.text; else break; } }
-  $("#ly").textContent = line ? "♪ " + line : "";
+  const ly = $("#ly"); ly.classList.remove("upd"); ly.title = "";
+  const u = S && S.update;
+  if(flashMsg) ly.textContent = flashMsg;
+  else if(u && u.state === "downloading") ly.textContent = `Mise à jour… ${Math.floor(u.pct||0)} %`;
+  else if(u && u.state === "installing") ly.textContent = "Installation… KasumiTunes va redémarrer";
+  else if(u && (u.state === "available" || u.state === "error")){ ly.classList.add("upd"); ly.textContent = u.state === "error" ? `Mise à jour : ${u.err} — réessayer` : `✨ KasumiTunes ${u.version} disponible — installer`; ly.title = "Télécharger et installer (KasumiTunes redémarre)"; }
+  else ly.textContent = line ? "♪ " + line : "";
+  const sl = S ? S.sleep : 0;
+  $("#moon").classList.toggle("on", !!sl);
+  $("#sleepB").hidden = !sl;
+  $("#sleepB").textContent = sl === -1 ? "fin" : sl > 0 ? (sl >= 3600 ? Math.floor(sl/3600) + "h" + String(Math.floor(sl%3600/60)).padStart(2,"0") : Math.ceil(sl/60) + "m") : "";
+  $("#moon").title = sl === -1 ? "Minuteur : arrêt à la fin du titre" : sl > 0 ? `Minuteur : arrêt dans ${mmss(sl)}` : "Minuteur de sommeil";
 }
 function drawQueue(){
   const box = $("#queue"); box.innerHTML = "";
