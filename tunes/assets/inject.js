@@ -957,7 +957,7 @@
       if (D.settings.buddy_sound) brows.push(setRow("Volume des bruitages", "", [bvol, bval]));
       brows.push(setRow("Coin de l'écran", "", seg("buddy_corner", [["br", "En bas à droite"], ["bl", "En bas à gauche"]])));
       brows.push(setRow("Essayer", "", tests));
-      brows.push(setRow("Vos poses", "Dépose ici les images faites avec le PDF de prompts (tunes-kasumi-01.png, tunes-beatrix-02.png…). Tant qu'une pose manque, l'image duo de l'icône la remplace.", el("button", { class: "kh-btn", text: "Ouvrir le dossier", onclick: () => hubCmd("buddy-folder") })));
+      brows.push(setRow("Vos poses", "Les poses sont incluses dans l'appli. Pour en remplacer une, dépose ici un PNG du même nom (tunes-kasumi-01.png, tunes-beatrix-02.png…) : il passe avant celui de l'appli.", el("button", { class: "kh-btn", text: "Ouvrir le dossier", onclick: () => hubCmd("buddy-folder") })));
     }
     B.appendChild(sec("Compagnons", brows));
     B.appendChild(sec("Raccourcis clavier", [

@@ -8,6 +8,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod buddy;
+mod chibis;
 mod discord;
 mod extras;
 mod hub;

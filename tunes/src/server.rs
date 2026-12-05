@@ -103,7 +103,10 @@ fn handle(app: AppHandle, st: St, mut req: Request) {
                 let file = if okname { st.lock().ok().map(|g| g.data_dir.join("chibis").join(format!("{}.png", name))) } else { None };
                 match file.and_then(|f| std::fs::read(f).ok()) {
                     Some(b) => respond(req, 200, "image/png", b, &[]),
-                    None => respond(req, 404, "text/plain", b"introuvable".to_vec(), &[]),
+                    None => match if okname { crate::chibis::get(&name) } else { None } {
+                        Some(b) => respond(req, 200, "image/webp", b.to_vec(), &[]),
+                        None => respond(req, 404, "text/plain", b"introuvable".to_vec(), &[]),
+                    },
                 }
             }
             "/api/history" => {
