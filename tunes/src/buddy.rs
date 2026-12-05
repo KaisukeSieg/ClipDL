@@ -27,6 +27,36 @@ struct Mem {
 
 static MEM: Mutex<Option<Mem>> = Mutex::new(None);
 
+// Volume : on attend la fin du réglage (curseur de la mini fenêtre, de YouTube Music ou raccourcis)
+// puis une seule scène selon le niveau de départ et d'arrivée.
+static VOL: Mutex<(Option<f64>, u64)> = Mutex::new((None, 0));
+
+fn eff_vol(t: &Track) -> f64 {
+    if t.muted { 0.0 } else { t.volume }
+}
+
+fn volume_changed(app: &AppHandle, st: &St, from: f64) {
+    let gen = {
+        let mut g = VOL.lock().unwrap_or_else(|e| e.into_inner());
+        if g.0.is_none() { g.0 = Some(from); }
+        g.1 += 1;
+        g.1
+    };
+    let (app, st) = (app.clone(), st.clone());
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(700));
+        let start = {
+            let mut g = VOL.lock().unwrap_or_else(|e| e.into_inner());
+            if g.1 != gen { return; }
+            g.0.take()
+        };
+        let (Some(start), Some(end)) = (start, st.lock().ok().map(|g| eff_vol(&g.track))) else { return };
+        if (end - start).abs() < 1.0 || end <= 0.0 { return; } // couper le son a sa propre scène
+        let id = if end >= 100.0 && start < 100.0 { "tunes.volmax" } else if end > start { "tunes.volup" } else { "tunes.voldown" };
+        scene(&app, &st, id, json!({ "v": end.round() }), 1200);
+    });
+}
+
 fn now_ms() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
 }
@@ -206,6 +236,9 @@ pub fn on_state(app: &AppHandle, st: &St, prev: &Track, t: &Track, changed: bool
         }
         if !prev.muted && t.muted {
             scene(app, st, "tunes.mute", json!({}), 2000);
+        }
+        if !t.muted && !prev.muted && (prev.volume - t.volume).abs() >= 1.0 {
+            volume_changed(app, st, eff_vol(prev));
         }
     }
     // écoute tard dans la nuit, et verre d'eau après une heure de musique

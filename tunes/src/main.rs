@@ -301,8 +301,7 @@ pub fn command(app: &AppHandle, st: &St, cmd: &str, arg: Option<f64>) {
             let nv = if cmd == "vol+" { (v + 10.0).min(100.0) } else { (v - 10.0).max(0.0) };
             eval_main(app, &format!("window.__kt && window.__kt.cmd('volume', {})", nv));
             toast(app, &format!("Volume {} %", nv.round()));
-            let id = if nv >= 100.0 { "tunes.volmax" } else if cmd == "vol+" { "tunes.volup" } else { "tunes.voldown" };
-            buddy::scene(app, st, id, json!({ "v": nv.round() }), 1200);
+            // la scène des compagnons part toute seule quand le nouveau volume revient de la page
         }
         "sleep" => extras::sleep_cmd(app, st, arg.unwrap_or(0.0)),
         "history" => hub::open(app, "stats"),
