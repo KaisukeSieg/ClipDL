@@ -69,10 +69,20 @@
     if (lk) liked = lk.getAttribute("like-status") || "INDIFFERENT";
     let volume = v ? Math.round(v.volume * 100) : 100, muted = !!(v && v.muted);
     try { if (mp && mp.getVolume) { volume = mp.getVolume(); muted = mp.isMuted(); } } catch (e) {}
+    // répétition (NONE / ALL / ONE) et aléatoire, lus sur la barre du lecteur
+    const bar = $("ytmusic-player-bar");
+    let repeat = bar ? String(bar.getAttribute("repeat-mode") || bar.repeatMode || "").toUpperCase() : "";
+    if (!/^(NONE|ALL|ONE)$/.test(repeat)) {
+      const rb = $("ytmusic-player-bar .repeat");
+      const l = rb ? ((rb.getAttribute("aria-label") || "") + " " + (rb.getAttribute("title") || "")).toLowerCase().trim() : "";
+      repeat = !l ? "" : /\bone\b|un titre|un seul|\b1\b/.test(l) ? "ONE" : /\boff\b|désactiv|desactiv/.test(l) ? "NONE" : "ALL";
+    }
+    const sb = $("ytmusic-player-bar .shuffle");
+    const shuffle = !!(sb && (sb.getAttribute("aria-pressed") === "true" || sb.classList.contains("active") || (bar && bar.hasAttribute("shuffle-on"))));
     const q = queue();
     return {
       id,
-      liked, volume, muted,
+      liked, volume, muted, repeat, shuffle,
       queue: q.sig !== lastQueueSig ? q.items : [],
       queue_sig: q.sig,
       title: (md && md.title) || "",
@@ -108,7 +118,7 @@
   function tick(force) {
     const s = state();
     if (!s.title && !s.id) return;
-    const key = JSON.stringify([s.id, s.title, s.artist, s.playing, s.liked, s.volume, s.muted, s.queue_sig]);
+    const key = JSON.stringify([s.id, s.title, s.artist, s.playing, s.liked, s.volume, s.muted, s.repeat, s.shuffle, s.queue_sig]);
     const now = Date.now();
     if (force || key !== lastKey || (s.playing && now - lastSent > 5000)) {
       lastKey = key; lastSent = now;
@@ -170,6 +180,8 @@
       case "next": if (!clickBar(".next-button")) { const mp = document.getElementById("movie_player"); mp && mp.nextVideo && mp.nextVideo(); } break;
       case "prev": if (!clickBar(".previous-button")) { const mp = document.getElementById("movie_player"); mp && mp.previousVideo && mp.previousVideo(); } break;
       case "seek": if (v && typeof arg === "number") v.currentTime = arg; break;
+      case "shuffle": clickBar(".shuffle"); break;
+      case "repeat": clickBar(".repeat"); break;
       case "like": case "dislike": {
         const r = $("ytmusic-player-bar ytmusic-like-button-renderer");
         const b = r && (r.querySelector(name === "like" ? "#button-shape-like button" : "#button-shape-dislike button") || r.querySelector(name === "like" ? ".like" : ".dislike"));

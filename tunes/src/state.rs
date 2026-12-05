@@ -19,6 +19,8 @@ pub struct Track {
     pub liked: String, // LIKE | DISLIKE | INDIFFERENT
     pub volume: f64,   // 0-100
     pub muted: bool,
+    pub repeat: String, // NONE | ALL | ONE (vide si inconnu)
+    pub shuffle: bool,
     pub queue: Vec<QueueItem>,
     pub queue_sig: String,
 }

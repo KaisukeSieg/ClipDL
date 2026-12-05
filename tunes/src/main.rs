@@ -264,7 +264,7 @@ fn tray_expand(app: &AppHandle, st: &St, on: bool) {
 
 pub fn command(app: &AppHandle, st: &St, cmd: &str, arg: Option<f64>) {
     match cmd {
-        "toggle" | "play" | "pause" | "next" | "prev" | "like" | "dislike" | "mute" => {
+        "toggle" | "play" | "pause" | "next" | "prev" | "like" | "dislike" | "mute" | "shuffle" | "repeat" => {
             page_call(app, "cmd", &json!(cmd));
             if cmd == "next" || cmd == "prev" {
                 buddy::scene(app, st, if cmd == "next" { "tunes.next" } else { "tunes.prev" }, json!({}), 1500);
