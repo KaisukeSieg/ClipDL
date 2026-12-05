@@ -58,6 +58,13 @@ body.left .scene.out .chibis{animation-name:leaveL}
 @keyframes leave{to{transform:translateX(380px) rotate(10deg)}}
 @keyframes leaveL{to{transform:translateX(-380px) rotate(-10deg)}}
 .scene.out .bubble{animation:bubOut .2s ease-in both}
+.scene.out.fast .chibis{animation-duration:.18s}
+.scene.out.fast .bubble,.scene.out.fast .sfx,.scene.out.fast .fx{animation:bubOut .12s ease-in both}
+.combo{position:absolute;bottom:250px;right:12px;font:italic 900 34px/1 Impact,"Arial Black","Segoe UI Black",sans-serif;color:#ffe08a;
+  text-shadow:-2px -2px 0 #1d1420,2px -2px 0 #1d1420,-2px 2px 0 #1d1420,2px 2px 0 #1d1420,4px 4px 0 #1d1420;pointer-events:none;transform-origin:50% 80%}
+body.left .combo{right:auto;left:12px}
+.combo.pop{animation:comboPop .35s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes comboPop{0%{transform:scale(1.9) rotate(-10deg);opacity:0}100%{transform:scale(1) rotate(-6deg);opacity:1}}
 .scene.in .sfx{animation:sfxIn 2.3s cubic-bezier(.34,1.56,.64,1) .3s both}
 @keyframes sfxIn{0%{opacity:0;transform:scale(.2) rotate(-25deg)}14%{opacity:1;transform:scale(1.18) rotate(-8deg)}22%{transform:scale(.95) rotate(-10deg)}
   30%{transform:scale(1.03) rotate(-9deg)}80%{opacity:1;transform:scale(1) rotate(-9deg)}100%{opacity:0;transform:scale(1.25) rotate(-6deg)}}
@@ -250,13 +257,29 @@ function loadImg(src){
 }
 
 // ------------------------------------------------------------------ file de scènes
-const queue = []; let busy = false;
+// Réactif : la même scène qui revient pendant qu'elle se joue → combo « ×2, ×3… » au lieu de tout rejouer ;
+// une autre scène → celle en cours sort vite et la nouvelle prend la place (seule la plus récente attend).
+let queue = [], busy = false, cur = null, wake = null;
+function wait(ms){ return new Promise(r => { const t = setTimeout(() => { wake = null; r("time"); }, ms); wake = why => { clearTimeout(t); wake = null; r(why); }; }); }
 window.__scene = (s) => {
   if(!s || !SCENES[s.id]) return;
-  const i = queue.findIndex(q => q.id === s.id); if(i >= 0) queue.splice(i, 1); // même scène en attente : la plus récente gagne
-  queue.push(s); while(queue.length > 3) queue.shift();
+  if(busy && cur && cur.id === s.id && !cur.leaving){ combo(s); return; }
+  queue = [s];
   if(!busy) next();
+  else if(cur && !cur.leaving && wake) wake("cut");
 };
+function combo(s){
+  cur.count++;
+  const def = SCENES[s.id], d = s.data || {}, cfg = s.cfg || {};
+  let c = cur.scene.querySelector(".combo");
+  if(!c){ c = document.createElement("div"); c.className = "combo"; cur.scene.appendChild(c); }
+  c.textContent = "×" + cur.count; c.classList.remove("pop"); void c.offsetWidth; c.classList.add("pop");
+  const sub = cur.scene.querySelector(".bubble.on span") || cur.scene.querySelector(".bubble span"), txt = def.s(d);
+  if(sub && txt) sub.textContent = txt;
+  for(const im of cur.scene.querySelectorAll(".chibis img")){ im.style.animation = "none"; void im.offsetWidth; im.style.animation = ""; }
+  if(cfg.sound && def.snd) play(def.snd, Math.round((cfg.volume ?? 60) * .7));
+  if(wake) wake("more");
+}
 async function next(){
   const s = queue.shift(); if(!s){ busy = false; return; }
   busy = true;
@@ -343,10 +366,14 @@ async function next(){
     f.style.animationDelay = (0.5 + k * 0.18) + "s"; if(document.body.classList.contains("left")){ f.style.left = f.style.right; f.style.right = "auto"; } scene.appendChild(f); } }
   if(cfg.sound && def.snd) setTimeout(() => play(def.snd, cfg.volume ?? 60), 320);
   const hold = bubbles.length > 1 ? 4300 : s.id.endsWith(".track") ? 3600 : 3700;
-  await new Promise(r => setTimeout(r, hold));
-  scene.classList.remove("in"); scene.classList.add("out");
-  await new Promise(r => setTimeout(r, 480));
-  scene.remove();
+  cur = { id: s.id, scene, count: 1, leaving: false };
+  let why = await wait(hold);
+  while(why === "more") why = await wait(2200); // combo : on reste un peu après le dernier appui
+  cur.leaving = true;
+  const fast = why === "cut";
+  scene.classList.remove("in"); scene.classList.add("out"); if(fast) scene.classList.add("fast");
+  await new Promise(r => setTimeout(r, fast ? 200 : 480));
+  scene.remove(); cur = null;
   next();
 }
 
