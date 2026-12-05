@@ -15,16 +15,28 @@ body.left .chibis{right:auto;left:0}
 .chibis img{display:block;height:250px;width:auto;transform-origin:50% 100%}
 .chibis.two img{height:215px}
 .chibis.two img+img{margin-left:-38px}
-/* bulle */
-.bubble{position:absolute;bottom:268px;right:16px;max-width:225px;background:#fff;color:#1d1420;border-radius:16px;padding:9px 13px 10px;
-  box-shadow:0 10px 26px rgba(0,0,0,.35);border:2.5px solid #1d1420;transform-origin:85% 100%;opacity:0}
-body.left .bubble{right:auto;left:16px;transform-origin:15% 100%}
-.bubble::after{content:"";position:absolute;bottom:-12px;right:70px;border:10px solid transparent;border-top:12px solid #1d1420;border-bottom:0}
-.bubble::before{content:"";position:absolute;bottom:-8px;right:73px;border:7px solid transparent;border-top:9px solid #fff;border-bottom:0;z-index:1}
-body.left .bubble::after{right:auto;left:70px}body.left .bubble::before{right:auto;left:73px}
-.bubble b{display:block;font-size:15px;font-weight:800;line-height:1.2}
-.bubble span{display:block;font-size:12px;color:#5d4a5a;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px}
+/* bulles : petites, au-dessus de celle qui parle, à sa couleur */
+.bw{position:absolute;bottom:262px;z-index:3}
+.bubble{position:relative;display:inline-block;max-width:176px;background:#fffdfb;color:#1d1420;border-radius:13px;padding:4px 10px 6px;
+  border:2px solid var(--c);box-shadow:0 4px 12px rgba(0,0,0,.28);transform-origin:var(--tx,50%) 100%;opacity:0;white-space:normal}
+.bubble .who{display:block;font:800 9px/1.3 "Segoe UI",sans-serif;letter-spacing:.9px;text-transform:uppercase;color:var(--c);margin-bottom:1px}
+.bubble b{display:block;font-size:12.5px;font-weight:700;line-height:1.25}
+.bubble span{display:block;font-size:10.5px;color:#7a6676;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:156px}
 .bubble span:empty{display:none}
+.bubble::after{content:"";position:absolute;bottom:-9px;left:calc(var(--tx,50%) - 7px);border:7px solid transparent;border-top:9px solid var(--c);border-bottom:0}
+.bubble::before{content:"";position:absolute;bottom:-5px;left:calc(var(--tx,50%) - 5px);border:5px solid transparent;border-top:6px solid #fffdfb;border-bottom:0;z-index:1}
+.bubble.shout{border-radius:5px;border-width:2.5px;box-shadow:3px 3px 0 var(--c),0 4px 12px rgba(0,0,0,.25);transform:rotate(-3deg)}
+.bubble.shout b{font-weight:900;font-size:13.5px}
+.bubble.think{border-radius:20px;border-style:dashed}
+.bubble.think::after{border:2px solid var(--c);background:#fffdfb;border-radius:50%;width:9px;height:9px;bottom:-14px;left:calc(var(--tx,50%) - 6px)}
+.bubble.think::before{border:2px solid var(--c);background:#fffdfb;border-radius:50%;width:5px;height:5px;bottom:-22px;left:calc(var(--tx,50%) - 1px);z-index:0}
+.bubble.k{--c:#7B3FC4}.bubble.b{--c:#F07A1E}
+.bubble.on{animation:bubIn .42s cubic-bezier(.34,1.56,.64,1) both}
+.bubble.off{animation:bubOut .18s ease-in both}
+@keyframes bubIn{from{opacity:0;transform:scale(.3) translateY(14px)}to{opacity:1}}
+@keyframes bubOut{from{opacity:1}to{opacity:0;transform:scale(.85) translateY(6px)}}
+.bubble.shout.on{animation-name:bubInShout}
+@keyframes bubInShout{0%{opacity:0;transform:scale(.3) rotate(-12deg)}70%{opacity:1;transform:scale(1.08) rotate(-2deg)}100%{opacity:1;transform:rotate(-3deg)}}
 /* onomatopée */
 .sfx{position:absolute;top:52px;left:8px;width:230px;height:150px;transform-origin:50% 50%;opacity:0}
 body.left .sfx{left:auto;right:8px}
@@ -45,10 +57,7 @@ body.left .scene.out .chibis{animation-name:leaveL}
 @keyframes enterL{from{transform:translateX(-360px) rotate(-8deg)}}
 @keyframes leave{to{transform:translateX(380px) rotate(10deg)}}
 @keyframes leaveL{to{transform:translateX(-380px) rotate(-10deg)}}
-.scene.in .bubble{animation:bubIn .45s cubic-bezier(.34,1.56,.64,1) .45s both}
 .scene.out .bubble{animation:bubOut .2s ease-in both}
-@keyframes bubIn{from{opacity:0;transform:scale(.4) translateY(20px)}to{opacity:1;transform:none}}
-@keyframes bubOut{from{opacity:1}to{opacity:0;transform:scale(.8) translateY(8px)}}
 .scene.in .sfx{animation:sfxIn 2.3s cubic-bezier(.34,1.56,.64,1) .3s both}
 @keyframes sfxIn{0%{opacity:0;transform:scale(.2) rotate(-25deg)}14%{opacity:1;transform:scale(1.18) rotate(-8deg)}22%{transform:scale(.95) rotate(-10deg)}
   30%{transform:scale(1.03) rotate(-9deg)}80%{opacity:1;transform:scale(1) rotate(-9deg)}100%{opacity:0;transform:scale(1.25) rotate(-6deg)}}
@@ -142,6 +151,52 @@ const SCENES = {
   "tunes.milestone":{poses:["tunes-duo-03"], act:"spin", manga:["おめでとう！","omedetou"], comics:"HOORAY!", snd:"fanfare", fx:"🎉", t:d => d.count + " écoutes !", s:() => "Bravo 💜🧡"},
   "tunes.update": {poses:["tunes-duo-04"], act:"hop", manga:["ジャジャーン","jajaan"], comics:"SURPRISE!", snd:"fanfare", fx:"🎁", t:() => "Mise à jour dispo !", s:d => "KasumiTunes " + d.version},
 };
+
+// ------------------------------------------------------------------ répliques (K = Kasumi, B = Béatrix ; * = cri, ~ = pensée)
+// Une option est tirée au hasard ; deux répliques = un petit dialogue.
+const K = "k", B = "b";
+const LINES = {
+  "dl.hello":     [[[B,"Yo ! On est là 🧡"],[K,"Prêtes à tout ranger."]], [[K,d=>hello()],[B,"On attrape quoi aujourd'hui ?"]]],
+  "dl.link":      [[[B,"Ooh, un lien !"]], [[B,"Je flaire un lien…"]], [[B,"Je le prends ?"]]],
+  "dl.start":     [[[B,"Je l'attrape !"]], [[B,"Hop, au vol !"]], [[B,"*C'est parti !"]]],
+  "dl.fast":      [[[B,"*Ça fuse !!"]], [[B,"*Vroum !"]]],
+  "dl.big":       [[[B,"Oof, c'est lourd…"],[K,"Courage, on le porte à deux."]]],
+  "dl.done":      [[[B,"Attrapé !"],[K,"Et rangé ✨"]], [[K,"Bien au chaud dans le dossier."]], [[B,"Trop facile 😎"],[K,"Rangé !"]], [[K,"Et un de plus 💜"]]],
+  "dl.alldone":   [[[B,"*Tout est fini !"],[K,"Beau travail 💜"]], [[K,"Plus rien en attente."],[B,"High five ✋"]]],
+  "dl.error":     [[[B,"Rhaa, raté…"],[K,"On réessaiera, t'en fais pas."]], [[K,"Ça n'a pas marché…"],[B,"Pfff 😤"]]],
+  "dl.night":     [[[K,"~Je le garde pour cette nuit 🌙"]], [[K,"~Noté pour la nuit…"]]],
+  "dl.verifyok":  [[[K,"Vérifié, tout est bon ✓"]]],
+  "dl.verifybad": [[[K,"Hmm… ce fichier est abîmé."],[B,"Oh non 😟"]]],
+  "dl.model":     [[[K,"Branché dans ComfyUI ⚡"]], [[K,"Modèle rangé au bon endroit."]]],
+  "dl.disk":      [[[B,"*Ça déborde !"],[K,"Le disque est presque plein…"]]],
+  "dl.update":    [[[B,"Un cadeau !"],[K,"Une mise à jour 🎁"]]],
+  "dl.milestone": [[[B,d=>"*"+d.count+" téléchargements !"],[K,"On fête ça 🎉"]]],
+  "tunes.hello":  [[[K,d=>hello()],[B,"On met de la musique ? 🎧"]], [[B,"Yo ! Casque sur les oreilles ?"]]],
+  "tunes.play":   [[[B,"C'est reparti !"]], [[K,"On remet le son."]], [[B,"*Musique !"]]],
+  "tunes.pause":  [[[K,"Petite pause."]], [[B,"Hé ! Je dansais 😮"]], [[K,"On souffle un peu."]]],
+  "tunes.next":   [[[B,"Suivant !"]], [[B,"*Zap !"]], [[B,"Pas celle-là !"]]],
+  "tunes.prev":   [[[K,"On réécoute ?"]], [[K,"Encore une fois."]]],
+  "tunes.track":  [[[B,d=>"♪ "+d.title]], [[K,d=>"♪ "+d.title]]],
+  "tunes.like":   [[[B,"Coup de cœur 💖"],[K,"Bon choix."]], [[K,"Celle-là, on la garde."],[B,"Ouiii 💖"]]],
+  "tunes.dislike":[[[B,"Bof…"],[K,"On passe ?"]], [[B,"Beurk 😝"]]],
+  "tunes.volup":  [[[B,d=>"Plus fort ! "+d.v+" %"]]],
+  "tunes.voldown":[[[K,d=>"Plus doux… "+d.v+" %"]]],
+  "tunes.volmax": [[[B,"*À FOND !!"],[K,"Tes oreilles… 😅"]]],
+  "tunes.mute":   [[[K,"Chut…"]]],
+  "tunes.lyrics": [[[K,"Je chante ! 🎤"]], [[K,"Paroles trouvées ♪"],[B,"Karaoké !"]]],
+  "tunes.nolyrics":[[[B,"Pas de paroles… ?"]], [[B,"On fait « lalala » alors ?"]]],
+  "tunes.sleep":  [[[K,"~Je prépare l'oreiller 🌙"]]],
+  "tunes.sleepsoon":[[[B,"~*bâille* … encore une minute"]]],
+  "tunes.slept":  [[[K,"~Bonne nuit…"],[B,"~zzz…"]]],
+  "tunes.sentdl": [[[B,"Hop, chez KasumiDL !"],[K,"Je range ça."]]],
+  "tunes.already":[[[K,"Déjà rangé, celle-là !"]]],
+  "tunes.late":   [[[K,"Il est tard… au lit ?"]], [[K,"Tu devrais dormir, tu sais."]]],
+  "tunes.water":  [[[B,"Un petit verre d'eau ? 💧"]]],
+  "tunes.sameartist":[[[K,d=>"Encore "+d.artist+" ? 😏"]], [[B,d=>"Fan de "+d.artist+" !"]]],
+  "tunes.milestone":[[[B,d=>"*"+d.count+" écoutes !"],[K,"Bravo 💜🧡"]]],
+  "tunes.update": [[[B,"Un cadeau !"],[K,"Une mise à jour 🎁"]]],
+};
+const NAMES = {k:"Kasumi", b:"Béatrix"};
 const params = new URLSearchParams(location.search);
 const APP = params.get("app") || "dl";
 if(params.get("corner") === "bl") document.body.classList.add("left");
@@ -247,17 +302,38 @@ async function next(){
     // mot trop long : on le resserre pour qu'il tienne dans l'éclat
     requestAnimationFrame(() => { try { const L = main.getComputedTextLength(); if(L > 196){ for(const t of [main, shadow]){ t.setAttribute("textLength", "196"); t.setAttribute("lengthAdjust", "spacingAndGlyphs"); } } } catch(e) {} });
   }
-  // bulle
-  const t = def.t(d), sub = def.s(d);
-  if(t){ const b = document.createElement("div"); b.className = "bubble"; const bb = document.createElement("b"); bb.textContent = t; const sp = document.createElement("span"); sp.textContent = sub || ""; b.append(bb, sp); scene.appendChild(b); }
+  // bulles : une ou deux répliques, au-dessus de celle qui parle
+  const opts = LINES[s.id] || [[[B, def.t(d)]]], pick = opts[Math.floor(Math.random() * opts.length)];
+  const sub = def.s(d), left = document.body.classList.contains("left");
+  const solo = chosen.length === 1 && chosen[0] !== BASE_URL && !/-duo-/.test(chosen[0]);
+  const bubbles = pick.map(([who, raw], idx) => {
+    let txt = typeof raw === "function" ? raw(d) : raw, kind = "";
+    if(txt.startsWith("*")){ kind = " shout"; txt = txt.slice(1); } else if(txt.startsWith("~")){ kind = " think"; txt = txt.slice(1); }
+    const w = document.createElement("div"); w.className = "bw";
+    const b = document.createElement("div"); b.className = "bubble " + who + kind;
+    const n = document.createElement("i"); n.className = "who"; n.textContent = NAMES[who];
+    const bb = document.createElement("b"); bb.textContent = txt;
+    const sp = document.createElement("span"); sp.textContent = idx === 0 && !s.id.endsWith(".track") ? (sub || "") : (s.id.endsWith(".track") ? (d.artist || "") : "");
+    b.append(n, bb, sp); w.appendChild(b);
+    // Kasumi à gauche, Béatrix à droite (images à deux ou image duo) ; une seule pose : au-dessus d'elle
+    const kasumiSide = who === "k";
+    if(solo){ w.style[left ? "left" : "right"] = "125px"; w.style.transform = `translateX(${left ? "-50%" : "50%"})`; }
+    else if(left ? kasumiSide : !kasumiSide){ w.style[left ? "left" : "right"] = "0px"; b.style.setProperty("--tx", left ? "52px" : "calc(100% - 52px)"); }
+    else { w.style[left ? "left" : "right"] = "188px"; w.style.transform = `translateX(${left ? "-50%" : "50%"})`; }
+    scene.appendChild(w);
+    return b;
+  });
   stage.appendChild(scene);
+  const t0 = 450, t1 = 1750;
+  if(bubbles[0]) setTimeout(() => bubbles[0].classList.add("on"), t0);
+  if(bubbles[1]){ setTimeout(() => { bubbles[0].classList.remove("on"); bubbles[0].classList.add("off"); }, t1 - 150); setTimeout(() => bubbles[1].classList.add("on"), t1); }
   void scene.offsetWidth; scene.classList.add("in");
   // petits éléments qui s'envolent
   if(def.fx){ for(let k = 0; k < 5; k++){ const f = document.createElement("span"); f.className = "fx"; f.textContent = def.fx;
     f.style.right = (40 + Math.random() * 200) + "px"; f.style.bottom = (120 + Math.random() * 90) + "px"; f.style.setProperty("--r", (Math.random() * 60 - 30) + "deg");
     f.style.animationDelay = (0.5 + k * 0.18) + "s"; if(document.body.classList.contains("left")){ f.style.left = f.style.right; f.style.right = "auto"; } scene.appendChild(f); } }
   if(cfg.sound && def.snd) setTimeout(() => play(def.snd, cfg.volume ?? 60), 320);
-  const hold = s.id.endsWith(".track") ? 3600 : 3900;
+  const hold = bubbles.length > 1 ? 4300 : s.id.endsWith(".track") ? 3600 : 3700;
   await new Promise(r => setTimeout(r, hold));
   scene.classList.remove("in"); scene.classList.add("out");
   await new Promise(r => setTimeout(r, 480));
