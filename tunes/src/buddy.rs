@@ -27,34 +27,27 @@ struct Mem {
 
 static MEM: Mutex<Option<Mem>> = Mutex::new(None);
 
-// Volume : on attend la fin du réglage (curseur de la mini fenêtre, de YouTube Music ou raccourcis)
-// puis une seule scène selon le niveau de départ et d'arrivée.
-static VOL: Mutex<(Option<f64>, u64)> = Mutex::new((None, 0));
+// Volume : la scène suit le réglage en direct (même scène mise à jour, pas une nouvelle à chaque cran).
+// Deux sources séparées : 0 = volume de KasumiTunes (mini fenêtre, YouTube Music, raccourcis), 1 = mélangeur Windows.
+static VOLS: Mutex<[Option<f64>; 2]> = Mutex::new([None, None]);
 
 fn eff_vol(t: &Track) -> f64 {
     if t.muted { 0.0 } else { t.volume }
 }
 
-fn volume_changed(app: &AppHandle, st: &St, from: f64) {
-    let gen = {
-        let mut g = VOL.lock().unwrap_or_else(|e| e.into_inner());
-        if g.0.is_none() { g.0 = Some(from); }
-        g.1 += 1;
-        g.1
+pub fn volume_live(app: &AppHandle, st: &St, v: f64, src: usize) {
+    let v = v.clamp(0.0, 100.0);
+    let prev = {
+        let mut g = VOLS.lock().unwrap_or_else(|e| e.into_inner());
+        let p = g[src];
+        if p.map_or(false, |p| (v - p).abs() < 0.5) { return; }
+        g[src] = Some(v);
+        p
     };
-    let (app, st) = (app.clone(), st.clone());
-    std::thread::spawn(move || {
-        std::thread::sleep(std::time::Duration::from_millis(700));
-        let start = {
-            let mut g = VOL.lock().unwrap_or_else(|e| e.into_inner());
-            if g.1 != gen { return; }
-            g.0.take()
-        };
-        let (Some(start), Some(end)) = (start, st.lock().ok().map(|g| eff_vol(&g.track))) else { return };
-        if (end - start).abs() < 1.0 || end <= 0.0 { return; } // couper le son a sa propre scène
-        let id = if end >= 100.0 && start < 100.0 { "tunes.volmax" } else if end > start { "tunes.volup" } else { "tunes.voldown" };
-        scene(&app, &st, id, json!({ "v": end.round() }), 1200);
-    });
+    let Some(prev) = prev else { return }; // première valeur : simple point de départ
+    let id = if v >= 100.0 { "tunes.volmax" } else if v > prev { "tunes.volup" } else { "tunes.voldown" };
+    let label = if src == 1 { "mélangeur Windows" } else { "" };
+    scene_ex(app, st, id, json!({ "v": v.round(), "src": label }), 0, true);
 }
 
 fn now_ms() -> u64 {
@@ -171,6 +164,11 @@ pub fn scene_app(app: &AppHandle, id: &str, data: Value, gap: u64) {
 
 /// Joue une scène. gap : délai minimal (ms) entre deux scènes identiques.
 pub fn scene(app: &AppHandle, st: &St, id: &str, data: Value, gap: u64) {
+    scene_ex(app, st, id, data, gap, false)
+}
+
+/// live = mise à jour d'une scène déjà affichée (le texte suit, sans repartir de zéro)
+pub fn scene_ex(app: &AppHandle, st: &St, id: &str, data: Value, gap: u64, live: bool) {
     let (on, sfx, sound, vol) = match st.lock() {
         Ok(g) => (g.settings.buddy, g.settings.buddy_sfx.clone(), g.settings.buddy_sound, g.settings.buddy_volume),
         Err(_) => return,
@@ -192,7 +190,7 @@ pub fn scene(app: &AppHandle, st: &St, id: &str, data: Value, gap: u64) {
         return;
     }
     if let Some(w) = app.get_webview_window("buddy") {
-        let msg = json!({ "id": id, "data": data, "cfg": { "sfx": sfx, "sound": sound, "volume": vol } });
+        let msg = json!({ "id": id, "data": data, "live": live, "cfg": { "sfx": sfx, "sound": sound, "volume": vol } });
         let _ = w.eval(&format!("window.__scene && window.__scene({})", msg));
     }
 }
@@ -237,9 +235,10 @@ pub fn on_state(app: &AppHandle, st: &St, prev: &Track, t: &Track, changed: bool
         if !prev.muted && t.muted {
             scene(app, st, "tunes.mute", json!({}), 2000);
         }
-        if !t.muted && !prev.muted && (prev.volume - t.volume).abs() >= 1.0 {
-            volume_changed(app, st, eff_vol(prev));
-        }
+
+    }
+    if !t.muted {
+        volume_live(app, st, eff_vol(t), 0);
     }
     // écoute tard dans la nuit, et verre d'eau après une heure de musique
     let now = now_ms();

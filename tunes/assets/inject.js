@@ -54,6 +54,7 @@
 
   // ---------------------------------------------------------------- morceau en cours
   function video() { return $("video"); }
+  let ramping = false, rampTarget = 0; // fondu de volume en cours (voir rampVolume)
   function state() {
     const v = video();
     const md = navigator.mediaSession && navigator.mediaSession.metadata;
@@ -69,6 +70,7 @@
     if (lk) liked = lk.getAttribute("like-status") || "INDIFFERENT";
     let volume = v ? Math.round(v.volume * 100) : 100, muted = !!(v && v.muted);
     try { if (mp && mp.getVolume) { volume = mp.getVolume(); muted = mp.isMuted(); } } catch (e) {}
+    if (ramping) volume = rampTarget; // pendant le fondu : la valeur visée, pas les crans intermédiaires
     // répétition (NONE / ALL / ONE) et aléatoire, lus sur la barre du lecteur
     const bar = $("ytmusic-player-bar");
     let repeat = bar ? String(bar.getAttribute("repeat-mode") || bar.repeatMode || "").toUpperCase() : "";
@@ -137,6 +139,12 @@
     syncLyrics(s.position);
   }
   setInterval(() => tick(false), 1000);
+  // volume changé dans YouTube Music : on prévient l'appli tout de suite (au plus toutes les 80 ms) pour que les compagnons suivent
+  let volT = 0;
+  document.addEventListener("volumechange", () => {
+    if (volT) return;
+    volT = setTimeout(() => { volT = 0; tick(true); }, 80);
+  }, true);
   // « Je n'aime pas » : YouTube Music passe au morceau suivant tout de suite, on prévient l'appli au moment du clic
   document.addEventListener("click", (e) => {
     const b = e.target && e.target.closest && e.target.closest("ytmusic-like-button-renderer #button-shape-dislike, ytmusic-like-button-renderer .dislike");
@@ -179,11 +187,12 @@
     cancelAnimationFrame(rampRaf);
     const from = getVol(), t0 = performance.now(), dur = 180;
     if (Math.abs(target - from) < 1) { setVol(target); setTimeout(() => tick(true), 200); return; }
+    ramping = true; rampTarget = target;
     const step = (now) => {
       const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
       setVol(Math.round(from + (target - from) * e));
       if (k < 1) rampRaf = requestAnimationFrame(step);
-      else setTimeout(() => tick(true), 120);
+      else { ramping = false; setTimeout(() => tick(true), 120); }
     };
     rampRaf = requestAnimationFrame(step);
   }

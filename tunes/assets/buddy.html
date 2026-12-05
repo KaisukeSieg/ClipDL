@@ -142,9 +142,9 @@ const SCENES = {
   "tunes.track":  {poses:["tunes-duo-01"], act:"sway", manga:["ノリノリ","norinori"], comics:"GROOVE!", snd:"soft", fx:"🎶", t:d => d.title, s:d => d.artist},
   "tunes.like":   {poses:["tunes-kasumi-08","tunes-beatrix-04"], act:"hop", manga:["ドキッ","doki'"], comics:"LOVE!", snd:"heart", fx:"💖", t:() => "J'aime !", s:d => d.title},
   "tunes.dislike":{poses:["tunes-kasumi-09","tunes-beatrix-05"], act:"shake", manga:["ベー","bee"], comics:"BLEH!", snd:"boing", t:() => "Pas fan…", s:d => d.title},
-  "tunes.volup":  {poses:["tunes-beatrix-11"], act:"pulse", manga:["グイッ","gui'"], comics:"LOUDER!", snd:"pop", t:d => "Volume " + d.v + " %", s:() => ""},
-  "tunes.voldown":{poses:["tunes-kasumi-11"], act:"float", manga:["スーッ","suu"], comics:"SOFT…", snd:"soft", t:d => "Volume " + d.v + " %", s:() => ""},
-  "tunes.volmax": {poses:["tunes-beatrix-06"], act:"shake", manga:["ドドド","dododo"], comics:"BLAST!", snd:"thud", shake:true, t:() => "À fond !", s:() => "Volume 100 %"},
+  "tunes.volup":  {poses:["tunes-beatrix-11"], act:"pulse", manga:["グイッ","gui'"], comics:"LOUDER!", snd:"pop", t:d => "Volume " + d.v + " %", s:d => d.src || ""},
+  "tunes.voldown":{poses:["tunes-kasumi-11"], act:"float", manga:["スーッ","suu"], comics:"SOFT…", snd:"soft", t:d => "Volume " + d.v + " %", s:d => d.src || ""},
+  "tunes.volmax": {poses:["tunes-beatrix-06"], act:"shake", manga:["ドドド","dododo"], comics:"BLAST!", snd:"thud", shake:true, t:() => "À fond !", s:d => "Volume 100 %" + (d.src ? " · " + d.src : "")},
   "tunes.mute":   {poses:["tunes-kasumi-04"], act:"tilt", manga:["シーン","shiin"], comics:"SHH…", snd:"", t:() => "Son coupé", s:() => ""},
   "tunes.lyrics": {poses:["tunes-kasumi-05"], act:"sway", manga:["ラララ","la la la"], comics:"SING!", snd:"ding", fx:"🎤", t:() => "Paroles trouvées", s:d => d.title},
   "tunes.nolyrics":{poses:["tunes-beatrix-09"], act:"tilt", manga:["ハテ？","hate?"], comics:"HUH?", snd:"boing", t:() => "Pas de paroles…", s:d => d.title},
@@ -267,11 +267,23 @@ let queue = [], busy = false, cur = null, wake = null;
 function wait(ms){ return new Promise(r => { const t = setTimeout(() => { wake = null; r("time"); }, ms); wake = why => { clearTimeout(t); wake = null; r(why); }; }); }
 window.__scene = (s) => {
   if(!s || !SCENES[s.id]) return;
-  if(busy && cur && cur.id === s.id && !cur.leaving){ combo(s); return; }
+  if(busy && cur && cur.id === s.id && !cur.leaving){ s.live ? live(s) : combo(s); return; }
   queue = [s];
   if(!busy) next();
   else if(cur && !cur.leaving && wake) wake("cut");
 };
+// mise à jour en direct (ex. volume) : mêmes répliques, nouvelles valeurs, la scène reste tant que ça bouge
+function live(s){
+  const def = SCENES[s.id], d = s.data || {};
+  cur.bubbles.forEach((b, k) => {
+    const raw = cur.pick[k] && cur.pick[k][1];
+    let txt = typeof raw === "function" ? raw(d) : raw;
+    if(typeof txt === "string"){ txt = txt.replace(/^[*~]/, ""); const bb = b.querySelector("b"); if(bb) bb.textContent = txt; }
+    const sp = b.querySelector("span"); if(sp && k === 0) sp.textContent = def.s(d) || "";
+  });
+  cur.extra = 1500;
+  if(wake) wake("more");
+}
 function combo(s){
   cur.count++;
   const def = SCENES[s.id], d = s.data || {}, cfg = s.cfg || {};
@@ -370,9 +382,9 @@ async function next(){
     f.style.animationDelay = (0.5 + k * 0.18) + "s"; if(document.body.classList.contains("left")){ f.style.left = f.style.right; f.style.right = "auto"; } scene.appendChild(f); } }
   if(cfg.sound && def.snd) setTimeout(() => play(def.snd, cfg.volume ?? 60), 320);
   const hold = bubbles.length > 1 ? 4300 : s.id.endsWith(".track") ? 3600 : 3700;
-  cur = { id: s.id, scene, count: 1, leaving: false };
+  cur = { id: s.id, scene, count: 1, leaving: false, pick, bubbles, extra: 2200 };
   let why = await wait(hold);
-  while(why === "more") why = await wait(2200); // combo : on reste un peu après le dernier appui
+  while(why === "more") why = await wait(cur.extra); // combo / direct : on reste un peu après le dernier changement
   cur.leaving = true;
   const fast = why === "cut";
   scene.classList.remove("in"); scene.classList.add("out"); if(fast) scene.classList.add("fast");
