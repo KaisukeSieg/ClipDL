@@ -67,6 +67,8 @@ pub struct Settings {
     // 1.4 : version des thèmes vus (pour proposer une seule fois le nouveau thème par défaut)
     #[serde(default)] // absent des anciens réglages : 0 (et non la valeur par défaut des nouveaux)
     pub theme_v: u32,
+    #[serde(default)] // dernière version lancée (scène « mise à jour installée »)
+    pub seen_version: String,
     // 1.5 : compagnons chibis
     pub buddy: bool,
     pub buddy_sfx: String, // melange | manga | comics | none
@@ -97,6 +99,7 @@ impl Default for Settings {
             taskbar_progress: true,
             history: true,
             theme_v: 2,
+            seen_version: String::new(),
             buddy: true,
             buddy_sfx: "melange".into(),
             buddy_sound: false,

@@ -36,7 +36,7 @@ var assets embed.FS
 var themeIDs = []string{"bureau", "plage", "duo"}
 
 const (
-	appVersion = "5.3.6"
+	appVersion = "5.3.7"
 	fixedPort  = 47391
 	ytdlpURL   = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe"
 	ffmpegURL  = "https://github.com/yt-dlp/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip"
@@ -63,6 +63,7 @@ type Config struct {
 	NotifyDetect bool   `json:"notifyDetect"` // petite notif quand un lien est detecte
 	Theme        string `json:"theme"`
 	ThemeV       int    `json:"themeV"`
+	SeenVersion  string `json:"seenVersion"` // dernière version lancée (scène « mise à jour installée »)
 	// 5.3 : compagnons chibis
 	Buddy        bool          `json:"buddy"`
 	BuddySfx     string        `json:"buddySfx"` // melange | manga | comics | none

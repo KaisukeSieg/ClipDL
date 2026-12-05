@@ -58,7 +58,7 @@ func (a *App) updateLoop() {
 			_ = a.checkUpdate(false)
 			a.maybeAutoInstall()
 		}
-		time.Sleep(6 * time.Hour)
+		time.Sleep(time.Hour)
 	}
 }
 

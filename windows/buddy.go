@@ -197,6 +197,19 @@ func (a *App) buddyLoop() {
 	a.buddySync()
 	time.Sleep(2500 * time.Millisecond)
 	a.buddyEmit("dl.hello", nil, time.Hour)
+	a.mu.Lock()
+	upgraded := a.cfg.SeenVersion != appVersion
+	if upgraded {
+		a.cfg.SeenVersion = appVersion
+		a.saveConfigLocked()
+	}
+	a.mu.Unlock()
+	if upgraded { // première ouverture après une mise à jour
+		go func() {
+			time.Sleep(5 * time.Second)
+			a.buddyEmit("dl.updated", map[string]any{"version": appVersion}, 0)
+		}()
+	}
 	tick := time.NewTicker(time.Second)
 	defer tick.Stop()
 	for range tick.C {

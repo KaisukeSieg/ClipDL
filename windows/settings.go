@@ -155,7 +155,8 @@ func sanitizeConfig(c *Config) {
 
 // Réglages qu'on ne modifie pas via /api/config (comptes, thèmes perso, état interne…).
 var protectedKeys = map[string]bool{
-	"outDir": true, "pixivSession": true, "doneTotal": true, "themeV": true, "customThemes": true, "lastUpdate": true, "toldBack": true, "audioOnly": true,
+	"seenVersion": true,
+	"outDir":      true, "pixivSession": true, "doneTotal": true, "themeV": true, "customThemes": true, "lastUpdate": true, "toldBack": true, "audioOnly": true,
 }
 
 // Applique les réglages envoyés par l'interface : seules les clés connues et autorisées sont prises.

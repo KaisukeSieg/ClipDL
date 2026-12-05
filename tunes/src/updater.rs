@@ -70,10 +70,10 @@ pub fn check(st: &St) -> Result<bool, String> {
     Ok(g.update.is_some())
 }
 
-/// Au démarrage puis toutes les 6 heures.
+/// À chaque lancement puis toutes les heures.
 pub fn start_loop(app: AppHandle, st: St) {
     std::thread::spawn(move || {
-        std::thread::sleep(Duration::from_secs(25));
+        std::thread::sleep(Duration::from_secs(10));
         let mut told = String::new();
         loop {
             if let Ok(true) = check(&st) {
@@ -84,7 +84,7 @@ pub fn start_loop(app: AppHandle, st: St) {
                     crate::buddy::scene(&app, &st, "tunes.update", serde_json::json!({ "version": v }), 0);
                 }
             }
-            std::thread::sleep(Duration::from_secs(6 * 3600));
+            std::thread::sleep(Duration::from_secs(3600));
         }
     });
 }

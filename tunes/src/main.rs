@@ -315,6 +315,7 @@ pub fn command(app: &AppHandle, st: &St, cmd: &str, arg: Option<f64>) {
                 Ok(true) => {
                     let v = st.lock().ok().and_then(|g| g.update.as_ref().map(|u| u.version.clone())).unwrap_or_default();
                     toast(&app, &format!("KasumiTunes {} est disponible ✨", v));
+                    buddy::scene(&app, &st, "tunes.update", json!({ "version": v }), 0);
                 }
                 Ok(false) => toast(&app, "KasumiTunes est à jour ✓"),
                 Err(e) => toast(&app, &format!("Vérification impossible : {}", e)),
@@ -686,6 +687,20 @@ fn main() {
             std::thread::spawn(move || {
                 std::thread::sleep(std::time::Duration::from_secs(4));
                 buddy::scene(&h4, &s4, "tunes.hello", json!({}), 3_600_000);
+                // première ouverture après une mise à jour
+                let cur = env!("CARGO_PKG_VERSION");
+                let upgraded = match s4.lock() {
+                    Ok(mut g) if g.settings.seen_version != cur => {
+                        g.settings.seen_version = cur.to_string();
+                        state::save_settings(&g.data_dir, &g.settings);
+                        true
+                    }
+                    _ => false,
+                };
+                if upgraded {
+                    std::thread::sleep(std::time::Duration::from_secs(5));
+                    buddy::scene(&h4, &s4, "tunes.updated", json!({ "version": cur }), 0);
+                }
             });
             Ok(())
         })

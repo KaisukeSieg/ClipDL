@@ -131,6 +131,7 @@ const SCENES = {
   "dl.model":     {poses:["dl-kasumi-07"], act:"pulse", manga:["バチッ","bachi'"], comics:"ZAP!", snd:"zap", fx:"⚡", t:() => "Modèle rangé !", s:d => d.dest || d.name},
   "dl.disk":      {poses:["dl-beatrix-07"], act:"squash", manga:["ギュウ","gyuu"], comics:"SQUEEZE!", snd:"thud", t:() => "Le disque est presque plein", s:d => d.free + " libres"},
   "dl.update":    {poses:["dl-duo-06"], act:"hop", manga:["ジャジャーン","jajaan"], comics:"SURPRISE!", snd:"fanfare", fx:"🎁", t:() => "Mise à jour dispo !", s:d => "KasumiDL " + d.version},
+  "dl.updated":   {poses:["dl-duo-06"], act:"hop", manga:["ピカピカ","pika pika"], comics:"SHINY!", snd:"chime", fx:"✨", t:() => "Mise à jour installée ✨", s:d => "KasumiDL " + d.version},
   "dl.milestone": {poses:["dl-duo-05"], act:"spin", manga:["おめでとう！","omedetou"], comics:"HOORAY!", snd:"fanfare", fx:"🎉", t:d => d.count + " téléchargements !", s:() => "Merci de nous faire travailler 💜"},
   // ---- KasumiTunes
   "tunes.hello":  {poses:["tunes-kasumi-12","tunes-beatrix-02"], act:"wave", manga:["ヤッホー","yahhoo"], comics:"HEY!", snd:"ding", fx:"🎵", t:hello, s:() => "KasumiTunes est prêt"},
@@ -157,6 +158,7 @@ const SCENES = {
   "tunes.sameartist":{poses:["tunes-kasumi-07"], act:"tilt", manga:["ニヤッ","niya'"], comics:"AGAIN?!", snd:"tick", t:d => "Encore " + d.artist + " ? 😏", s:() => ""},
   "tunes.milestone":{poses:["tunes-duo-03"], act:"spin", manga:["おめでとう！","omedetou"], comics:"HOORAY!", snd:"fanfare", fx:"🎉", t:d => d.count + " écoutes !", s:() => "Bravo 💜🧡"},
   "tunes.update": {poses:["tunes-duo-04"], act:"hop", manga:["ジャジャーン","jajaan"], comics:"SURPRISE!", snd:"fanfare", fx:"🎁", t:() => "Mise à jour dispo !", s:d => "KasumiTunes " + d.version},
+  "tunes.updated":{poses:["tunes-duo-04"], act:"hop", manga:["ピカピカ","pika pika"], comics:"SHINY!", snd:"chime", fx:"✨", t:() => "Mise à jour installée ✨", s:d => "KasumiTunes " + d.version},
 };
 
 // ------------------------------------------------------------------ répliques (K = Kasumi, B = Béatrix ; * = cri, ~ = pensée)
@@ -177,6 +179,7 @@ const LINES = {
   "dl.model":     [[[K,"Branché dans ComfyUI ⚡"]], [[K,"Modèle rangé au bon endroit."]]],
   "dl.disk":      [[[B,"*Ça déborde !"],[K,"Le disque est presque plein…"]]],
   "dl.update":    [[[B,"Un cadeau !"],[K,"Une mise à jour 🎁"]]],
+  "dl.updated":   [[[B,"Toute neuve ✨"],[K,d=>"Version "+d.version+" installée."]], [[K,"Mise à jour faite 💜"],[B,"On a des nouveautés ?"]]],
   "dl.milestone": [[[B,d=>"*"+d.count+" téléchargements !"],[K,"On fête ça 🎉"]]],
   "tunes.hello":  [[[K,d=>hello()],[B,"On met de la musique ? 🎧"]], [[B,"Yo ! Casque sur les oreilles ?"]]],
   "tunes.play":   [[[B,"C'est reparti !"]], [[K,"On remet le son."]], [[B,"*Musique !"]]],
@@ -202,6 +205,7 @@ const LINES = {
   "tunes.sameartist":[[[K,d=>"Encore "+d.artist+" ? 😏"]], [[B,d=>"Fan de "+d.artist+" !"]]],
   "tunes.milestone":[[[B,d=>"*"+d.count+" écoutes !"],[K,"Bravo 💜🧡"]]],
   "tunes.update": [[[B,"Un cadeau !"],[K,"Une mise à jour 🎁"]]],
+  "tunes.updated":[[[B,"Toute neuve ✨"],[K,d=>"Version "+d.version+" installée."]], [[K,"Mise à jour faite 💜"],[B,"On a des nouveautés ?"]]],
 };
 const NAMES = {k:"Kasumi", b:"Béatrix"};
 const params = new URLSearchParams(location.search);
