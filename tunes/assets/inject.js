@@ -137,6 +137,15 @@
     syncLyrics(s.position);
   }
   setInterval(() => tick(false), 1000);
+  // « Je n'aime pas » : YouTube Music passe au morceau suivant tout de suite, on prévient l'appli au moment du clic
+  document.addEventListener("click", (e) => {
+    const b = e.target && e.target.closest && e.target.closest("ytmusic-like-button-renderer #button-shape-dislike, ytmusic-like-button-renderer .dislike");
+    if (!b) return;
+    const lk = $("ytmusic-player-bar ytmusic-like-button-renderer");
+    if (lk && lk.getAttribute("like-status") === "DISLIKE") return; // on retire juste le « je n'aime pas »
+    const md = navigator.mediaSession && navigator.mediaSession.metadata;
+    send("kt-cmd", { cmd: "dislike-scene", title: (md && md.title) || "" });
+  }, true);
   let hooked = null;
   setInterval(() => {
     const v = video();

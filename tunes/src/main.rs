@@ -271,6 +271,10 @@ pub fn command(app: &AppHandle, st: &St, cmd: &str, arg: Option<f64>) {
                 buddy::scene(app, st, if cmd == "next" { "tunes.next" } else { "tunes.prev" }, json!({}), 1500);
             }
         }
+        "dislike-scene" => {
+            let title = st.lock().map(|g| g.track.title.clone()).unwrap_or_default();
+            buddy::scene(app, st, "tunes.dislike", json!({ "title": title }), 1500);
+        }
         "buddy-test" => buddy::test(app, st, arg.unwrap_or(0.0)),
         "buddy-folder" => {
             if let Ok(g) = st.lock() {

@@ -219,7 +219,7 @@ pub fn on_state(app: &AppHandle, st: &St, prev: &Track, t: &Track, changed: bool
         });
         if same {
             scene(app, st, "tunes.sameartist", json!({ "artist": t.artist }), 30 * 60_000);
-        } else if since("tunes.next") > 3000 && since("tunes.prev") > 3000 {
+        } else if since("tunes.next") > 3000 && since("tunes.prev") > 3000 && since("tunes.dislike") > 4000 {
             scene(app, st, "tunes.track", json!({ "title": t.title, "artist": t.artist }), 4000);
         }
     } else if started && prev.id == t.id {
