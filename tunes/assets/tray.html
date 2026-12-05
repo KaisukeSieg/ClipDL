@@ -144,6 +144,7 @@ const I = {
   mute: SVG('<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/>'),
   rep: SVG('<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>'),
 };
+let lastPos = -1;
 let S = null, T = null, at = 0, lyr = null, lyrKey = "", lastArt = "", qOpen = false, qSig = "";
 
 // ---------------------------------------------------------------- boutons
@@ -281,7 +282,10 @@ function drawQueue(){
 async function poll(){
   try{
     S = await (await fetch("/api/state")).json();
-    T = S.track; at = Date.now();
+    // on ne repart de la position reçue que si elle a changé : entre deux mises à jour, la barre avance toute seule
+    const nt = S.track, np = nt ? nt.position : 0;
+    if(!T || !nt || np !== lastPos || nt.id !== T.id || nt.playing !== T.playing){ lastPos = np; at = Date.now(); T = nt; }
+    else { const keep = at; T = nt; at = keep; }
     qOpen = !!S.expanded;
     if(T.art !== lastArt){ lastArt = T.art; const u = T.art ? `url("${T.art.replace(/"/g,"")}")` : ""; $("#art").style.backgroundImage = u; $("#bg").style.backgroundImage = u; if(T.art) accentFrom(T.art); else setAcc(null); }
     if(S.lyricsKey && S.lyricsKey !== lyrKey && S.lyricsStatus !== "loading"){ lyrKey = S.lyricsKey; lyr = await (await fetch("/api/lyrics")).json(); }

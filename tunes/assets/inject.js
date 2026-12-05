@@ -89,11 +89,20 @@
       artist: (md && md.artist) || "",
       album: (md && md.album) || "",
       art,
-      duration: v && isFinite(v.duration) ? v.duration : 0,
-      position: v ? v.currentTime : 0,
+      duration: pdur(mp, v),
+      position: ppos(mp, v),
       playing: !!(v && !v.paused && !v.ended),
       url: id ? "https://music.youtube.com/watch?v=" + id : "",
     };
+  }
+  // position et durée : l'API du lecteur YouTube d'abord (fiable même s'il y a plusieurs <video> dans la page), sinon la vidéo
+  function ppos(mp, v) {
+    try { if (mp && mp.getCurrentTime) { const t = mp.getCurrentTime(); if (isFinite(t) && t >= 0) return t; } } catch (e) {}
+    return v && isFinite(v.currentTime) ? v.currentTime : 0;
+  }
+  function pdur(mp, v) {
+    try { if (mp && mp.getDuration) { const d = mp.getDuration(); if (isFinite(d) && d > 0) return d; } } catch (e) {}
+    return v && isFinite(v.duration) ? v.duration : 0;
   }
   // file d'attente (liste de lecture à droite du lecteur)
   let lastQueueSig = "";
@@ -120,7 +129,7 @@
     if (!s.title && !s.id) return;
     const key = JSON.stringify([s.id, s.title, s.artist, s.playing, s.liked, s.volume, s.muted, s.repeat, s.shuffle, s.queue_sig]);
     const now = Date.now();
-    if (force || key !== lastKey || (s.playing && now - lastSent > 5000)) {
+    if (force || key !== lastKey || (s.playing && now - lastSent > 2000)) {
       lastKey = key; lastSent = now;
       send("kt-state", s);
       lastQueueSig = s.queue_sig;
